@@ -2,7 +2,7 @@ pluginManagement {
     repositories {
         gradlePluginPortal()
         google()
-        mavenCentral()
+        maven("https://maven.aliyun.com/repository/central")
         maven("https://maven.aliyun.com/repository/central")
         maven("https://maven.aliyun.com/repository/jcenter")
         maven("https://maven.aliyun.com/repository/google")
@@ -15,8 +15,9 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        maven { url = uri("$rootDir/local-maven") }
         google()
-        mavenCentral()
+        maven("https://maven.aliyun.com/repository/central")
         maven("https://maven.aliyun.com/repository/public")
         maven("https://jitpack.io")
         maven("https://developer.huawei.com/repo/")
