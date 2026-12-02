@@ -52,9 +52,9 @@ class BlockListViewModel :
             flow<BlockListPartialChange.Add> {
                 val block = Block(
                     category = category,
-                    type = Block.TYPE_KEYWORD,
+                    type = type,
                     keywords = keywords.toJson(),
-                    isRegex = isRegex
+                    isRegex = if (type == Block.TYPE_FORUM) false else isRegex
                 )
                 val savedBlock = BlockManager.addBlock(block)
                 emit(BlockListPartialChange.Add.Success(savedBlock))
@@ -74,7 +74,8 @@ sealed interface BlockListUiIntent : UiIntent {
     data class Add(
         val category: Int,
         val keywords: List<String>,
-        val isRegex: Boolean = false
+        val isRegex: Boolean = false,
+        val type: Int = Block.TYPE_KEYWORD
     ) : BlockListUiIntent
 
     data class Delete(

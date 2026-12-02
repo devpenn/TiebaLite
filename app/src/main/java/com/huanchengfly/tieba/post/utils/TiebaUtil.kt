@@ -9,7 +9,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.PersistableBundle
-import androidx.core.content.ContextCompat
 import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.api.retrofit.doIfFailure
@@ -17,7 +16,7 @@ import com.huanchengfly.tieba.post.api.retrofit.doIfSuccess
 import com.huanchengfly.tieba.post.components.dialogs.LoadingDialog
 import com.huanchengfly.tieba.post.pendingIntentFlagMutable
 import com.huanchengfly.tieba.post.receivers.AutoSignAlarm
-import com.huanchengfly.tieba.post.services.OKSignService
+import com.huanchengfly.tieba.post.services.OKSignWorker
 import com.huanchengfly.tieba.post.toastShort
 import com.huanchengfly.tieba.post.ui.page.destinations.WebViewPageDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
@@ -81,22 +80,7 @@ object TiebaUtil {
     @JvmStatic
     fun startSign(context: Context) {
         context.appPreferences.signDay = Calendar.getInstance()[Calendar.DAY_OF_MONTH]
-//        OKSignService.enqueueWork(
-//            context,
-//            Intent()
-//                .setClassName(
-//                    context.packageName,
-//                    "${context.packageName}.services.OKSignService"
-//                )
-//                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-//                .setAction(OKSignService.ACTION_START_SIGN)
-//        )
-        ContextCompat.startForegroundService(
-            context,
-            Intent(context, OKSignService::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                .setAction(OKSignService.ACTION_START_SIGN)
-        )
+        OKSignWorker.startSign(context)
     }
 
     @JvmStatic

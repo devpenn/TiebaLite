@@ -171,7 +171,7 @@ fun SearchForumPage(
                             )
                         }
                     }
-                    items(fuzzyMatchForumList) {
+                    items(fuzzyMatchForumList, key = { it.forumId ?: it.hashCode() }) {
                         SearchForumItem(
                             item = it,
                             onClick = {

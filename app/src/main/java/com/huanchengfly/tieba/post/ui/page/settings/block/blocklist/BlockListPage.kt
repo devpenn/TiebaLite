@@ -25,6 +25,7 @@ import androidx.compose.material.Checkbox
 import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
+import androidx.compose.material.RadioButton
 import androidx.compose.material.Tab
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
@@ -88,16 +89,19 @@ fun BlockListPage(
     var addBlockCategory by remember { mutableStateOf(Block.CATEGORY_BLACK_LIST) }
     val dialogState = rememberDialogState()
     var isRegex by remember { mutableStateOf(false) } // 记录是否为正则
+    var addBlockType by remember { mutableStateOf(Block.TYPE_KEYWORD) } // 记录屏蔽类型
     PromptDialog(
         onConfirm = {
             viewModel.send(
                 BlockListUiIntent.Add(
                     category = addBlockCategory,
                     keywords =  if (isRegex) listOf(it) else it.split(" "), // 避免正则中的空格导致正则失效
-                    isRegex = isRegex // 传递正则状态
+                    isRegex = isRegex, // 传递正则状态
+                    type = addBlockType
                 )
             )
             isRegex = false // 重置
+            addBlockType = Block.TYPE_KEYWORD // 重置
         },
         dialogState = dialogState,
         title = {
@@ -111,11 +115,29 @@ fun BlockListPage(
             Text(text = stringResource(id = R.string.tip_add_block))
             Spacer(modifier = Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(
-                    checked = isRegex,
-                    onCheckedChange = { isRegex = it }
-                )
-                Text(text = "作为正则表达式")
+                listOf(
+                    Block.TYPE_KEYWORD to "屏蔽关键词",
+                    Block.TYPE_FORUM to "屏蔽吧"
+                ).forEach { (type, label) ->
+                    RadioButton(
+                        selected = addBlockType == type,
+                        onClick = {
+                            addBlockType = type
+                            if (type != Block.TYPE_KEYWORD) isRegex = false
+                        }
+                    )
+                    Text(text = label)
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
+            }
+            if (addBlockType == Block.TYPE_KEYWORD) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = isRegex,
+                        onCheckedChange = { isRegex = it }
+                    )
+                    Text(text = "作为正则表达式")
+                }
             }
         }
     }
@@ -339,13 +361,17 @@ private fun BlockItem(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            imageVector = if (item.type == Block.TYPE_USER) Icons.Outlined.AccountCircle else ImageVector.vectorResource(
-                id = R.drawable.ic_comment_new
-            ),
-            contentDescription = if (item.type == Block.TYPE_USER) stringResource(
-                id = R.string.block_type_user
-            ) else stringResource(
-                id = R.string.block_type_keywords
+            imageVector = when (item.type) {
+                Block.TYPE_USER -> Icons.Outlined.AccountCircle
+                Block.TYPE_FORUM -> ImageVector.vectorResource(id = R.drawable.ic_round_forum)
+                else -> ImageVector.vectorResource(id = R.drawable.ic_comment_new)
+            },
+            contentDescription = stringResource(
+                id = when (item.type) {
+                    Block.TYPE_USER -> R.string.block_type_user
+                    Block.TYPE_FORUM -> R.string.block_type_forum
+                    else -> R.string.block_type_keywords
+                }
             ),
             tint = if (item.isRegex)
                 MaterialTheme.colors.secondary

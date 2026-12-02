@@ -323,6 +323,13 @@ class MainActivityV2 : BaseComposeActivity() {
         }
     }
 
+    override fun onStop() {
+        runCatching {
+            unregisterReceiver(newMessageReceiver)
+        }
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)

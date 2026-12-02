@@ -3,10 +3,14 @@ package com.huanchengfly.tieba.post.models.database
 import androidx.compose.runtime.Stable
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Stable
-@Entity(tableName = "account")
+@Entity(
+    tableName = "account",
+    indices = [Index("uid"), Index("bduss")]
+)
 data class Account @JvmOverloads constructor(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     var uid: String = "",

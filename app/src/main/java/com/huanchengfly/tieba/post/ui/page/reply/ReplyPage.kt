@@ -858,7 +858,7 @@ private fun EmoticonPanel(
                 .fillMaxWidth()
                 .padding(top = 16.dp)
         ) {
-            items(emoticons) { emoticon ->
+            items(emoticons, key = { it.id }) { emoticon ->
                 Image(
                     painter = rememberDrawablePainter(
                         drawable = EmoticonManager.getEmoticonDrawable(

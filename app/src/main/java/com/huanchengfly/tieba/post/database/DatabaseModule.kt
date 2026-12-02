@@ -11,6 +11,12 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
+private val MIGRATION_40_41 = Migration(40, 41) { db ->
+    db.execSQL("CREATE INDEX IF NOT EXISTS `index_history_type_timestamp` ON `history` (`type`, `timestamp`)")
+    db.execSQL("CREATE INDEX IF NOT EXISTS `index_account_uid` ON `account` (`uid`)")
+    db.execSQL("CREATE INDEX IF NOT EXISTS `index_account_bduss` ON `account` (`bduss`)")
+}
+
 private val MIGRATION_39_40 = Migration(39, 40) { db ->
     db.execSQL("CREATE TABLE IF NOT EXISTS `draft_new` (`id` INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, `hash` TEXT NOT NULL, `content` TEXT NOT NULL)")
     db.execSQL("INSERT OR REPLACE INTO `draft_new` (`id`, `hash`, `content`) SELECT `id`, `hash`, `content` FROM `draft` WHERE `id` IN (SELECT MAX(`id`) FROM `draft` GROUP BY `hash`)")
@@ -70,7 +76,7 @@ object DatabaseModule {
     @Singleton
     fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase {
         return Room.databaseBuilder(context, AppDatabase::class.java, "tblite.db")
-            .addMigrations(MIGRATION_38_39, MIGRATION_39_40)
+            .addMigrations(MIGRATION_38_39, MIGRATION_39_40, MIGRATION_40_41)
             .build()
     }
 

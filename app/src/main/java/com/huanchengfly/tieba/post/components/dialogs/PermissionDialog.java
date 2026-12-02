@@ -83,31 +83,29 @@ public class PermissionDialog extends AlertDialog implements View.OnClickListene
     @SuppressLint("ApplySharedPref")
     @Override
     public void onClick(View v) {
-        switch (v.getId()) {
-            case R.id.permission_actions_allow:
-                if (getOnGrantedCallback() != null) {
-                    getOnGrantedCallback().onGranted(checkBox.isChecked());
-                }
-                if (checkBox.isChecked()) {
-                    SharedPreferencesUtil.get(v.getContext(), SharedPreferencesUtil.SP_PERMISSION)
-                            .edit()
-                            .putInt(permissionBean.getData() + "_" + permissionBean.getId(), STATE_ALLOW)
-                            .commit();
-                }
-                dismiss();
-                break;
-            case R.id.permission_actions_denied:
-                if (getOnDeniedCallback() != null) {
-                    getOnDeniedCallback().onDenied(checkBox.isChecked());
-                }
-                if (checkBox.isChecked()) {
-                    SharedPreferencesUtil.get(v.getContext(), SharedPreferencesUtil.SP_PERMISSION)
-                            .edit()
-                            .putInt(permissionBean.getData() + "_" + permissionBean.getId(), STATE_DENIED)
-                            .commit();
-                }
-                dismiss();
-                break;
+        // AGP 9 起 R.id 字段非 final，switch-case 不可用，改 if-else
+        if (v.getId() == R.id.permission_actions_allow) {
+            if (getOnGrantedCallback() != null) {
+                getOnGrantedCallback().onGranted(checkBox.isChecked());
+            }
+            if (checkBox.isChecked()) {
+                SharedPreferencesUtil.get(v.getContext(), SharedPreferencesUtil.SP_PERMISSION)
+                        .edit()
+                        .putInt(permissionBean.getData() + "_" + permissionBean.getId(), STATE_ALLOW)
+                        .commit();
+            }
+            dismiss();
+        } else if (v.getId() == R.id.permission_actions_denied) {
+            if (getOnDeniedCallback() != null) {
+                getOnDeniedCallback().onDenied(checkBox.isChecked());
+            }
+            if (checkBox.isChecked()) {
+                SharedPreferencesUtil.get(v.getContext(), SharedPreferencesUtil.SP_PERMISSION)
+                        .edit()
+                        .putInt(permissionBean.getData() + "_" + permissionBean.getId(), STATE_DENIED)
+                        .commit();
+            }
+            dismiss();
         }
     }
 

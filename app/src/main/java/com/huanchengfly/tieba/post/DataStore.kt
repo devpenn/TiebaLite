@@ -1,6 +1,5 @@
 package com.huanchengfly.tieba.post
 
-import android.annotation.SuppressLint
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -9,16 +8,18 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.SharedPreferencesMigration
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
-import androidx.preference.PreferenceDataStore
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -54,6 +55,17 @@ private val dataStoreInstance by lazy(mode = LazyThreadSafetyMode.SYNCHRONIZED) 
 
 val Context.dataStore: DataStore<Preferences> by dataStoreInstance
 
+private val dataStoreScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+/**
+ * 后台预热 DataStore：把首次读取的磁盘 IO 与迁移挪出主线程。
+ * 预热完成后 data.first() 是纯内存快照读，同步 getter 不再阻塞。
+ * 应在 Application.onCreate 中调用。
+ */
+fun Context.warmUpDataStore() {
+    dataStoreScope.launch { dataStore.data.first() }
+}
+
 @Composable
 fun <T> rememberPreferenceAsMutableState(
     key: Preferences.Key<T>,
@@ -62,13 +74,22 @@ fun <T> rememberPreferenceAsMutableState(
     val dataStore = LocalContext.current.dataStore
     val state = remember { mutableStateOf(defaultValue) }
 
-    LaunchedEffect(Unit) {
-        dataStore.data.map { it[key] ?: defaultValue }.distinctUntilChanged()
+    LaunchedEffect(key) {
+        dataStore.data
+            .map { it[key] ?: defaultValue }
+            .distinctUntilChanged()
             .collect { state.value = it }
     }
 
-    LaunchedEffect(state.value) {
-        dataStore.edit { it[key] = state.value }
+    // drop(1) 跳过初始值：避免首帧组合把 defaultValue 写回存储，
+    // 覆盖尚未加载完成的真实值；仅用户侧的真实修改才落盘
+    LaunchedEffect(key) {
+        snapshotFlow { state.value }
+            .drop(1)
+            .distinctUntilChanged()
+            .collect { value ->
+                dataStore.edit { it[key] = value }
+            }
     }
 
     return state
@@ -80,21 +101,9 @@ fun <T> rememberPreferenceAsState(
     defaultValue: T
 ): State<T> {
     val dataStore = LocalContext.current.dataStore
-    val state = remember { mutableStateOf(defaultValue) }
-
-    LaunchedEffect(Unit) {
-        dataStore.data.map { it[key] ?: defaultValue }.distinctUntilChanged()
-            .collect { state.value = it }
-    }
-
-    LaunchedEffect(state.value) {
-        dataStore.edit { it[key] = state.value }
-    }
-
-    return state
+    return dataStore.collectPreferenceAsState(key, defaultValue)
 }
 
-@SuppressLint("FlowOperatorInvokedInComposition")
 @Composable
 fun <T> DataStore<Preferences>.collectPreferenceAsState(
     key: Preferences.Key<T>,
@@ -104,7 +113,7 @@ fun <T> DataStore<Preferences>.collectPreferenceAsState(
 }
 
 fun DataStore<Preferences>.putString(key: String, value: String? = null) {
-    MainScope().launch(Dispatchers.IO) {
+    dataStoreScope.launch {
         edit {
             if (value == null) {
                 it.remove(stringPreferencesKey(key))
@@ -116,7 +125,7 @@ fun DataStore<Preferences>.putString(key: String, value: String? = null) {
 }
 
 fun DataStore<Preferences>.putBoolean(key: String, value: Boolean) {
-    MainScope().launch(Dispatchers.IO) {
+    dataStoreScope.launch {
         edit {
             it[booleanPreferencesKey(key)] = value
         }
@@ -124,7 +133,7 @@ fun DataStore<Preferences>.putBoolean(key: String, value: Boolean) {
 }
 
 fun DataStore<Preferences>.putInt(key: String, value: Int) {
-    MainScope().launch(Dispatchers.IO) {
+    dataStoreScope.launch {
         edit {
             it[intPreferencesKey(key)] = value
         }
@@ -223,89 +232,4 @@ fun DataStore<Preferences>.getLong(key: String, defaultValue: Long): Long {
     }
 
     return resultValue
-}
-
-class DataStorePreference : PreferenceDataStore() {
-    override fun putString(key: String, value: String?) {
-        MainScope().launch(Dispatchers.IO) {
-            App.INSTANCE.dataStore.edit {
-                if (value == null) {
-                    it.remove(stringPreferencesKey(key))
-                } else {
-                    it[stringPreferencesKey(key)] = value
-                }
-            }
-        }
-    }
-
-    override fun putStringSet(key: String, values: MutableSet<String>?) {
-        MainScope().launch(Dispatchers.IO) {
-            App.INSTANCE.dataStore.edit {
-                if (values == null) {
-                    it.remove(stringSetPreferencesKey(key))
-                } else {
-                    it[stringSetPreferencesKey(key)] = values
-                }
-            }
-        }
-    }
-
-    override fun putInt(key: String, value: Int) {
-        MainScope().launch(Dispatchers.IO) {
-            App.INSTANCE.dataStore.edit {
-                it[intPreferencesKey(key)] = value
-            }
-        }
-    }
-
-    override fun putLong(key: String, value: Long) {
-        MainScope().launch(Dispatchers.IO) {
-            App.INSTANCE.dataStore.edit {
-                it[longPreferencesKey(key)] = value
-            }
-        }
-    }
-
-    override fun putFloat(key: String, value: Float) {
-        MainScope().launch(Dispatchers.IO) {
-            App.INSTANCE.dataStore.edit {
-                it[floatPreferencesKey(key)] = value
-            }
-        }
-    }
-
-    override fun putBoolean(key: String, value: Boolean) {
-        MainScope().launch(Dispatchers.IO) {
-            App.INSTANCE.dataStore.edit {
-                it[booleanPreferencesKey(key)] = value
-            }
-        }
-    }
-
-    override fun getString(key: String, defValue: String?): String? {
-        return App.INSTANCE.dataStore.getString(key) ?: defValue
-    }
-
-    override fun getStringSet(
-        key: String,
-        defValues: MutableSet<String>?
-    ): MutableSet<String>? {
-        return App.INSTANCE.dataStore.getStringSet(key, defValues)
-    }
-
-    override fun getInt(key: String, defValue: Int): Int {
-        return App.INSTANCE.dataStore.getInt(key, defValue)
-    }
-
-    override fun getLong(key: String, defValue: Long): Long {
-        return App.INSTANCE.dataStore.getLong(key, defValue)
-    }
-
-    override fun getFloat(key: String, defValue: Float): Float {
-        return App.INSTANCE.dataStore.getFloat(key, defValue)
-    }
-
-    override fun getBoolean(key: String, defValue: Boolean): Boolean {
-        return App.INSTANCE.dataStore.getBoolean(key, defValue)
-    }
 }

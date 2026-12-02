@@ -35,6 +35,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.DropdownMenuItem
@@ -177,6 +178,7 @@ import com.huanchengfly.tieba.post.utils.HistoryUtil
 import com.huanchengfly.tieba.post.utils.StringUtil
 import com.huanchengfly.tieba.post.utils.StringUtil.getShortNumString
 import com.huanchengfly.tieba.post.utils.TiebaUtil
+import com.huanchengfly.tieba.post.utils.TranslationUtil
 import com.huanchengfly.tieba.post.utils.Util.getIconColorByLevel
 import com.huanchengfly.tieba.post.utils.appPreferences
 import com.ramcosta.composedestinations.annotation.DeepLink
@@ -2046,6 +2048,19 @@ fun PostCard(
         post.agree?.diffAgreeNum ?: 0L
     }
     val menuState = rememberMenuState()
+    var translateResult by remember { mutableStateOf<String?>(null) }
+    val translateDialogState = rememberDialogState()
+    ConfirmDialog(
+        dialogState = translateDialogState,
+        onConfirm = {},
+        title = {
+            Text(text = stringResource(id = R.string.title_translate_result))
+        }
+    ) {
+        SelectionContainer {
+            Text(text = translateResult.orEmpty())
+        }
+    }
     BlockableContent(
         blocked = blocked,
         blockedTip = {
@@ -2078,6 +2093,28 @@ fun PostCard(
                     ) {
                         Text(text = stringResource(id = R.string.menu_copy))
                     }
+                }
+                DropdownMenuItem(
+                    onClick = {
+                        menuState.expanded = false
+                        val sourceText =
+                            if (post.floor == 1) post.title + "\n" + post.content.plainText
+                            else post.content.plainText
+                        coroutineScope.launch {
+                            TranslationUtil.translate(
+                                sourceText,
+                                context.appPreferences.translationEndpoint
+                                    ?: TranslationUtil.DEFAULT_ENDPOINT
+                            ).onSuccess {
+                                translateResult = it
+                                translateDialogState.show()
+                            }.onFailure {
+                                context.toastShort(R.string.toast_translate_fail)
+                            }
+                        }
+                    }
+                ) {
+                    Text(text = stringResource(id = R.string.menu_translate))
                 }
                 if (account != null) {
                     if (!context.appPreferences.hideReply) {

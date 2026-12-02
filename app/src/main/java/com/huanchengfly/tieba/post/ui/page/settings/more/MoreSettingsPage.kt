@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.OfflineBolt
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,8 +41,11 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.AvatarIcon
 import com.huanchengfly.tieba.post.ui.widgets.compose.BackNavigationIcon
 import com.huanchengfly.tieba.post.ui.widgets.compose.LocalSnackbarHostState
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyScaffold
+import com.huanchengfly.tieba.post.ui.widgets.compose.PromptDialog
+import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
 import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
 import com.huanchengfly.tieba.post.ui.widgets.compose.TitleCentredToolbar
+import com.huanchengfly.tieba.post.utils.TranslationUtil
 import com.huanchengfly.tieba.post.utils.ImageCacheUtil
 import com.huanchengfly.tieba.post.utils.appPreferences
 import com.ramcosta.composedestinations.annotation.Destination
@@ -79,6 +83,29 @@ fun MoreSettingsPage(
             thread {
                 cacheSize = ImageCacheUtil.getCacheSize(context)
             }
+        }
+        var translationEndpoint by remember {
+            mutableStateOf(
+                context.appPreferences.translationEndpoint
+                    ?: TranslationUtil.DEFAULT_ENDPOINT
+            )
+        }
+        val editEndpointDialogState = rememberDialogState()
+        PromptDialog(
+            onConfirm = {
+                context.appPreferences.translationEndpoint = it
+                translationEndpoint = it
+                coroutineScope.launch {
+                    snackbarHostState.showSnackbar(context.getString(R.string.toast_save_success))
+                }
+            },
+            dialogState = editEndpointDialogState,
+            initialValue = translationEndpoint,
+            title = {
+                Text(text = stringResource(id = R.string.title_translation_endpoint))
+            }
+        ) {
+            Text(text = stringResource(id = R.string.tip_translation_endpoint))
         }
         PrefsScreen(
             dataStore = LocalContext.current.dataStore,
@@ -145,6 +172,23 @@ fun MoreSettingsPage(
                         if (it) stringResource(id = R.string.tip_use_custom_tab_on)
                         else stringResource(id = R.string.tip_use_custom_tab)
                     },
+                )
+            }
+            prefsItem {
+                TextPref(
+                    leadingIcon = {
+                        LeadingIcon {
+                            AvatarIcon(
+                                icon = Icons.Outlined.Translate,
+                                size = Sizes.Small,
+                                contentDescription = null,
+                            )
+                        }
+                    },
+                    enabled = true,
+                    title = stringResource(id = R.string.title_translation_endpoint),
+                    onClick = { editEndpointDialogState.show() },
+                    summary = translationEndpoint
                 )
             }
             prefsItem {

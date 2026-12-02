@@ -1,0 +1,153 @@
+package com.huanchengfly.tieba.post.widgets
+
+import android.content.Context
+import android.content.Intent
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
+import androidx.glance.GlanceTheme
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.clickable
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.provideContent
+import androidx.glance.background
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Column
+import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
+import androidx.glance.layout.padding
+import androidx.glance.layout.width
+import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
+import androidx.glance.text.TextStyle
+import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.api.TiebaApi
+import com.huanchengfly.tieba.post.api.models.protos.topicList.NewTopicList
+import com.huanchengfly.tieba.post.utils.StringUtil.getShortNumString
+import kotlinx.coroutines.flow.first
+
+/**
+ * 桌面小组件：话题榜 Top5。
+ * 每 30 分钟由系统自动更新，点击条目打开应用，点击标题栏刷新。
+ */
+class HotTopicWidget : GlanceAppWidget() {
+
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val topics = runCatching {
+            TiebaApi.getInstance().topicListFlow().first().data_?.topic_list.orEmpty().take(TOP_COUNT)
+        }.getOrDefault(emptyList())
+        provideContent {
+            GlanceTheme {
+                Column(
+                    modifier = GlanceModifier.fillMaxSize().background(GlanceTheme.colors.background).padding(12.dp)
+                ) {
+                    Row(
+                        modifier = GlanceModifier.fillMaxWidth().clickable(
+                            actionRunCallback<RefreshHotTopicAction>()
+                        ),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = context.getString(R.string.hot_topic_rank),
+                            style = TextStyle(
+                                color = GlanceTheme.colors.onSurface,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            maxLines = 1
+                        )
+                        Spacer(modifier = GlanceModifier.defaultWeight())
+                        Text(
+                            text = context.getString(R.string.widget_refresh),
+                            style = TextStyle(
+                                color = GlanceTheme.colors.secondary,
+                                fontSize = 12.sp
+                            ),
+                            maxLines = 1
+                        )
+                    }
+                    Spacer(modifier = GlanceModifier.height(8.dp))
+                    if (topics.isEmpty()) {
+                        Column(
+                            modifier = GlanceModifier.fillMaxSize().clickable(
+                                actionRunCallback<RefreshHotTopicAction>()
+                            ),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = context.getString(R.string.widget_load_fail),
+                                style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 13.sp)
+                            )
+                        }
+                    } else {
+                        topics.forEach { topic ->
+                            HotTopicItem(context, topic)
+                            Spacer(modifier = GlanceModifier.height(4.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun HotTopicItem(context: Context, topic: NewTopicList) {
+        Row(
+            modifier = GlanceModifier
+                .fillMaxWidth()
+                .clickable(actionStartActivity(launchIntent(context)))
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = topic.topic_name,
+                style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 13.sp),
+                maxLines = 1,
+                modifier = GlanceModifier.defaultWeight()
+            )
+            Spacer(modifier = GlanceModifier.width(8.dp))
+            Text(
+                text = context.getString(R.string.hot_num, topic.discuss_num.getShortNumString()),
+                style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp),
+                maxLines = 1
+            )
+        }
+    }
+
+    private fun launchIntent(context: Context): Intent =
+        context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?: Intent().apply {
+                setClassName(context, "com.huanchengfly.tieba.post.ui.activities.MainActivity")
+            }
+
+    companion object {
+        private const val TOP_COUNT = 5
+    }
+}
+
+/**
+ * 点击刷新：重新拉取话题榜并更新小组件。
+ */
+class RefreshHotTopicAction : ActionCallback {
+    override suspend fun onAction(
+        context: Context,
+        glanceId: GlanceId,
+        parameters: ActionParameters
+    ) {
+        HotTopicWidget().update(context, glanceId)
+    }
+}
+
+class HotTopicWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = HotTopicWidget()
+}

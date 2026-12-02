@@ -2,7 +2,6 @@ package com.huanchengfly.tieba.post.arch
 
 import android.content.Intent
 import android.net.Uri
-import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberCoroutineScope
@@ -89,7 +88,6 @@ inline fun <reified Event : UiEvent> CoroutineScope.onGlobalEvent(
             }
             .cancellable()
             .collect {
-                Log.i("GlobalEvent", "onGlobalEvent: $it")
                 listener(it)
             }
     }

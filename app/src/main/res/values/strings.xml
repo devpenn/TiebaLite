@@ -394,6 +394,15 @@
     <string name="title_personalized">推荐</string>
     <string name="block_type_keywords">关键词</string>
     <string name="block_type_user">用户</string>
+    <string name="block_type_forum">吧</string>
+    <string name="menu_translate">翻译</string>
+    <string name="title_translate_result">翻译结果</string>
+    <string name="toast_translate_fail">翻译失败，请检查网络或翻译接口设置</string>
+    <string name="toast_save_success">已保存</string>
+    <string name="widget_refresh">刷新</string>
+    <string name="widget_load_fail">加载失败，点击重试</string>
+    <string name="title_translation_endpoint">翻译接口地址</string>
+    <string name="tip_translation_endpoint">长按帖子翻译使用的 API 端点，需支持「URL 追加原文，返回 JSON 二维数组」的响应格式</string>
     <string name="tip_add_block">可用空格分隔多个关键词，含有全部关键词的内容将会被屏蔽</string>
     <string name="desc_download_pic">下载图片</string>
     <string name="hot_topic_rank">话题榜</string>

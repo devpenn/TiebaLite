@@ -19,7 +19,7 @@ import com.huanchengfly.tieba.post.arch.emitGlobalEvent
 import com.huanchengfly.tieba.post.models.database.Account
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.GlobalScope
+import com.huanchengfly.tieba.post.utils.AppScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapConcat
@@ -85,7 +85,7 @@ object AccountUtil {
     }
 
     fun newAccount(uid: String, account: Account, callback: (Long) -> Unit) {
-        GlobalScope.launch(Dispatchers.IO) {
+        AppScope.launch {
             val newId = DatabaseUtil.upsertAccountByUid(account)
             mutableAllAccountsState.value = DatabaseUtil.getAllAccounts()
             callback(newId)
@@ -116,7 +116,7 @@ object AccountUtil {
         context.sendBroadcast(Intent().setAction(ACTION_SWITCH_ACCOUNT))
         val account = runCatching { getAccountInfo(id) }.getOrNull() ?: return false
         mutableCurrentAccountState.value = account
-        GlobalScope.launch {
+        AppScope.launch {
             emitGlobalEvent(GlobalEvent.AccountSwitched)
         }
         return context.getSharedPreferences("accountData", Context.MODE_PRIVATE).edit()

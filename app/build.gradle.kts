@@ -1,4 +1,3 @@
-import com.android.build.gradle.internal.api.BaseVariantOutputImpl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
@@ -17,7 +16,6 @@ val keystoreProperties = Properties().apply {
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose.compiler)
     //alias(libs.plugins.kotlin.kapt)
     alias(libs.plugins.kotlin.serialization)
@@ -55,11 +53,11 @@ ksp {
 }
 
 android {
-    buildToolsVersion = "36.0.0"
+    buildToolsVersion = "37.0.0"
     compileSdk = 36
     defaultConfig {
         applicationId = "com.huanchengfly.tieba.post"
-        minSdk = 23
+        minSdk = 24
         //noinspection OldTargetApi
         targetSdk = 36
         versionCode = applicationVersionCode
@@ -124,7 +122,9 @@ android {
         metricsDestination.set(layout.buildDirectory.dir("compose_metrics"))
         reportsDestination.set(layout.buildDirectory.dir("compose_metrics"))
 
-        stabilityConfigurationFile.set(rootProject.layout.projectDirectory.file("compose_stability_configuration.txt").asFile)
+        stabilityConfigurationFiles.set(
+            listOf(rootProject.layout.projectDirectory.file("compose_stability_configuration.txt"))
+        )
     }
     packaging {
         resources {
@@ -133,16 +133,8 @@ android {
         }
     }
     namespace = "com.huanchengfly.tieba.post"
-    applicationVariants.configureEach {
-        val variant = this
-        outputs.configureEach {
-            val fileName =
-                "${variant.buildType.name}-${applicationVersionName}(${applicationVersionCode}).apk"
-
-            (this as BaseVariantOutputImpl).outputFileName = fileName
-        }
-    }
 }
+
 
 kotlin {
     compilerOptions {
@@ -169,7 +161,6 @@ dependencies {
     implementation(libs.compose.destinations.core)
     ksp(libs.compose.destinations.ksp)
 
-    // implementation(libs.androidx.navigation.compose)
 
     api(libs.wire.runtime)
 
@@ -240,6 +231,8 @@ dependencies {
     implementation(libs.androidx.core)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.gridlayout)
     implementation(libs.androidx.palette)
     implementation(libs.androidx.window)
@@ -254,10 +247,6 @@ dependencies {
     androidTestImplementation(libs.androidx.test.espresso.core)
     androidTestRuntimeOnly(libs.androidx.test.runner)
 
-    //Glide
-    implementation(libs.glide.core)
-    ksp(libs.glide.ksp)
-    implementation(libs.glide.okhttp3.integration)
 
     implementation(libs.google.material)
 
@@ -272,7 +261,10 @@ dependencies {
     implementation(libs.com.jaredrummler.colorpicker)
 
     implementation(libs.github.matisse)
-    implementation(libs.xx.permissions)
+    implementation(libs.xx.permissions) {
+        // XXPermissions POM 遗留的 support 库传递依赖，与 AndroidX 重复类冲突
+        exclude(group = "com.android.support")
+    }
     implementation(libs.com.gyf.immersionbar.immersionbar)
 
     implementation(libs.com.github.yalantis.ucrop)
@@ -282,3 +274,4 @@ dependencies {
 
     // ksp(libs.kotlin.metadata.jvm)
 }
+

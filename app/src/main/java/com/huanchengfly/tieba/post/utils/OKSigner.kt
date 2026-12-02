@@ -14,18 +14,12 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.withContext
-import java.lang.ref.WeakReference
 import java.util.concurrent.ThreadLocalRandom
 import kotlin.properties.Delegates
 
 abstract class IOKSigner(
-    context: Context
-) {
-    private val contextWeakReference: WeakReference<Context> = WeakReference(context)
-
     val context: Context
-        get() = contextWeakReference.get()!!
-
+) {
     abstract suspend fun start(): Boolean
 
     fun signFlow(signDataBean: SignDataBean): Flow<SignResultBean> {

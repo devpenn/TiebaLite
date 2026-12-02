@@ -171,7 +171,7 @@ fun SearchUserPage(
                             )
                         }
                     }
-                    items(fuzzyMatch) {
+                    items(fuzzyMatch, key = { it.id ?: it.hashCode() }) {
                         SearchUserItem(
                             item = it,
                             onClick = {

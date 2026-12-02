@@ -2,7 +2,6 @@ package com.huanchengfly.tieba.post.ui.page.user.edit
 
 import android.app.Activity
 import android.graphics.Bitmap
-import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -60,9 +59,6 @@ import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
-import com.bumptech.glide.Glide
-import com.bumptech.glide.request.target.CustomTarget
-import com.bumptech.glide.request.transition.Transition
 import com.github.panpf.sketch.compose.AsyncImage
 import com.eygraber.compose.placeholder.material.placeholder
 import com.stoyanvuchev.systemuibarstweaker.SystemBarStyle
@@ -96,6 +92,8 @@ import com.huanchengfly.tieba.post.utils.shouldUsePhotoPicker
 import com.yalantis.ucrop.UCrop
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
@@ -119,56 +117,46 @@ class EditProfileActivity : BaseActivity<Nothing>() {
         registerPickMediasLauncher { (_, uris) ->
             if (uris.isNotEmpty()) {
                 val sourceUri = uris[0]
-                Glide.with(this)
-                    .asFile()
-                    .load(sourceUri)
-                    .into(object : CustomTarget<File>() {
-                        override fun onLoadCleared(placeholder: Drawable?) {}
+                lifecycleScope.launch(Dispatchers.IO) {
+                    runCatching {
+                        val pickedFile = File(cacheDir, "picked_portrait")
+                        contentResolver.openInputStream(sourceUri)?.use { input ->
+                            pickedFile.outputStream().use(input::copyTo)
+                        } ?: error(getString(R.string.toast_load_failed))
+                        pickedFile
+                    }.onSuccess { sourceFile ->
+                        startCropPortrait(Uri.fromFile(sourceFile))
+                    }.onFailure { e ->
+                        e.printStackTrace()
+                    }
+                }
+            }
+        }
 
-                        override fun onResourceReady(
-                            resource: File,
-                            transition: Transition<in File>?
-                        ) {
-                            val sourceFileUri = Uri.fromFile(resource)
-                            val destUri = Uri.fromFile(File(cacheDir, "cropped_portrait"))
-                            val intent = UCrop.of(sourceFileUri, destUri)
-                                .withAspectRatio(1f, 1f)
-                                .withOptions(UCrop.Options().apply {
-                                    setShowCropFrame(true)
-                                    setShowCropGrid(true)
-                                    setToolbarColor(
-                                        ThemeUtils.getColorByAttr(
-                                            this@EditProfileActivity,
-                                            R.attr.colorPrimary
-                                        )
-                                    )
-                                    setToolbarWidgetColor(
-                                        ThemeUtils.getColorByAttr(
-                                            this@EditProfileActivity,
-                                            R.attr.colorTextOnPrimary
-                                        )
-                                    )
-                                    setActiveControlsWidgetColor(
-                                        ThemeUtils.getColorByAttr(
-                                            this@EditProfileActivity,
-                                            R.attr.colorAccent
-                                        )
-                                    )
-                                    setLogoColor(
-                                        ThemeUtils.getColorByAttr(
-                                            this@EditProfileActivity,
-                                            R.attr.colorPrimary
-                                        )
-                                    )
-                                    setCompressionFormat(Bitmap.CompressFormat.JPEG)
-                                }
-                                )
-                                .getIntent(this@EditProfileActivity)
-                            uCropLauncher.launch(intent)
-                        }
-                    })
-            }
-            }
+    private fun startCropPortrait(sourceFileUri: Uri) {
+        val destUri = Uri.fromFile(File(cacheDir, "cropped_portrait"))
+        val intent = UCrop.of(sourceFileUri, destUri)
+            .withAspectRatio(1f, 1f)
+            .withOptions(UCrop.Options().apply {
+                setShowCropFrame(true)
+                setShowCropGrid(true)
+                setToolbarColor(
+                    ThemeUtils.getColorByAttr(this@EditProfileActivity, R.attr.colorPrimary)
+                )
+                setToolbarWidgetColor(
+                    ThemeUtils.getColorByAttr(this@EditProfileActivity, R.attr.colorTextOnPrimary)
+                )
+                setActiveControlsWidgetColor(
+                    ThemeUtils.getColorByAttr(this@EditProfileActivity, R.attr.colorAccent)
+                )
+                setLogoColor(
+                    ThemeUtils.getColorByAttr(this@EditProfileActivity, R.attr.colorPrimary)
+                )
+                setCompressionFormat(Bitmap.CompressFormat.JPEG)
+            })
+            .getIntent(this@EditProfileActivity)
+        uCropLauncher.launch(intent)
+    }
 
     private val viewModel: EditProfileViewModel by viewModels()
 

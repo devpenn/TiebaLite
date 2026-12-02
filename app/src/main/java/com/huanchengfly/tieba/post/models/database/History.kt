@@ -2,10 +2,14 @@ package com.huanchengfly.tieba.post.models.database
 
 import androidx.compose.runtime.Immutable
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Immutable
-@Entity(tableName = "history")
+@Entity(
+    tableName = "history",
+    indices = [Index("type", "timestamp")]
+)
 data class History(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
     val title: String = "",

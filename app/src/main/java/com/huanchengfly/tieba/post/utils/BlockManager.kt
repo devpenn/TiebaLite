@@ -9,7 +9,6 @@ import com.huanchengfly.tieba.post.api.models.protos.plainText
 import com.huanchengfly.tieba.post.models.database.Block
 import com.huanchengfly.tieba.post.models.database.Block.Companion.getKeywords
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import java.util.regex.Pattern
 
@@ -33,7 +32,7 @@ object BlockManager {
         block: Block,
         callback: ((Boolean) -> Unit)? = null,
     ) {
-        GlobalScope.launch(Dispatchers.IO) {
+        AppScope.launch {
             val id = DatabaseUtil.insertBlock(block)
             val savedBlock = block.copy(id = id)
             blockList.add(savedBlock)
@@ -98,8 +97,20 @@ object BlockManager {
         return isBlack
     }
 
+    fun shouldBlockForum(forumName: String?): Boolean {
+        if (forumName.isNullOrEmpty()) return false
+        val isWhite = whiteList.any { block ->
+            block.type == Block.TYPE_FORUM && block.getKeywords().any { it == forumName }
+        }
+        if (isWhite) return false
+        return blackList.any { block ->
+            block.type == Block.TYPE_FORUM && block.getKeywords().any { it == forumName }
+        }
+    }
+
     fun ThreadInfo.shouldBlock(): Boolean =
-        shouldBlock(title) || shouldBlock(abstractText) || shouldBlock(
+        shouldBlockForum(forumName) ||
+                shouldBlock(title) || shouldBlock(abstractText) || shouldBlock(
             authorId.takeIf { it != 0L } ?: (author?.id ?: -1),
             author?.name?.ifEmpty { author.nameShow })
 

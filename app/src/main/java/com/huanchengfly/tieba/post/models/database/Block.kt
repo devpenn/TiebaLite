@@ -20,6 +20,7 @@ data class Block @JvmOverloads constructor(
         const val CATEGORY_WHITE_LIST = 11
         const val TYPE_KEYWORD = 0
         const val TYPE_USER = 1
+        const val TYPE_FORUM = 2
         fun Block.getKeywords(): List<String> = keywords?.fromJson() ?: emptyList()
     }
 }
