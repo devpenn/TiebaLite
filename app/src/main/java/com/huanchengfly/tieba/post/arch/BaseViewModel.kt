@@ -54,7 +54,10 @@ abstract class BaseViewModel<
         }
         .distinctUntilChanged()
         .flowOn(Dispatchers.IO)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initialState)
+        // 必须 Eagerly：_intentFlow 是 replay=0 的 MutableSharedFlow，无订阅者时 emit 会被直接丢弃。
+        // 若用 WhileSubscribed，ViewModel 构造后立刻 send 的 Init 意图可能在 UI 首次订阅前丢失，
+        // 导致页面永远停在 initialState（表现为页面无数据）。上游需与 ViewModel 生命周期常驻。
+        .stateIn(viewModelScope, SharingStarted.Eagerly, initialState)
 
     protected open fun dispatchEvent(partialChange: PC): UiEvent? = null
 

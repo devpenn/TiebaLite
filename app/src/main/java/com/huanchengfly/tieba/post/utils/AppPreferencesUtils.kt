@@ -24,16 +24,23 @@ import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
 
-open class AppPreferencesUtils private constructor(private val context: Context) {
+open class AppPreferencesUtils private constructor(ctx: Context) {
     companion object {
         private var instance: AppPreferencesUtils? = null
 
         fun getInstance(context: Context): AppPreferencesUtils {
-            return instance ?: AppPreferencesUtils(context).also {
+            return instance ?: AppPreferencesUtils(context.applicationContext).also {
                 instance = it
             }
         }
     }
+
+    // 持 applicationContext 的弱引用（与原版一致，避免泄漏）；getInstance 已确保传入 app 级
+    // context，进程存活期间引用不会丢失。
+    private val contextWeakReference = java.lang.ref.WeakReference(ctx)
+
+    private val context: Context
+        get() = contextWeakReference.get()!!
 
     private val preferencesDataStore: DataStore<Preferences>
         get() = context.dataStore
