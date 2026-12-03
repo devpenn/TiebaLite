@@ -34,7 +34,7 @@ import com.huanchengfly.tieba.post.ui.common.prefs.PrefsScreen
 import com.huanchengfly.tieba.post.ui.common.prefs.depend
 import com.huanchengfly.tieba.post.ui.common.prefs.widgets.SwitchPref
 import com.huanchengfly.tieba.post.ui.common.prefs.widgets.TextPref
-import com.huanchengfly.tieba.post.ui.common.prefs.widgets.TimePickerPerf
+import com.huanchengfly.tieba.post.ui.common.prefs.widgets.TimePickerPref
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.page.settings.LeadingIcon
 import com.huanchengfly.tieba.post.ui.widgets.compose.AvatarIcon
@@ -149,7 +149,7 @@ fun OKSignSettingsPage(
                 )
             }
             prefsItem {
-                TimePickerPerf(
+                TimePickerPref(
                     leadingIcon = {
                         LeadingIcon {
                             AvatarIcon(

@@ -14,6 +14,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.ui.common.prefs.LocalPrefsDataStore
+import com.huanchengfly.tieba.post.ui.common.prefs.LocalPrefsSnapshot
 import com.huanchengfly.tieba.post.ui.widgets.compose.Dialog
 import com.huanchengfly.tieba.post.ui.widgets.compose.DialogNegativeButton
 import com.huanchengfly.tieba.post.ui.widgets.compose.picker.ListSinglePicker
@@ -62,13 +63,9 @@ fun ListPref(
     val scope = rememberCoroutineScope()
 
     val datastore = LocalPrefsDataStore.current
-    val prefs by remember { datastore.data }.collectAsState(initial = null)
-
-    var selected = defaultValue
-    prefs?.get(selectionKey)?.also { selected = it } // starting value if it exists in datastore
+    val selected = LocalPrefsSnapshot.current?.get(selectionKey) ?: defaultValue
 
     fun edit(current: Pair<String, String>) = run {
-        selected = current.first
         onValueChange?.invoke(current.first)
         scope.launch {
             try {
@@ -117,58 +114,6 @@ fun ListPref(
             itemIcons = icons.toImmutableMap()
         )
     }
-//    if (showDialog) {
-//        AlertDialog(
-//            onDismissRequest = { showDialog = false },
-//            text = {
-//                Column() {
-//                    Text(modifier = Modifier.padding(vertical = 16.dp), text = title)
-//                    LazyColumn {
-//                        items(entryList) { current ->
-//
-//                            val isSelected = selected == current.first
-//                            val onSelected = {
-//                                edit(current)
-//                            }
-//                            Row(
-//                                modifier = Modifier
-//                                    .fillMaxWidth()
-//                                    .selectable(
-//                                        selected = isSelected,
-//                                        onClick = { if (!isSelected) onSelected() }
-//                                    ),
-//                                verticalAlignment = CenterVertically,
-//                            ) {
-//                                RadioButton(
-//                                    selected = isSelected,
-//                                    onClick = { if (!isSelected) onSelected() },
-//                                    colors = RadioButtonDefaults.colors(selectedColor = selectionColor)
-//                                )
-//                                Text(
-//                                    text = current.second,
-//                                    style = MaterialTheme.typography.body2,
-//                                    color = textColor
-//                                )
-//                            }
-//                        }
-//                    }
-//                }
-//            },
-//            confirmButton = {
-//                TextButton(
-//                    onClick = { showDialog = false },
-//                ) {
-//                    Text("Cancel", style = MaterialTheme.typography.body1, color = buttonColor)
-//                }
-//
-//            },
-//            backgroundColor = dialogBackgroundColor,
-//            contentColor = contentColor,
-//            properties = DialogProperties(
-//                usePlatformDefaultWidth = true
-//            ),
-//        )
-//    }
 }
 
 
@@ -194,13 +139,9 @@ fun ListPrefInt(
     val scope = rememberCoroutineScope()
 
     val datastore = LocalPrefsDataStore.current
-    val prefs by remember { datastore.data }.collectAsState(initial = null)
-
-    var selected = defaultValue
-    prefs?.get(selectionKey)?.also { selected = it } // starting value if it exists in datastore
+    val selected = LocalPrefsSnapshot.current?.get(selectionKey) ?: defaultValue
 
     fun edit(current: Pair<Int, String>) = run {
-        selected = current.first
         onValueChange?.invoke(current.first)
         scope.launch {
             try {

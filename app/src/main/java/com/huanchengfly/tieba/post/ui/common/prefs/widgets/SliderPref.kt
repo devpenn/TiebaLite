@@ -14,8 +14,8 @@ import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import com.huanchengfly.tieba.post.ui.common.prefs.LocalPrefsDataStore
+import com.huanchengfly.tieba.post.ui.common.prefs.LocalPrefsSnapshot
 import com.huanchengfly.tieba.post.ui.common.prefs.roundToDP
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 //todo add decimal places as param?
@@ -56,29 +56,19 @@ fun SliderPref(
     val scope = rememberCoroutineScope()
 
     val datastore = LocalPrefsDataStore.current
-    val prefs by remember { datastore.data }.collectAsState(initial = null)
+    // 拖动期间用本地值，松手写盘后回到跟随快照（null = 跟随存储值）
+    var dragValue by remember { mutableStateOf<Float?>(null) }
+    val value = dragValue
+        ?: LocalPrefsSnapshot.current?.get(selectionKey)
+        ?: defaultValue
 
-    var value by remember { mutableStateOf(defaultValue) }
-
-    LaunchedEffect(Unit) {
-        prefs?.get(selectionKey)?.also { value = it }
-    }
-
-    LaunchedEffect(datastore.data) {
-        datastore.data.collectLatest { pref ->
-            pref[selectionKey]?.also {
-                value = it
-            }
-        }
-    }
-
-    fun edit() = run {
+    fun edit(current: Float) = run {
         scope.launch {
             try {
                 datastore.edit { preferences ->
-                    preferences[selectionKey] = value
+                    preferences[selectionKey] = current
                 }
-                onValueChangeFinished?.invoke(value)
+                onValueChangeFinished?.invoke(current)
             } catch (e: Exception) {
                 Log.e("SliderPref", "Could not write pref $key to database. ${e.printStackTrace()}")
             }
@@ -105,13 +95,16 @@ fun SliderPref(
         {
             Slider(
                 value = value,
-                onValueChange = { value = it },
+                onValueChange = { dragValue = it },
                 modifier = Modifier
                     .weight(2.1f)
                     .padding(start = 16.dp, end = 16.dp),
                 valueRange = valueRange,
                 steps = steps,
-                onValueChangeFinished = { edit() },
+                onValueChangeFinished = {
+                    edit(value)
+                    dragValue = null
+                },
                 enabled = enabled
             )
 

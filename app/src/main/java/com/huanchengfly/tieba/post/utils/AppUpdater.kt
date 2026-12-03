@@ -31,12 +31,13 @@ import java.util.concurrent.TimeUnit
  *   全局 Compose Dialog 展示，保证与 app 主题风格一致
  */
 object AppUpdater {
-    /** 本项目 GitHub 仓库地址（更新检测源 + 关于页「开源代码」入口的唯一来源） */
-    const val REPO_URL = "https://github.com/devpenn/TiebaLite"
+    private const val REPO_PATH = "devpenn/TiebaLite"
 
-    // https://github.com/devpenn/TiebaLite → https://api.github.com/repos/devpenn/TiebaLite/releases
+    /** 本项目 GitHub 仓库地址（更新检测源 + 关于页「开源代码」入口的唯一来源） */
+    const val REPO_URL = "https://github.com/$REPO_PATH"
+
     private const val RELEASES_API =
-        "https://api.github.com/repos/${REPO_URL.removePrefix("https://github.com/")}/releases?per_page=5"
+        "https://api.github.com/repos/$REPO_PATH/releases?per_page=5"
 
     // GitHub 直连不稳定（部分网络不可达），失败时依次尝试公共加速反代
     private const val GITHUB_MIRRORS = "https://gh-proxy.com/,https://ghfast.top/"

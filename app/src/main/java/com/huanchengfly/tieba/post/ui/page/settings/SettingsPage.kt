@@ -128,6 +128,12 @@ fun SettingsPage(
                 )
             },
         ) {
+            // PrefsScreen 的注册块不是 composable 上下文，分组标题需先在此解析
+            val accountSectionTitle = stringResource(id = R.string.title_settings_section_account)
+            val functionSectionTitle = stringResource(id = R.string.title_settings_section_function)
+            val uiSectionTitle = stringResource(id = R.string.title_settings_section_ui)
+            val appSectionTitle = stringResource(id = R.string.title_settings_section_app)
+
             PrefsScreen(
                 dataStore = LocalContext.current.dataStore,
                 dividerThickness = 0.dp,
@@ -135,12 +141,12 @@ fun SettingsPage(
                     .padding(it)
                     .fillMaxSize(),
             ) {
-                prefsGroup(title = stringResource(id = R.string.title_settings_section_account)) {
+                prefsGroup(title = accountSectionTitle) {
                     prefsItem {
                         NowAccountItem(account = LocalAccount.current)
                     }
                 }
-                prefsGroup(title = stringResource(id = R.string.title_settings_section_function)) {
+                prefsGroup(title = functionSectionTitle) {
                     prefsItem {
                         TextPref(
                             title = stringResource(id = R.string.title_block_settings),
@@ -178,7 +184,7 @@ fun SettingsPage(
                         )
                     }
                 }
-                prefsGroup(title = stringResource(id = R.string.title_settings_section_ui)) {
+                prefsGroup(title = uiSectionTitle) {
                     prefsItem {
                         TextPref(
                             title = stringResource(id = R.string.title_settings_custom),
@@ -214,7 +220,7 @@ fun SettingsPage(
                         )
                     }
                 }
-                prefsGroup(title = stringResource(id = R.string.title_settings_section_app)) {
+                prefsGroup(title = appSectionTitle) {
                     prefsItem {
                         TextPref(
                             title = stringResource(id = R.string.title_settings_general),

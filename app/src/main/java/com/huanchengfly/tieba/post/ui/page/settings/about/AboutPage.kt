@@ -82,6 +82,10 @@ fun AboutPage(
         var lastClickTime by remember { mutableLongStateOf(0L) }
         var clickCount by remember { mutableIntStateOf(0) }
 
+        // PrefsScreen 的注册块不是 composable 上下文，分组标题需先在此解析
+        val updateSectionTitle = stringResource(id = R.string.title_settings_section_update)
+        val projectSectionTitle = stringResource(id = R.string.title_settings_section_project)
+
         PrefsScreen(
             dataStore = LocalContext.current.dataStore,
             dividerThickness = 0.dp,
@@ -136,7 +140,7 @@ fun AboutPage(
                     )
                 }
             }
-            prefsGroup(title = stringResource(id = R.string.title_settings_section_update)) {
+            prefsGroup(title = updateSectionTitle) {
                 prefsItem {
                     TextPref(
                         leadingIcon = {
@@ -183,7 +187,7 @@ fun AboutPage(
                     )
                 }
             }
-            prefsGroup(title = stringResource(id = R.string.title_settings_section_project)) {
+            prefsGroup(title = projectSectionTitle) {
                 prefsItem {
                     TextPref(
                         leadingIcon = {

@@ -20,6 +20,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.huanchengfly.tieba.post.ui.common.prefs.LocalPrefsDataStore
+import com.huanchengfly.tieba.post.ui.common.prefs.LocalPrefsSnapshot
 import kotlinx.coroutines.launch
 
 /**
@@ -58,10 +59,7 @@ fun MultiSelectListPref(
     val scope = rememberCoroutineScope()
 
     val datastore = LocalPrefsDataStore.current
-    val prefs by remember { datastore.data }.collectAsState(initial = null)
-
-    var selected = defaultValue
-    prefs?.get(selectionKey)?.also { selected = it } // starting value if it exists in datastore
+    val selected = LocalPrefsSnapshot.current?.get(selectionKey) ?: defaultValue
 
     fun edit(isSelected: Boolean, current: Pair<String, String>) = run {
         scope.launch {
@@ -74,7 +72,6 @@ fun MultiSelectListPref(
                     preferences[selectionKey] = result
                 }
                 onValuesChange?.invoke(result)
-                selected = result
             } catch (e: Exception) {
                 Log.e(
                     "MultiSelectListPref",

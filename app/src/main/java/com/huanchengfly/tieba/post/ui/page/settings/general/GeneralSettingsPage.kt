@@ -113,6 +113,11 @@ fun GeneralSettingsPage(
         ) {
             Text(text = stringResource(id = R.string.tip_translation_endpoint))
         }
+        // PrefsScreen 的注册块不是 composable 上下文，分组标题需先在此解析
+        val linkSectionTitle = stringResource(id = R.string.title_settings_section_link)
+        val functionSectionTitle = stringResource(id = R.string.title_settings_section_function)
+        val storageSectionTitle = stringResource(id = R.string.title_settings_section_storage)
+
         PrefsScreen(
             dataStore = LocalContext.current.dataStore,
             dividerThickness = 0.dp,
@@ -120,7 +125,7 @@ fun GeneralSettingsPage(
                 .padding(paddingValues)
                 .fillMaxSize(),
         ) {
-            prefsGroup(title = stringResource(id = R.string.title_settings_section_link)) {
+            prefsGroup(title = linkSectionTitle) {
                 prefsItem {
                     SwitchPref(
                         leadingIcon = {
@@ -189,7 +194,7 @@ fun GeneralSettingsPage(
                     )
                 }
             }
-            prefsGroup(title = stringResource(id = R.string.title_settings_section_function)) {
+            prefsGroup(title = functionSectionTitle) {
                 prefsItem {
                     TextPref(
                         leadingIcon = {
@@ -208,7 +213,7 @@ fun GeneralSettingsPage(
                     )
                 }
             }
-            prefsGroup(title = stringResource(id = R.string.title_settings_section_storage)) {
+            prefsGroup(title = storageSectionTitle) {
                 prefsItem {
                     TextPref(
                         leadingIcon = {

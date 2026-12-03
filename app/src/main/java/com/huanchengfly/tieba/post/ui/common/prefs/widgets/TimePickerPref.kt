@@ -6,7 +6,6 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,11 +19,10 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.toSize
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import com.huanchengfly.tieba.post.getString
 import com.huanchengfly.tieba.post.ui.common.prefs.LocalPrefsDataStore
+import com.huanchengfly.tieba.post.ui.common.prefs.LocalPrefsSnapshot
 import com.huanchengfly.tieba.post.ui.widgets.compose.TimePickerDialog
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /**
@@ -45,7 +43,7 @@ import kotlinx.coroutines.launch
 @ExperimentalComposeUiApi
 @ExperimentalMaterialApi
 @Composable
-fun TimePickerPerf(
+fun TimePickerPref(
     key: String,
     title: String,
     modifier: Modifier = Modifier,
@@ -64,23 +62,11 @@ fun TimePickerPerf(
     val scope = rememberCoroutineScope()
 
     val datastore = LocalPrefsDataStore.current
-    val prefs by remember { datastore.data }.collectAsState(initial = null)
-
-    //value should only change when save button is clicked
-    var value by remember { mutableStateOf(datastore.getString(key, defaultValue)) }
-    //value of the TextField which changes every time the text is modified
-    var timeVal by remember { mutableStateOf(value) }
+    // 已保存值从共享快照读取；timeVal 是对话框内实时选择值
+    val value = LocalPrefsSnapshot.current?.get(selectionKey) ?: defaultValue
 
     var dialogSize by remember { mutableStateOf(Size.Zero) }
-
-
-    LaunchedEffect(datastore.data) {
-        datastore.data.collectLatest { pref ->
-            pref[selectionKey]?.also {
-                value = it
-            }
-        }
-    }
+    var timeVal by remember { mutableStateOf(value) }
 
     fun edit() = run {
         scope.launch {
@@ -91,7 +77,7 @@ fun TimePickerPerf(
                 onValueSaved(timeVal)
             } catch (e: Exception) {
                 Log.e(
-                    "EditTextPref",
+                    "TimePickerPref",
                     "Could not write pref $key to database. ${e.printStackTrace()}"
                 )
             }
