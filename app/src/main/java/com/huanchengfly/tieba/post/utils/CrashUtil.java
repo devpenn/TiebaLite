@@ -18,6 +18,19 @@ import androidx.annotation.Nullable;
 import com.huanchengfly.tieba.post.App;
 import com.huanchengfly.tieba.post.MainActivityV2;
 
+import android.content.ContentValues;
+import android.net.Uri;
+import android.os.Environment;
+import android.provider.MediaStore;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
 public class CrashUtil {
     public static final String TAG = "CrashUtil";
 
@@ -81,13 +94,15 @@ public class CrashUtil {
 
     @SuppressWarnings("ApplySharedPref")
     private static void saveException(@NonNull Context context, Throwable throwable) {
+        String report = getCrashReport(context, throwable);
         context.getSharedPreferences("crash", Context.MODE_PRIVATE)
                 .edit()
                 .clear()
                 .putLong("time", System.currentTimeMillis())
                 .putString("message", getCrashMessage(throwable))
-                .putString("crash", getCrashReport(context, throwable))
+                .putString("crash", report)
                 .commit();
+        saveCrashToExternal(context, report);
     }
 
     private static String getCrashMessage(Throwable ex) {
@@ -139,6 +154,58 @@ public class CrashUtil {
                 .edit()
                 .clear()
                 .apply();
+    }
+
+    /**
+     * 启动时把上次崩溃的留档（内部存储）导出到 Download/TiebaLiteCrash，方便无 UI 入口时取证。
+     */
+    public static void exportLastCrash(@NonNull Context context) {
+        try {
+            String report = getCrash(context);
+            if (report == null || report.isEmpty()) return;
+            String fileName = "last_crash_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US)
+                    .format(new Date()) + ".txt";
+            saveReportToExternal(context, report, fileName);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void saveCrashToExternal(Context context, String report) {
+        String fileName = "crash_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US)
+                .format(new Date()) + ".txt";
+        saveReportToExternal(context, report, fileName);
+    }
+
+    private static void saveReportToExternal(Context context, String report, String fileName) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+                values.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH,
+                        Environment.DIRECTORY_DOWNLOADS + "/TiebaLiteCrash");
+                Uri uri = context.getContentResolver()
+                        .insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (uri != null && report != null) {
+                    OutputStream os = context.getContentResolver().openOutputStream(uri);
+                    if (os != null) {
+                        os.write(report.getBytes(StandardCharsets.UTF_8));
+                        os.close();
+                    }
+                }
+            } else {
+                File dir = new File(
+                        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                        "TiebaLiteCrash");
+                if (dir.exists() || dir.mkdirs()) {
+                    OutputStream os = new FileOutputStream(new File(dir, fileName));
+                    os.write(report.getBytes(StandardCharsets.UTF_8));
+                    os.close();
+                }
+            }
+        } catch (Throwable ignored) {
+            // 崩溃处理路径绝不能再抛
+        }
     }
 
     public static class CrashHandler implements Thread.UncaughtExceptionHandler {

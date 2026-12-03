@@ -102,6 +102,8 @@ class App : Application(), SketchFactory {
         registerActivityLifecycleCallbacks(ClipBoardLinkDetector)
         registerActivityLifecycleCallbacks(OAIDGetter)
         thread {
+            // 导出上次崩溃留档到 Download/TiebaLiteCrash（取证用，无日志则跳过）
+            runCatching { CrashUtil.exportLastCrash(this@App) }
             runBlocking { BlockManager.init() }
             EmoticonManager.init(this@App)
         }
