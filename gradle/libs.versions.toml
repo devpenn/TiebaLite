@@ -17,23 +17,24 @@ dependency-analysis = { id = "com.autonomousapps.dependency-analysis", version =
 room = "2.8.5"
 
 accompanist = "0.37.3"
-hilt = "2.60.1"
-kotlin = "2.4.21"
+hilt = "2.61"
+kotlin = "2.5.0"
 sketch = "3.3.2"
 wire = "7.2.2"
 
-agp = "9.5.0"
-ksp = "2.3.14"
+agp = "9.5.3"
+ksp = "2.3.15"
 #ksp = "2.2.21-2.0.5"
 
 androidx-activity = "1.13.0"
-androidx-lifecycle = "2.10.0"
-androidx-media3 = "1.10.1"
-androidx-core = "1.18.0"
+androidx-lifecycle = "2.11.1"
+androidx-media3 = "1.11.1"
+androidx-core = "1.19.1"
 androidx-work-runtime = "2.12.0"
 androidx-glance = "1.2.0"
 
-compose-bom = "2026.05.01"
+# 2026.12.00 引用未发布的 material-navigation 1.13.1 且镜像未同步，退而用 2026.11.01
+compose-bom = "2026.11.01"
 compose-destinations = "1.11.9"
 
 airbnb-lottie = "6.7.1"
@@ -41,7 +42,7 @@ kotlinx-coroutines = "1.11.0"
 kotlinx-serialization-json = "1.13.0"
 kotlinx-collections-immutable = "0.4.0"
 
-okhttp3 = "5.3.2"
+okhttp3 = "5.5.1"
 retrofit2 = "3.0.0"
 
 [libraries]
@@ -57,10 +58,11 @@ compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-mani
 compose-animation = { group = "androidx.compose.animation", name = "animation" }
 compose-animation-graphics = { group = "androidx.compose.animation", name = "animation-graphics" }
 compose-material = { group = "androidx.compose.material", name = "material" }
+# BOM 2026.12.00 引用的 material-navigation 1.13.1 未发布（最新为 1.13.0），显式钉住
 compose-material-navigation = { group = "androidx.compose.material", name = "material-navigation" }
 compose-material-icons-core = { group = "androidx.compose.material", name = "material-icons-core" }
 compose-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
-compose-runtime-tracing = { group = "androidx.compose.runtime", name = "runtime-tracing", version = "1.11.2" }
+compose-runtime-tracing = { group = "androidx.compose.runtime", name = "runtime-tracing", version = "1.13.0" }
 
 #kotlin-metadata-jvm = { group = "org.jetbrains.kotlin", name = "kotlin-metadata-jvm", version.ref = "kotlin" }
 
@@ -96,8 +98,8 @@ compose-destinations-ksp = { group = "io.github.raamcosta.compose-destinations",
 # Hilt
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
 hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }
-androidx-hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version = "1.3.0" }
-androidx-hilt-compiler = { group = "androidx.hilt", name = "hilt-compiler", version = "1.3.0" }
+androidx-hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version = "1.4.0" }
+androidx-hilt-compiler = { group = "androidx.hilt", name = "hilt-compiler", version = "1.4.0" }
 
 # Accompanist
 accompanist-drawablepainter = { group = "com.google.accompanist", name = "accompanist-drawablepainter", version.ref = "accompanist" }
@@ -140,12 +142,12 @@ androidx-activity = { group = "androidx.activity", name = "activity-ktx", versio
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "androidx-activity" }
 
 # AndroidX Core
-androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version = "1.7.1" }
+androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version = "1.8.0" }
 androidx-annotation = { group = "androidx.annotation", name = "annotation", version = "1.10.0" }
 androidx-browser = { group = "androidx.browser", name = "browser", version = "1.10.0" }
 androidx-core = { group = "androidx.core", name = "core-ktx", version.ref = "androidx-core" }
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version = "1.2.0" }
-androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version = "1.2.1" }
+androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version = "1.3.0" }
 androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "androidx-work-runtime" }
 androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "androidx-glance" }
 androidx-gridlayout = { group = "androidx.gridlayout", name = "gridlayout", version = "1.1.0" }
