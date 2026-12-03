@@ -17,6 +17,7 @@ import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
+import androidx.core.net.toUri
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
@@ -31,7 +32,6 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.api.TiebaApi
-import com.huanchengfly.tieba.post.api.models.protos.topicList.NewTopicList
 import com.huanchengfly.tieba.post.utils.StringUtil.getShortNumString
 import kotlinx.coroutines.flow.first
 
@@ -42,9 +42,7 @@ import kotlinx.coroutines.flow.first
 class HotTopicWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val topics = runCatching {
-            TiebaApi.getInstance().topicListFlow().first().data_?.topic_list.orEmpty().take(TOP_COUNT)
-        }.getOrDefault(emptyList())
+        val topics = fetchTopics()
         provideContent {
             GlanceTheme {
                 Column(
@@ -100,24 +98,45 @@ class HotTopicWidget : GlanceAppWidget() {
         }
     }
 
+    /**
+     * 话题榜条目：threadId 非空时点击深链直达帖子页，否则仅打开 app。
+     */
+    private data class WidgetTopic(
+        val name: String,
+        val discussNum: Long,
+        val threadId: Long,
+    )
+
+    private suspend fun fetchTopics(): List<WidgetTopic> = runCatching {
+        val data = TiebaApi.getInstance().topicListFlow().first().data_
+        // 优先话题榜单模块（条目带 topic_tid，可跳转帖子详情），空则回退话题列表
+        val fromBang = data?.topic_bang?.topic_list.orEmpty().map {
+            WidgetTopic(it.topic_name, it.discuss_num, it.topic_tid)
+        }
+        if (fromBang.isNotEmpty()) fromBang
+        else data?.topic_list.orEmpty().map {
+            WidgetTopic(it.topic_name, it.discuss_num, 0L)
+        }
+    }.getOrDefault(emptyList()).take(TOP_COUNT)
+
     @Composable
-    private fun HotTopicItem(context: Context, topic: NewTopicList) {
+    private fun HotTopicItem(context: Context, topic: WidgetTopic) {
         Row(
             modifier = GlanceModifier
                 .fillMaxWidth()
-                .clickable(actionStartActivity(launchIntent(context)))
+                .clickable(actionStartActivity(topicIntent(context, topic)))
                 .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = topic.topic_name,
+                text = topic.name,
                 style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 13.sp),
                 maxLines = 1,
                 modifier = GlanceModifier.defaultWeight()
             )
             Spacer(modifier = GlanceModifier.width(8.dp))
             Text(
-                text = context.getString(R.string.hot_num, topic.discuss_num.getShortNumString()),
+                text = context.getString(R.string.hot_num, topic.discussNum.getShortNumString()),
                 style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp),
                 maxLines = 1
             )
@@ -129,6 +148,17 @@ class HotTopicWidget : GlanceAppWidget() {
             ?: Intent().apply {
                 setClassName(context, "com.huanchengfly.tieba.post.ui.activities.MainActivity")
             }
+
+    /** 有帖子 id 时走 app 深链直达帖子页（MainActivity 已注册该 scheme），否则打开 app */
+    private fun topicIntent(context: Context, topic: WidgetTopic): Intent =
+        if (topic.threadId != 0L) {
+            Intent(
+                Intent.ACTION_VIEW,
+                "com.baidu.tieba://unidispatch/pb?tid=${topic.threadId}".toUri()
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        } else {
+            launchIntent(context)
+        }
 
     companion object {
         private const val TOP_COUNT = 5
