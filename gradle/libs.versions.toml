@@ -18,7 +18,8 @@ room = "2.8.5"
 
 accompanist = "0.37.3"
 hilt = "2.61"
-kotlin = "2.5.0"
+# Hilt javac 处理器最高支持 Kotlin metadata 2.4.0，Kotlin 暂不可升 2.5.0
+kotlin = "2.4.21"
 sketch = "3.3.2"
 wire = "7.2.2"
 

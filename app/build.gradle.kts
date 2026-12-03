@@ -69,7 +69,9 @@ ksp {
 
 android {
     buildToolsVersion = "37.0.0"
-    compileSdk = 36
+    // Compose 1.13.0 等依赖要求 SDK 37.1（AGP 小版本 SDK 属性）
+    compileSdk = 37
+    compileSdkMinor = 1
     defaultConfig {
         applicationId = "com.huanchengfly.tieba.post"
         minSdk = 24
