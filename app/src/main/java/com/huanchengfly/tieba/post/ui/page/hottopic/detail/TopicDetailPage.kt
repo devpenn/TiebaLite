@@ -75,6 +75,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.Toolbar
 import com.huanchengfly.tieba.post.ui.widgets.compose.VerticalDivider
 import com.huanchengfly.tieba.post.ui.widgets.compose.states.StateScreen
 import com.huanchengfly.tieba.post.utils.StringUtil.getShortNumString
+import com.ramcosta.composedestinations.annotation.DeepLink
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.collections.immutable.persistentListOf
@@ -85,7 +86,11 @@ import kotlin.math.min
 
 
 @OptIn(ExperimentalMaterialApi::class)
-@Destination
+@Destination(
+    deepLinks = [
+        DeepLink(uriPattern = "tblite://topic?topicId={topicId}&topicName={topicName}")
+    ]
+)
 @Composable
 fun TopicDetailPage(
     topicId: Long,

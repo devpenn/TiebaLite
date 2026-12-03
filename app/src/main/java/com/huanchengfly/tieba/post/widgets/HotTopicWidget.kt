@@ -99,24 +99,25 @@ class HotTopicWidget : GlanceAppWidget() {
     }
 
     /**
-     * 话题榜条目：threadId 非空时点击深链直达帖子页，否则仅打开 app。
+     * 话题榜条目：threadId 非空深链帖子页；否则 topicId 非空深链话题详情页；都空才打开 app。
      */
     private data class WidgetTopic(
         val name: String,
         val discussNum: Long,
         val threadId: Long,
+        val topicId: Long,
     )
 
     private suspend fun fetchTopics(): List<WidgetTopic> = runCatching {
         val data = TiebaApi.getInstance().topicListFlow().first().data_
-        // 优先话题榜单模块（条目带 topic_tid，可跳转帖子详情），空则回退话题列表
         val fromBang = data?.topic_bang?.topic_list.orEmpty().map {
-            WidgetTopic(it.topic_name, it.discuss_num, it.topic_tid)
+            WidgetTopic(it.topic_name, it.discuss_num, it.topic_tid, it.topic_id)
         }
-        if (fromBang.isNotEmpty()) fromBang
-        else data?.topic_list.orEmpty().map {
-            WidgetTopic(it.topic_name, it.discuss_num, 0L)
+        val fromList = data?.topic_list.orEmpty().map {
+            WidgetTopic(it.topic_name, it.discuss_num, 0L, it.topic_id)
         }
+        // 热榜主数据在 topic_list（全部带 topic_id，可跳话题页）；topic_bang 条目带 tid 时可直跳帖子
+        if (fromList.isNotEmpty()) fromList else fromBang
     }.getOrDefault(emptyList()).take(TOP_COUNT)
 
     @Composable
@@ -149,15 +150,20 @@ class HotTopicWidget : GlanceAppWidget() {
                 setClassName(context, "com.huanchengfly.tieba.post.ui.activities.MainActivity")
             }
 
-    /** 有帖子 id 时走 app 深链直达帖子页（MainActivity 已注册该 scheme），否则打开 app */
+    /** 帖子 id 走帖子页深链；否则话题 id 走话题详情页深链（tblite scheme）；都没有才打开 app */
     private fun topicIntent(context: Context, topic: WidgetTopic): Intent =
-        if (topic.threadId != 0L) {
-            Intent(
+        when {
+            topic.threadId != 0L -> Intent(
                 Intent.ACTION_VIEW,
                 "com.baidu.tieba://unidispatch/pb?tid=${topic.threadId}".toUri()
             ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        } else {
-            launchIntent(context)
+
+            topic.topicId != 0L -> Intent(
+                Intent.ACTION_VIEW,
+                "tblite://topic?topicId=${topic.topicId}&topicName=${java.net.URLEncoder.encode(topic.name, "UTF-8")}".toUri()
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+            else -> launchIntent(context)
         }
 
     companion object {
