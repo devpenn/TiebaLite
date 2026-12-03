@@ -1,10 +1,29 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
-// 读取 application.properties
-val appProperties = Properties().apply {
-    file("${rootProject.projectDir}/application.properties").inputStream().use { load(it) }
+// 读取 version.properties（版本单一来源，规则见 README「版本管理」）
+val versionProps = Properties().apply {
+    file("${rootProject.projectDir}/version.properties").inputStream().use { load(it) }
 }
+
+fun versionProp(key: String): String = versionProps.getProperty(key).trim()
+
+val versionMajor = versionProp("version.major").toInt()
+val versionMinor = versionProp("version.minor").toInt()
+val versionPatch = versionProp("version.patch").toInt()
+val versionPhase = versionProp("version.phase")          // alpha/beta/rc；空 = stable
+val versionBuild = versionProp("version.build").toInt()
+
+// versionName：X.Y.Z[-phase.N]（stable 无后缀）
+var applicationVersionName = buildString {
+    append("$versionMajor.$versionMinor.$versionPatch")
+    if (versionPhase.isNotEmpty()) append("-$versionPhase.$versionBuild")
+}
+
+// versionCode：MAJOR*1_0000_0000 + MINOR*100_0000 + PATCH*1_0000 + build
+// 保证任意一次构建的 code 严格大于此前所有构建（详见 README「版本管理」）
+val applicationVersionCode =
+    versionMajor * 100_000_000 + versionMinor * 1_000_000 + versionPatch * 10_000 + versionBuild
 
 // 读取 keystore.properties（如果存在）
 val keystorePropertiesFile = file("${rootProject.projectDir}/keystore.properties")
@@ -28,12 +47,6 @@ plugins {
 val sha: String? = System.getenv("GITHUB_SHA")
 val isCI: String? = System.getenv("CI")
 val isSelfBuild = isCI.isNullOrEmpty() || !isCI.equals("true", ignoreCase = true)
-val applicationVersionCode = appProperties.getProperty("versionCode").toInt()
-var applicationVersionName = appProperties.getProperty("versionName")
-val isPerVersion = appProperties.getProperty("isPreRelease").toBoolean()
-if (isPerVersion) {
-    applicationVersionName += "-${appProperties.getProperty("preReleaseName")}.${appProperties.getProperty("preReleaseVer")}"
-}
 if (!isSelfBuild && !sha.isNullOrEmpty()) {
     applicationVersionName += "+${sha.substring(0, 7)}"
 }
@@ -275,3 +288,73 @@ dependencies {
     // ksp(libs.kotlin.metadata.jvm)
 }
 
+
+// ============================================================
+// 版本管理 task（规则见 README「版本管理」）
+//  - versionNext  ：构建序号 +1（每次出包前执行）
+//  - versionBump  ：升级 MAJOR/MINOR/PATCH，build 归 0（-Ptype=major|minor|patch）
+//  - versionPhase ：切换发布阶段，build 归 0（-Pphase=alpha|beta|rc|stable）
+// ============================================================
+
+fun updateVersionProps(transform: (Properties) -> Unit) {
+    val propsFile = rootProject.file("version.properties")
+    val props = Properties().apply { propsFile.inputStream().use { load(it) } }
+    transform(props)
+    val header = """
+        # ============================================================
+        # 版本定义（单一来源 / Single Source of Truth）
+        # 规则详见 README.md「版本管理」章节
+        # ============================================================
+    """.trimIndent()
+    propsFile.writeText(
+        header + "\n" + props.entries.sortedBy { it.key.toString() }
+            .joinToString("\n") { "${it.key}=${it.value}" } + "\n"
+    )
+}
+
+tasks.register("versionNext") {
+    group = "version"
+    description = "构建序号 +1（每次出包前执行）"
+    doLast {
+        val next = versionBuild + 1
+        updateVersionProps { it.setProperty("version.build", next.toString()) }
+        println("version.build = $next")
+    }
+}
+
+tasks.register("versionBump") {
+    group = "version"
+    description = "升级版本段（-Ptype=major|minor|patch，build 归 0）"
+    doLast {
+        val type = (project.findProperty("type") as String?) ?: "patch"
+        val (major, minor, patch) = listOf(versionMajor, versionMinor, versionPatch)
+        val next = when (type) {
+            "major" -> Triple(major + 1, 0, 0)
+            "minor" -> Triple(major, minor + 1, 0)
+            "patch" -> Triple(major, minor, patch + 1)
+            else -> throw GradleException("非法 type=$type，可选 major|minor|patch")
+        }
+        updateVersionProps {
+            it.setProperty("version.major", next.first.toString())
+            it.setProperty("version.minor", next.second.toString())
+            it.setProperty("version.patch", next.third.toString())
+            it.setProperty("version.build", "0")
+        }
+        println("version = ${next.first}.${next.second}.${next.third}（build 归 0，出包前执行 versionNext）")
+    }
+}
+
+tasks.register("versionPhase") {
+    group = "version"
+    description = "切换发布阶段（-Pphase=alpha|beta|rc|stable，build 归 0）"
+    doLast {
+        val phase = (project.findProperty("phase") as String?) ?: "stable"
+        require(phase in setOf("alpha", "beta", "rc", "stable")) { "非法 phase=$phase" }
+        updateVersionProps {
+            // stable 置空表示正式版
+            it.setProperty("version.phase", if (phase == "stable") "" else phase)
+            it.setProperty("version.build", "0")
+        }
+        println("phase = ${if (phase == "stable") "stable（正式版）" else phase}（build 归 0，出包前执行 versionNext）")
+    }
+}
