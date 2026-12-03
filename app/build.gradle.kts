@@ -98,7 +98,9 @@ android {
         }
         release {
             isMinifyEnabled = true
-            isShrinkResources = true
+            // 关闭资源收缩：收缩器对 resolveAttribute 动态主题引用追踪不足，
+            // 曾把主题颜色资源误删（R 字段置 0），启动渲染时 getColor(0x0) 稳定崩溃。
+            isShrinkResources = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
