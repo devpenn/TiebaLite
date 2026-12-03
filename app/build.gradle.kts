@@ -94,7 +94,6 @@ android {
             isShrinkResources = false
             isDebuggable = true
             isJniDebuggable = true
-            multiDexEnabled = true
         }
         release {
             isMinifyEnabled = true
@@ -107,7 +106,6 @@ android {
             )
             isDebuggable = false
             isJniDebuggable = false
-            multiDexEnabled = true
         }
         all {
             signingConfig =
