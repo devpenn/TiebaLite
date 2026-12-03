@@ -209,12 +209,14 @@ fun MoreSettingsPage(
                     enabled = true,
                     title = stringResource(id = R.string.title_check_update),
                     onClick = {
-                        val activity = context as? Activity ?: return@TextPref
                         coroutineScope.launch {
-                            val hasUpdate = runCatching { AppUpdater.checkAndPrompt(activity) }
-                                .getOrDefault(false)
-                            if (!hasUpdate) {
-                                context.toastShort(R.string.toast_already_latest)
+                            when (runCatching { AppUpdater.checkAndShow(context) }
+                                .getOrDefault(AppUpdater.CheckResult.FAILED)) {
+                                AppUpdater.CheckResult.UP_TO_DATE ->
+                                    context.toastShort(R.string.toast_already_latest)
+                                AppUpdater.CheckResult.FAILED ->
+                                    context.toastShort(R.string.toast_check_update_failed)
+                                AppUpdater.CheckResult.HAS_UPDATE -> Unit // 由全局弹窗展示
                             }
                         }
                     },

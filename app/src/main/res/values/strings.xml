@@ -574,4 +574,6 @@
     <string name="title_check_update">检查更新</string>
     <string name="tip_check_update">检测 GitHub Release 上的新版本并引导安装</string>
     <string name="toast_already_latest">已是最新版本</string>
+    <string name="update_later">稍后再说</string>
+    <string name="toast_check_update_failed">检查更新失败，请检查网络</string>
 </resources>

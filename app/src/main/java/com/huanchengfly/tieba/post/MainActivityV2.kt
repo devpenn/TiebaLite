@@ -94,6 +94,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.DialogNegativeButton
 import com.huanchengfly.tieba.post.ui.widgets.compose.DialogPositiveButton
 import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
+import com.huanchengfly.tieba.post.ui.widgets.compose.AppUpdaterHost
 import com.huanchengfly.tieba.post.utils.AppUpdater
 import com.huanchengfly.tieba.post.utils.AccountUtil
 import com.huanchengfly.tieba.post.utils.ClientUtils
@@ -343,7 +344,7 @@ class MainActivityV2 : BaseComposeActivity() {
         // 启动后台检测新版本（GitHub Release），开关见更多设置
         launch {
             if (runCatching { appPreferences.checkCIUpdate }.getOrDefault(true)) {
-                runCatching { AppUpdater.checkAndPrompt(this@MainActivityV2) }
+                runCatching { AppUpdater.checkAndShow(this@MainActivityV2) }
             }
         }
         launch {
@@ -536,6 +537,8 @@ class MainActivityV2 : BaseComposeActivity() {
                         )
                     }
                 }
+
+                AppUpdaterHost()
 
                 SideEffect {
                     myNavController = navController

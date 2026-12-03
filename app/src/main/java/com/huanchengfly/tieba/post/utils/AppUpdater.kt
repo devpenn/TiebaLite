@@ -1,14 +1,18 @@
 package com.huanchengfly.tieba.post.utils
 
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.toastShort
+import com.huanchengfly.tieba.post.ui.widgets.compose.Dialog
+import com.huanchengfly.tieba.post.ui.widgets.compose.DialogPositiveButton
+import com.huanchengfly.tieba.post.ui.widgets.compose.DialogNegativeButton
+import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.swiftzer.semver.SemVer
 import okhttp3.OkHttpClient
@@ -18,15 +22,20 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
- * 应用内更新：检测 GitHub Release 新版本 → 弹窗 → 下载 → 唤起系统安装。
+ * 应用内更新：检测 GitHub Release 新版本 → 应用内弹窗（与全局风格一致）→ 下载 → 唤起系统安装。
  *
  * - 检测源：https://github.com/devpenn/TiebaLite 的 Releases（公开仓，无需鉴权）
  * - tag 规范见 README「版本管理」：v1.0.0-beta.1 / v1.0.0，SemVer 比较，大于本地版本即提示
- * - APK 下载到 cache/update/ 后经 FileProvider 唤起安装器
+ * - GitHub 直连不稳定时自动降级到公共加速反代
+ * - UI 状态（pendingUpdate/downloadVersion/downloadPercent）由 [AppUpdaterHost] 以
+ *   全局 Compose Dialog 展示，保证与 app 主题风格一致
  */
 object AppUpdater {
     private const val RELEASES_API =
         "https://api.github.com/repos/devpenn/TiebaLite/releases?per_page=5"
+
+    // GitHub 直连不稳定（部分网络不可达），失败时依次尝试公共加速反代
+    private const val GITHUB_MIRRORS = "https://gh-proxy.com/,https://ghfast.top/"
 
     private val okHttpClient by lazy {
         OkHttpClient.Builder()
@@ -35,15 +44,21 @@ object AppUpdater {
             .build()
     }
 
-    // GitHub 直连不稳定（部分网络不可达），失败时依次尝试公共加速反代
-    private const val GITHUB_MIRRORS = "https://ghfast.top/,https://gh-proxy.com/"
+    // ---- 全局 UI 状态（AppUpdaterHost 观察）----
+    var pendingUpdate by mutableStateOf<UpdateInfo?>(null)
+        internal set
+    var downloadVersion by mutableStateOf<String?>(null)
+        internal set
+    var downloadPercent by mutableStateOf(0)
+        internal set
 
-    /** 依次尝试各地址，返回首个成功响应（使用后关闭） */
-    private inline fun <T> fetchFallback(
+    enum class CheckResult { HAS_UPDATE, UP_TO_DATE, FAILED }
+
+    /** 依次尝试各地址（直连 + 反代），返回首个成功响应体（已关闭） */
+    private inline fun fetchBody(
         crossinline buildUrl: (mirrorPrefix: String) -> String,
         timeoutSeconds: Long,
-        block: (okhttp3.Response) -> T?,
-    ): T? {
+    ): String? {
         val urls = sequence {
             yield(buildUrl(""))
             GITHUB_MIRRORS.split(",").map { it.trim() }.filter { it.isNotEmpty() }
@@ -60,7 +75,7 @@ object AppUpdater {
                     .callTimeout(timeoutSeconds, TimeUnit.SECONDS)
                     .build()
                     .newCall(request).execute().use { response ->
-                        if (response.isSuccessful) return block(response)
+                        if (response.isSuccessful) return response.body?.string()
                     }
             }
         }
@@ -74,95 +89,109 @@ object AppUpdater {
     }
 
     /**
-     * 检测新版本：最新 release 的 tag 大于本地版本时返回信息，否则 null。
+     * 检测新版本。返回 null 表示本地已是最新；
+     * 网络失败抛异常（调用方决定如何提示）。
      */
     suspend fun checkUpdate(context: Context): UpdateInfo? = withContext(Dispatchers.IO) {
-        runCatching {
-            val body = fetchFallback(
-                buildUrl = { prefix ->
-                    if (prefix.isEmpty()) RELEASES_API
-                    else prefix + RELEASES_API.removePrefix("https://")
-                },
-                timeoutSeconds = 15,
-            ) { response -> response.body?.string() } ?: return@runCatching null
-            val releases = JSONArray(body)
-                if (releases.length() == 0) return@runCatching null
-                val latest = releases.getJSONObject(0)
-                val tag = latest.optString("tag_name").removePrefix("v").substringBefore('+')
-                val apkUrl = latest.optJSONArray("assets")?.let { assets ->
-                    (0 until assets.length())
-                        .asSequence()
-                        .map { assets.getJSONObject(it) }
-                        .filter { it.optString("name").endsWith(".apk") }
-                        .map { it.optString("browser_download_url") }
-                        .firstOrNull()
-                } ?: return@runCatching null
-                val local = SemVer.parse(currentVersion(context))
-                val remote = SemVer.parse(tag)
-                if (remote > local) {
-                    UpdateInfo(
-                        version = tag,
-                        body = latest.optString("body").ifBlank { null },
-                        apkUrl = apkUrl,
-                    )
-                } else {
-                    null
-                }
-        }.getOrNull()
+        val body = fetchBody(
+            buildUrl = { prefix ->
+                if (prefix.isEmpty()) RELEASES_API
+                else prefix + RELEASES_API.removePrefix("https://")
+            },
+            timeoutSeconds = 15,
+        ) ?: throw IllegalStateException("all sources failed")
+        val releases = JSONArray(body)
+        if (releases.length() == 0) return@withContext null
+        val latest = releases.getJSONObject(0)
+        val tag = latest.optString("tag_name").removePrefix("v").substringBefore('+')
+        val apkUrl = latest.optJSONArray("assets")?.let { assets ->
+            (0 until assets.length())
+                .asSequence()
+                .map { assets.getJSONObject(it) }
+                .filter { it.optString("name").endsWith(".apk") }
+                .map { it.optString("browser_download_url") }
+                .firstOrNull()
+        } ?: return@withContext null
+        val local = SemVer.parse(currentVersion(context))
+        val remote = SemVer.parse(tag)
+        if (remote > local) {
+            UpdateInfo(
+                version = tag,
+                body = cleanReleaseNotes(latest.optString("body")),
+                apkUrl = apkUrl,
+            )
+        } else {
+            null
+        }
     }
 
-    /**
-     * 下载 APK 并唤起安装（阻塞调用方直到下载完成，请在后台线程调用）。
-     * onProgress: 0..100
-     */
-    fun downloadAndInstall(
-        context: Context,
-        info: UpdateInfo,
-        onProgress: (Int) -> Unit = {},
+    /** 检测并置全局弹窗状态（手动检查与启动自动检测共用） */
+    suspend fun checkAndShow(context: Context): CheckResult =
+        try {
+            val info = checkUpdate(context)
+            if (info != null) {
+                pendingUpdate = info
+                CheckResult.HAS_UPDATE
+            } else {
+                CheckResult.UP_TO_DATE
+            }
+        } catch (e: Exception) {
+            CheckResult.FAILED
+        }
+
+    /** 开始下载（更新全局进度状态），完成后唤起安装器；失败抛异常 */
+    suspend fun download(context: Context, info: UpdateInfo): Unit =
+        withContext(Dispatchers.IO) {
+            val dir = File(context.cacheDir, "update").apply { mkdirs() }
+            val target = File(dir, "update_${info.version}.apk")
+            var lastError: Throwable? = null
+            for (prefix in buildList {
+                add("")
+                GITHUB_MIRRORS.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                    .forEach { add("$it/") }
+            }) {
+                val url = if (prefix.isEmpty()) info.apkUrl
+                else prefix + info.apkUrl.removePrefix("https://")
+                runCatching {
+                    downloadTo(url, target) { percent -> downloadPercent = percent }
+                    installApk(context, target)
+                    return@withContext
+                }.onFailure { lastError = it }
+            }
+            throw lastError ?: error("download failed")
+        }
+
+    private fun downloadTo(
+        url: String,
+        target: File,
+        onProgress: (Int) -> Unit,
     ) {
-        val dir = File(context.cacheDir, "update").apply { mkdirs() }
-        val target = File(dir, "update_${info.version}.apk")
-        var lastError: Throwable? = null
-        // 直连失败依次尝试加速反代下载
-        for (prefix in buildList {
-            add("")
-            GITHUB_MIRRORS.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                .forEach { add("$it/") }
-        }) {
-            val url = if (prefix.isEmpty()) info.apkUrl
-            else prefix + info.apkUrl.removePrefix("https://")
-            runCatching {
-                val request = Request.Builder().url(url).build()
-                okHttpClient.newBuilder()
-                    .callTimeout(5, TimeUnit.MINUTES)
-                    .build()
-                    .newCall(request).execute().use { response ->
-                        require(response.isSuccessful) { "HTTP ${response.code}" }
-                        val source = response.body?.byteStream() ?: error("empty body")
-                        val total = (response.body?.contentLength() ?: -1L).coerceAtLeast(1L)
-                        source.use { input ->
-                            target.outputStream().use { output ->
-                                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                                var read: Int
-                                var done = 0L
-                                var lastPercent = -1
-                                while (input.read(buffer).also { read = it } != -1) {
-                                    output.write(buffer, 0, read)
-                                    done += read
-                                    val percent = (done * 100 / total).toInt().coerceIn(0, 100)
-                                    if (percent != lastPercent) {
-                                        lastPercent = percent
-                                        onProgress(percent)
-                                    }
-                                }
+        val request = Request.Builder().url(url).build()
+        okHttpClient.newBuilder()
+            .callTimeout(5, TimeUnit.MINUTES)
+            .build()
+            .newCall(request).execute().use { response ->
+                require(response.isSuccessful) { "HTTP ${response.code}" }
+                val source = response.body?.byteStream() ?: error("empty body")
+                val total = (response.body?.contentLength() ?: -1L).coerceAtLeast(1L)
+                source.use { input ->
+                    target.outputStream().use { output ->
+                        val buffer = ByteArray(8 * 1024)
+                        var read: Int
+                        var done = 0L
+                        var lastPercent = -1
+                        while (input.read(buffer).also { read = it } != -1) {
+                            output.write(buffer, 0, read)
+                            done += read
+                            val percent = (done * 100 / total).toInt().coerceIn(0, 100)
+                            if (percent != lastPercent) {
+                                lastPercent = percent
+                                onProgress(percent)
                             }
                         }
                     }
-                installApk(context, target)
-                return
-            }.onFailure { lastError = it }
-        }
-        throw lastError ?: error("download failed")
+                }
+            }
     }
 
     private fun installApk(context: Context, apk: File) {
@@ -176,59 +205,20 @@ object AppUpdater {
         context.startActivity(intent)
     }
 
-    /**
-     * 检测 + 弹窗 + 下载安装一条龙（供设置页手动检查与启动自动检查复用）。
-     * 返回：true=有新版本（或已开始更新流程）；false=已是最新。
-     */
-    suspend fun checkAndPrompt(activity: Activity): Boolean {
-        val info = checkUpdate(activity) ?: return false
-        showUpdateDialog(activity, info)
-        return true
-    }
-
-    private fun showUpdateDialog(activity: Activity, info: UpdateInfo) {
-        MaterialAlertDialogBuilder(activity)
-            .setTitle(activity.getString(R.string.update_available_title, info.version))
-            .setMessage(info.body ?: activity.getString(R.string.update_no_notes))
-            .setPositiveButton(R.string.update_action) { _, _ ->
-                showDownloadAndInstall(activity, info)
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    private fun showDownloadAndInstall(activity: Activity, info: UpdateInfo) {
-        val dialog = MaterialAlertDialogBuilder(activity)
-            .setTitle(activity.getString(R.string.update_downloading, info.version))
-            .setMessage("0%")
-            .setCancelable(false)
-            .create()
-        dialog.show()
-        AppScope.launch {
-            val ok = runCatching {
-                downloadAndInstall(activity, info) { percent ->
-                    activity.runOnUiThread {
-                        dialog.setMessage("$percent%")
-                    }
-                }
-            }.isSuccess
-            if (!ok) {
-                activity.runOnUiThread {
-                    dialog.dismiss()
-                    MaterialAlertDialogBuilder(activity)
-                        .setTitle(R.string.update_failed_title)
-                        .setPositiveButton(android.R.string.ok, null)
-                        .show()
-                }
-            }
-        }
-    }
-
     data class UpdateInfo(
         val version: String,
         val body: String?,
         val apkUrl: String,
     )
 
-    private const val DEFAULT_BUFFER_SIZE = 8 * 1024
+    /** release 说明的 markdown 转纯文本：去标题/加粗/列表符号，压空行，截前 24 行 */
+    private fun cleanReleaseNotes(body: String?): String? {
+        if (body.isNullOrBlank()) return null
+        val lines = body.split('\n')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .map { it.replace(Regex("^#{1,6}\\s*"), "").replace(Regex("^[\\-*+]\\s+"), "· ") }
+            .map { it.replace("**", "") }
+        return lines.take(24).joinToString("\n")
+    }
 }
