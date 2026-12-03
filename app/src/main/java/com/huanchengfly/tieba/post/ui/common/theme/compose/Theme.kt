@@ -1,6 +1,7 @@
 package com.huanchengfly.tieba.post.ui.common.theme.compose
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.os.Build
 import androidx.compose.material.Colors
 import androidx.compose.material.ContentAlpha
@@ -17,6 +18,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.huanchengfly.tieba.post.App
 import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.rememberPreferenceAsState
@@ -97,10 +100,10 @@ fun getColorPalette(
     }
 }
 
-@Composable
 private fun getDynamicColor(
     theme: String,
     tonalPalette: TonalPalette,
+    toolbarUsePrimaryColor: Boolean,
 ): ExtendedColors {
     val isDarkColorPalette = ThemeUtil.isNightMode(theme)
     return if (isDarkColorPalette) {
@@ -110,104 +113,92 @@ private fun getDynamicColor(
             getDarkDynamicColor(tonalPalette)
         }
     } else {
-        getLightDynamicColor(tonalPalette)
+        getLightDynamicColor(tonalPalette, toolbarUsePrimaryColor)
     }
 }
 
-@Composable
 private fun getDynamicTopBarColor(
     tonalPalette: TonalPalette,
-    isNightMode: Boolean = false,
+    usePrimaryColor: Boolean,
 ): Color {
-    val topBarUsePrimaryColor =
-        LocalContext.current.appPreferences.toolbarPrimaryColor
     val primaryColor = tonalPalette.primary40
     val backgroundColor = tonalPalette.neutralVariant99
-    return if (topBarUsePrimaryColor) {
+    return if (usePrimaryColor) {
         primaryColor
     } else {
         backgroundColor
     }
 }
 
-@Composable
 private fun getDynamicOnTopBarColor(
     tonalPalette: TonalPalette,
+    usePrimaryColor: Boolean,
 ): Color {
-    val topBarUsePrimaryColor =
-        LocalContext.current.appPreferences.toolbarPrimaryColor
     val onPrimaryColor = tonalPalette.primary100
     val onBackgroundColor = tonalPalette.neutralVariant10
-    return if (topBarUsePrimaryColor) {
+    return if (usePrimaryColor) {
         onPrimaryColor
     } else {
         onBackgroundColor
     }
 }
 
-@Composable
 private fun getDynamicOnTopBarSecondaryColor(
     tonalPalette: TonalPalette,
-    isNightMode: Boolean = false,
+    usePrimaryColor: Boolean,
 ): Color {
-    val topBarUsePrimaryColor =
-        LocalContext.current.appPreferences.toolbarPrimaryColor
     val primaryColor = tonalPalette.primary80
     val backgroundColor = tonalPalette.neutralVariant40
-    return if (topBarUsePrimaryColor) {
+    return if (usePrimaryColor) {
         primaryColor
     } else {
         backgroundColor
     }
 }
 
-@Composable
 private fun getDynamicOnTopBarActiveColor(
     tonalPalette: TonalPalette,
+    usePrimaryColor: Boolean,
 ): Color {
-    val topBarUsePrimaryColor =
-        LocalContext.current.appPreferences.toolbarPrimaryColor
     val primaryColor = tonalPalette.primary100
     val backgroundColor = tonalPalette.neutralVariant0
-    return if (topBarUsePrimaryColor) {
+    return if (usePrimaryColor) {
         primaryColor
     } else {
         backgroundColor
     }
 }
 
-@Composable
 private fun getDynamicTopBarSurfaceColor(
     tonalPalette: TonalPalette,
+    usePrimaryColor: Boolean,
 ): Color {
-    val topBarUsePrimaryColor =
-        LocalContext.current.appPreferences.toolbarPrimaryColor
     val primaryColor = tonalPalette.primary90
     val backgroundColor = tonalPalette.neutralVariant95
-    return if (topBarUsePrimaryColor) {
+    return if (usePrimaryColor) {
         primaryColor
     } else {
         backgroundColor
     }
 }
 
-@Composable
 private fun getDynamicOnTopBarSurfaceColor(
     tonalPalette: TonalPalette,
+    usePrimaryColor: Boolean,
 ): Color {
-    val topBarUsePrimaryColor =
-        LocalContext.current.appPreferences.toolbarPrimaryColor
     val primaryColor = tonalPalette.primary10
     val backgroundColor = tonalPalette.neutralVariant30
-    return if (topBarUsePrimaryColor) {
+    return if (usePrimaryColor) {
         primaryColor
     } else {
         backgroundColor
     }
 }
 
-@Composable
-private fun getLightDynamicColor(tonalPalette: TonalPalette): ExtendedColors {
+private fun getLightDynamicColor(
+    tonalPalette: TonalPalette,
+    toolbarUsePrimaryColor: Boolean,
+): ExtendedColors {
     return ExtendedColors(
         theme = "dynamic",
         isNightMode = false,
@@ -215,12 +206,12 @@ private fun getLightDynamicColor(tonalPalette: TonalPalette): ExtendedColors {
         onPrimary = tonalPalette.primary100,
         accent = tonalPalette.secondary40,
         onAccent = tonalPalette.secondary100,
-        topBar = getDynamicTopBarColor(tonalPalette),
-        onTopBar = getDynamicOnTopBarColor(tonalPalette),
-        onTopBarSecondary = getDynamicOnTopBarSecondaryColor(tonalPalette),
-        onTopBarActive = getDynamicOnTopBarActiveColor(tonalPalette),
-        topBarSurface = getDynamicTopBarSurfaceColor(tonalPalette),
-        onTopBarSurface = getDynamicOnTopBarSurfaceColor(tonalPalette),
+        topBar = getDynamicTopBarColor(tonalPalette, toolbarUsePrimaryColor),
+        onTopBar = getDynamicOnTopBarColor(tonalPalette, toolbarUsePrimaryColor),
+        onTopBarSecondary = getDynamicOnTopBarSecondaryColor(tonalPalette, toolbarUsePrimaryColor),
+        onTopBarActive = getDynamicOnTopBarActiveColor(tonalPalette, toolbarUsePrimaryColor),
+        topBarSurface = getDynamicTopBarSurfaceColor(tonalPalette, toolbarUsePrimaryColor),
+        onTopBarSurface = getDynamicOnTopBarSurfaceColor(tonalPalette, toolbarUsePrimaryColor),
         bottomBar = tonalPalette.neutralVariant99,
         bottomBarSurface = tonalPalette.neutralVariant95,
         onBottomBarSurface = tonalPalette.neutralVariant30,
@@ -241,7 +232,6 @@ private fun getLightDynamicColor(tonalPalette: TonalPalette): ExtendedColors {
     )
 }
 
-@Composable
 private fun getDarkDynamicColor(tonalPalette: TonalPalette): ExtendedColors {
     return ExtendedColors(
         theme = "dynamic",
@@ -276,7 +266,6 @@ private fun getDarkDynamicColor(tonalPalette: TonalPalette): ExtendedColors {
     )
 }
 
-@Composable
 private fun getBlackDarkDynamicColor(tonalPalette: TonalPalette): ExtendedColors {
     return ExtendedColors(
         theme = "dynamic",
@@ -311,9 +300,13 @@ private fun getBlackDarkDynamicColor(tonalPalette: TonalPalette): ExtendedColors
     )
 }
 
-@Composable
-private fun getThemeColorForTheme(theme: String): ExtendedColors {
-    val context = LocalContext.current
+/** 纯函数（无 Composable 状态读取），便于在 remember 缓存中使用 */
+private fun getThemeColorForTheme(
+    context: Context,
+    theme: String,
+    textAlphaHigh: Float,
+    textAlphaMedium: Float,
+): ExtendedColors {
     val nowTheme = ThemeUtil.getCurrentTheme(theme)
     val textColor =
         Color(App.ThemeDelegate.getColorByAttr(context, R.attr.colorText, nowTheme))
@@ -389,8 +382,8 @@ private fun getThemeColorForTheme(theme: String): ExtendedColors {
                 nowTheme
             )
         ),
-        text = textColor.copy(alpha = ContentAlpha.high),
-        textSecondary = textColor.copy(alpha = ContentAlpha.medium),
+        text = textColor.copy(alpha = textAlphaHigh),
+        textSecondary = textColor.copy(alpha = textAlphaMedium),
         textDisabled = Color(
             App.ThemeDelegate.getColorByAttr(
                 context,
@@ -465,12 +458,46 @@ fun TiebaLiteTheme(
         }
     }
 
+    // 影响颜色计算的偏好：作为 remember key 保证色值变化时重算，
+    // 其余重组直接复用上次结果（避免每次重组重算 ~30 个颜色 + getIdentifier）
+    val customPrimaryColor by rememberPreferenceAsState(
+        key = stringPreferencesKey("custom_primary_color"),
+        defaultValue = ""
+    )
+    val translucentPrimaryColor by rememberPreferenceAsState(
+        key = stringPreferencesKey("translucent_primary_color"),
+        defaultValue = ""
+    )
+    val toolbarPrimaryColor by rememberPreferenceAsState(
+        key = booleanPreferencesKey("custom_toolbar_primary_color"),
+        defaultValue = false
+    )
+    val customStatusBarFontDark by rememberPreferenceAsState(
+        key = booleanPreferencesKey("custom_status_bar_font_dark"),
+        defaultValue = false
+    )
+    val translucentBackgroundTheme by rememberPreferenceAsState(
+        key = intPreferencesKey("translucent_background_theme"),
+        defaultValue = ThemeUtil.TRANSLUCENT_THEME_LIGHT
+    )
+
     val useDynamicTheme = isDynamicTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-    val extendedColors = if (!useDynamicTheme || ThemeUtil.isTranslucentTheme(theme)) {
-        getThemeColorForTheme(theme)
-    } else {
-        getDynamicColor(theme, dynamicTonalPalette(context))
+    // ContentAlpha 是 composable getter，值在 remember 外读出后传入纯函数
+    val textAlphaHigh = ContentAlpha.high
+    val textAlphaMedium = ContentAlpha.medium
+
+    val extendedColors = remember(
+        theme, useDynamicTheme, isDarkColorPalette,
+        customPrimaryColor, translucentPrimaryColor,
+        toolbarPrimaryColor, customStatusBarFontDark, translucentBackgroundTheme,
+        textAlphaHigh, textAlphaMedium,
+    ) {
+        if (!useDynamicTheme || ThemeUtil.isTranslucentTheme(theme)) {
+            getThemeColorForTheme(context, theme, textAlphaHigh, textAlphaMedium)
+        } else {
+            getDynamicColor(theme, dynamicTonalPalette(context), toolbarPrimaryColor)
+        }
     }
 
     val colors = getColorPalette(isDarkColorPalette, extendedColors)

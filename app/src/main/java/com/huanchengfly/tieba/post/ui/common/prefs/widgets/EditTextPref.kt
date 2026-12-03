@@ -24,10 +24,10 @@ import androidx.compose.ui.unit.toSize
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.huanchengfly.tieba.post.ui.common.prefs.LocalPrefsDataStore
+import com.huanchengfly.tieba.post.ui.common.prefs.LocalPrefsSnapshot
 import com.huanchengfly.tieba.post.ui.common.prefs.ifNotNullThen
 import com.huanchengfly.tieba.post.ui.widgets.compose.PromptDialog
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /**
@@ -69,29 +69,11 @@ fun EditTextPref(
     val scope = rememberCoroutineScope()
 
     val datastore = LocalPrefsDataStore.current
-    val prefs by remember { datastore.data }.collectAsState(initial = null)
-
-    //value should only change when save button is clicked
-    var value by remember { mutableStateOf(defaultValue) }
-    //value of the TextField which changes every time the text is modified
-    var textVal by remember { mutableStateOf(value) }
+    // 已保存值直接从共享快照读取；textVal 是对话框内实时输入值
+    val value = LocalPrefsSnapshot.current?.get(selectionKey) ?: defaultValue
 
     var dialogSize by remember { mutableStateOf(Size.Zero) }
-
-    // Set value initially if it exists in datastore
-    LaunchedEffect(Unit) {
-        prefs?.get(selectionKey)?.also {
-            value = it
-        }
-    }
-
-    LaunchedEffect(datastore.data) {
-        datastore.data.collectLatest { pref ->
-            pref[selectionKey]?.also {
-                value = it
-            }
-        }
-    }
+    var textVal by remember { mutableStateOf(value) }
 
     fun edit() = run {
         scope.launch {

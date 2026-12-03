@@ -4,15 +4,13 @@ import android.util.Log
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import com.huanchengfly.tieba.post.ui.common.prefs.LocalPrefsDataStore
+import com.huanchengfly.tieba.post.ui.common.prefs.LocalPrefsSnapshot
 import com.huanchengfly.tieba.post.ui.widgets.compose.Switch
 import kotlinx.coroutines.launch
 
@@ -31,15 +29,11 @@ fun SwitchPref(
 ) {
     val selectionKey = booleanPreferencesKey(key)
     val scope = rememberCoroutineScope()
-
     val datastore = LocalPrefsDataStore.current
-    val prefs by remember { datastore.data }.collectAsState(initial = null)
 
-    var checked = defaultChecked
-    prefs?.get(selectionKey)?.also { checked = it } // starting value if it exists in datastore
+    val checked = LocalPrefsSnapshot.current?.get(selectionKey) ?: defaultChecked
 
     fun edit(newState: Boolean) = run {
-        checked = newState
         onCheckedChange?.invoke(newState)
         scope.launch {
             try {
@@ -60,10 +54,7 @@ fun SwitchPref(
         darkenOnDisable = true,
         leadingIcon = leadingIcon,
         enabled = enabled,
-        onClick = {
-            checked = !checked
-            edit(checked)
-        }
+        onClick = { edit(!checked) }
     ) {
         Switch(
             checked = checked,
@@ -80,6 +71,8 @@ fun SwitchPref(
  * @param title Main text which describes the Pref
  * @param modifier Modifier applied to the Text aspect of this Pref
  * @param summary Used to give some more information about what this Pref is for
+ * @param summaryOn Summary shown when checked
+ * @param summaryOff Summary shown when unchecked
  * @param defaultChecked If the switch should be checked by default. Only used if a value for this [key] doesn't already exist in the DataStore
  * @param onCheckedChange Will be called with the new state when the state changes
  * @param textColor Text colour of the [title] and [summary]
@@ -101,18 +94,13 @@ fun SwitchPref(
     enabled: Boolean = true,
     leadingIcon: @Composable (() -> Unit)? = null
 ) {
-
     val selectionKey = booleanPreferencesKey(key)
     val scope = rememberCoroutineScope()
-
     val datastore = LocalPrefsDataStore.current
-    val prefs by remember { datastore.data }.collectAsState(initial = null)
 
-    var checked = defaultChecked
-    prefs?.get(selectionKey)?.also { checked = it } // starting value if it exists in datastore
+    val checked = LocalPrefsSnapshot.current?.get(selectionKey) ?: defaultChecked
 
     fun edit(newState: Boolean) = run {
-        checked = newState
         onCheckedChange?.invoke(newState)
         scope.launch {
             try {
@@ -133,10 +121,7 @@ fun SwitchPref(
         darkenOnDisable = true,
         leadingIcon = leadingIcon,
         enabled = enabled,
-        onClick = {
-            checked = !checked
-            edit(checked)
-        }
+        onClick = { edit(!checked) }
     ) {
         Switch(
             checked = checked,

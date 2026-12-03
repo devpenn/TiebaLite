@@ -15,37 +15,83 @@ import com.huanchengfly.tieba.post.utils.ThemeUtil.TRANSLUCENT_THEME_LIGHT
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
 
+/**
+ * 偏好读写门面：属性委托 + 单一共享 DataStore 观察者。
+ *
+ * - 读取：首次访问在调用线程同步读一次（runBlocking；DataStore 已在 App.onCreate 预热，
+ *   之后 data.first() 为纯内存快照），随后走内存缓存
+ * - 更新：全部已初始化委托由 **一条** data collector 统一分发（旧实现每属性各挂一条，
+ *   60+ 常驻 collector；现在常驻 collector 只有 1 条）
+ * - 写入：Dispatchers.IO 异步 edit，线程安全
+ */
 open class AppPreferencesUtils private constructor(ctx: Context) {
     companion object {
+        @Volatile
         private var instance: AppPreferencesUtils? = null
 
         fun getInstance(context: Context): AppPreferencesUtils {
-            return instance ?: AppPreferencesUtils(context.applicationContext).also {
-                instance = it
+            return instance ?: synchronized(this) {
+                instance ?: AppPreferencesUtils(context.applicationContext).also {
+                    instance = it
+                }
             }
         }
     }
 
-    // 持 applicationContext 的弱引用（与原版一致，避免泄漏）；getInstance 已确保传入 app 级
-    // context，进程存活期间引用不会丢失。
-    private val contextWeakReference = java.lang.ref.WeakReference(ctx)
-
-    private val context: Context
-        get() = contextWeakReference.get()!!
+    // applicationContext 与进程同生命周期，直接持强引用即可
+    private val appContext: Context = ctx.applicationContext
 
     private val preferencesDataStore: DataStore<Preferences>
-        get() = context.dataStore
+        get() = appContext.dataStore
 
     private val coroutineScope: CoroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+
+    // ---- 单一共享观察者 ----
+
+    private class DelegateEntry(val onUpdate: (Preferences) -> Unit)
+
+    private val delegates = CopyOnWriteArrayList<DelegateEntry>()
+
+    private val observerStarted = AtomicBoolean(false)
+
+    /** 首个委托初始化时启动唯一一条 data collector，向所有已初始化委托分发快照 */
+    private fun registerDelegate(entry: DelegateEntry) {
+        delegates.add(entry)
+        if (observerStarted.compareAndSet(false, true)) {
+            coroutineScope.launch {
+                preferencesDataStore.data.collect { prefs ->
+                    delegates.forEach { it.onUpdate(prefs) }
+                }
+            }
+        }
+    }
+
+    private fun <T> readSync(
+        key: Preferences.Key<T>,
+        readFrom: (Preferences, Preferences.Key<T>, T) -> T,
+        default: T
+    ): T = runBlocking {
+        readFrom(preferencesDataStore.data.first(), key, default)
+    }
+
+    private fun <T> writeAsync(
+        key: Preferences.Key<T>,
+        writeTo: (MutablePreferences, Preferences.Key<T>, T) -> Unit,
+        value: T
+    ) {
+        coroutineScope.launch {
+            preferencesDataStore.edit { writeTo(it, key, value) }
+        }
+    }
 
     var userLikeLastRequestUnix by DataStoreDelegates.long(defaultValue = 0L)
 
@@ -234,6 +280,13 @@ open class AppPreferencesUtils private constructor(ctx: Context) {
 
     var useWebView by DataStoreDelegates.boolean(defaultValue = true, key = "use_webview")
 
+    /** 跨线程可见的值容器 */
+    private class PrefValue<T>(initial: T) {
+        @Volatile
+        @JvmField
+        var value: T = initial
+    }
+
     private object DataStoreDelegates {
         fun <T> preference(
             defaultValue: T,
@@ -243,21 +296,26 @@ open class AppPreferencesUtils private constructor(ctx: Context) {
             writeTo: (MutablePreferences, Preferences.Key<T>, T) -> Unit
         ): ReadWriteProperty<AppPreferencesUtils, T> =
             object : ReadWriteProperty<AppPreferencesUtils, T> {
-                private var prefValue = defaultValue
+                private val state = PrefValue(defaultValue)
+                @Volatile
                 private var initialized = false
 
                 override fun getValue(thisRef: AppPreferencesUtils, property: KProperty<*>): T {
-                    val finalKey = key ?: property.name
                     if (!initialized) {
-                        initialized = true
-                        prefValue = thisRef.preferencesDataStore
-                            .readValue(toKey(finalKey), readFrom, defaultValue)
-                        thisRef.preferencesDataStore
-                            .observeValue(thisRef.coroutineScope, toKey(finalKey), readFrom, defaultValue) {
-                                prefValue = it
+                        synchronized(this) {
+                            if (!initialized) {
+                                val finalKey = toKey(key ?: property.name)
+                                state.value =
+                                    thisRef.readSync(finalKey, readFrom, defaultValue)
+                                initialized = true
+                                // 注册到共享观察者：此后任意写入都会更新本委托的内存值
+                                thisRef.registerDelegate(DelegateEntry { prefs ->
+                                    state.value = readFrom(prefs, finalKey, defaultValue)
+                                })
                             }
+                        }
                     }
-                    return prefValue
+                    return state.value
                 }
 
                 override fun setValue(
@@ -265,45 +323,10 @@ open class AppPreferencesUtils private constructor(ctx: Context) {
                     property: KProperty<*>,
                     value: T
                 ) {
-                    prefValue = value
-                    thisRef.preferencesDataStore
-                        .writeValue(thisRef.coroutineScope, toKey(key ?: property.name), writeTo, value)
+                    state.value = value
+                    thisRef.writeAsync(toKey(key ?: property.name), writeTo, value)
                 }
             }
-
-        private fun <T> DataStore<Preferences>.readValue(
-            key: Preferences.Key<T>,
-            readFrom: (Preferences, Preferences.Key<T>, T) -> T,
-            default: T
-        ): T = runBlocking {
-            readFrom(data.first(), key, default)
-        }
-
-        private fun <T> DataStore<Preferences>.observeValue(
-            scope: CoroutineScope,
-            key: Preferences.Key<T>,
-            readFrom: (Preferences, Preferences.Key<T>, T) -> T,
-            default: T,
-            onUpdate: (T) -> Unit
-        ) {
-            scope.launch {
-                data
-                    .map { readFrom(it, key, default) }
-                    .distinctUntilChanged()
-                    .collect { onUpdate(it) }
-            }
-        }
-
-        private fun <T> DataStore<Preferences>.writeValue(
-            scope: CoroutineScope,
-            key: Preferences.Key<T>,
-            writeTo: (MutablePreferences, Preferences.Key<T>, T) -> Unit,
-            value: T
-        ) {
-            scope.launch {
-                edit { writeTo(it, key, value) }
-            }
-        }
 
         fun int(defaultValue: Int = 0, key: String? = null) =
             preference(

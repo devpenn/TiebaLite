@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.huanchengfly.tieba.post.ui.common.prefs.LocalPrefsDataStore
+import com.huanchengfly.tieba.post.ui.common.prefs.LocalPrefsSnapshot
 import kotlinx.coroutines.launch
 
 /**
@@ -53,10 +54,7 @@ fun DropDownPref(
     val scope = rememberCoroutineScope()
 
     val datastore = LocalPrefsDataStore.current
-    val prefs by remember { datastore.data }.collectAsState(initial = null)
-
-    var value = defaultValue
-    prefs?.get(selectionKey)?.also { value = it } // starting value if it exists in datastore
+    val value = LocalPrefsSnapshot.current?.get(selectionKey) ?: defaultValue
 
     fun edit(item: Map.Entry<String, String>) = run {
         scope.launch {

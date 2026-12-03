@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import com.huanchengfly.tieba.post.ui.common.prefs.LocalPrefsDataStore
+import com.huanchengfly.tieba.post.ui.common.prefs.LocalPrefsSnapshot
 import kotlinx.coroutines.launch
 
 /**
@@ -44,10 +45,7 @@ fun CheckBoxPref(
     val scope = rememberCoroutineScope()
 
     val datastore = LocalPrefsDataStore.current
-    val prefs by remember { datastore.data }.collectAsState(initial = null)
-
-    var checked = defaultChecked
-    prefs?.get(selectionKey)?.also { checked = it }
+    val checked = LocalPrefsSnapshot.current?.get(selectionKey) ?: defaultChecked
 
     fun edit(newState: Boolean) = run {
         scope.launch {
@@ -55,7 +53,6 @@ fun CheckBoxPref(
                 datastore.edit { preferences ->
                     preferences[selectionKey] = newState
                 }
-                checked = newState
                 onCheckedChange?.invoke(newState)
             } catch (e: Exception) {
                 Log.e(
@@ -74,10 +71,7 @@ fun CheckBoxPref(
         leadingIcon = leadingIcon,
         enabled = enabled,
         darkenOnDisable = true,
-        onClick = {
-            checked = !checked
-            edit(checked)
-        }
+        onClick = { edit(!checked) }
     ) {
         Checkbox(
             checked = checked,

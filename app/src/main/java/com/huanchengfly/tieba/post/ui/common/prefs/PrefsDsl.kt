@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.booleanPreferencesKey
-import com.huanchengfly.tieba.post.collectPreferenceAsState
 
 /**
  * Receiver scope which is used by [PrefsScreen].
@@ -112,16 +111,10 @@ internal class PrefsItem(
 
 @Composable
 fun depend(key: String): Boolean {
-    return LocalPrefsDataStore.current.collectPreferenceAsState(
-        key = booleanPreferencesKey(key),
-        defaultValue = true
-    ).value
+    return LocalPrefsSnapshot.current?.get(booleanPreferencesKey(key)) ?: true
 }
 
 @Composable
 fun dependNot(key: String): Boolean {
-    return !LocalPrefsDataStore.current.collectPreferenceAsState(
-        key = booleanPreferencesKey(key),
-        defaultValue = false
-    ).value
+    return !(LocalPrefsSnapshot.current?.get(booleanPreferencesKey(key)) ?: false)
 }
