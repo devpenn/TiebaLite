@@ -101,8 +101,14 @@ object AppUpdater {
             timeoutSeconds = 15,
         ) ?: throw IllegalStateException("all sources failed")
         val releases = JSONArray(body)
-        if (releases.length() == 0) return@withContext null
-        val latest = releases.getJSONObject(0)
+        // 取第一个带 APK 资产的 release：最新条目若漏传了 APK（如先发版后补传）不应误判「已是最新」
+        val latest = (0 until releases.length()).asSequence()
+            .map { releases.getJSONObject(it) }
+            .firstOrNull { rel ->
+                rel.optJSONArray("assets")?.run {
+                    (0 until length()).any { getJSONObject(it).optString("name").endsWith(".apk") }
+                } == true
+            } ?: return@withContext null
         val tag = latest.optString("tag_name").removePrefix("v").substringBefore('+')
         val apkUrl = latest.optJSONArray("assets")?.let { assets ->
             (0 until assets.length())

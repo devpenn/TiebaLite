@@ -341,9 +341,9 @@ class MainActivityV2 : BaseComposeActivity() {
             ClientUtils.setActiveTimestamp()
         }
         intent?.let { checkIntent(it) }
-        // 启动后台检测新版本（GitHub Release），开关见更多设置
+        // 启动后台检测新版本（GitHub Release），开关见更多设置「启动时自动检查更新」
         launch {
-            if (runCatching { appPreferences.checkCIUpdate }.getOrDefault(true)) {
+            if (appPreferences.autoCheckUpdate) {
                 runCatching { AppUpdater.checkAndShow(this@MainActivityV2) }
             }
         }

@@ -118,25 +118,6 @@ fun MoreSettingsPage(
                 .padding(paddingValues)
                 .fillMaxSize(),
         ) {
-            if (context.appPreferences.showExperimentalFeatures) {
-                prefsItem {
-                    SwitchPref(
-                        leadingIcon = {
-                            LeadingIcon {
-                                AvatarIcon(
-                                    icon = Icons.Outlined.BugReport,
-                                    size = Sizes.Small,
-                                    contentDescription = null,
-                                )
-                            }
-                        },
-                        key = "checkCIUpdate",
-                        title = stringResource(id = R.string.title_check_ci_update),
-                        defaultChecked = true,
-                        summary = stringResource(id = R.string.tip_check_ci_update)
-                    )
-                }
-            }
             prefsItem {
                 SwitchPref(
                     leadingIcon = {
@@ -193,6 +174,23 @@ fun MoreSettingsPage(
                     title = stringResource(id = R.string.title_translation_endpoint),
                     onClick = { editEndpointDialogState.show() },
                     summary = translationEndpoint
+                )
+            }
+            prefsItem {
+                SwitchPref(
+                    leadingIcon = {
+                        LeadingIcon {
+                            AvatarIcon(
+                                icon = Icons.Outlined.Update,
+                                size = Sizes.Small,
+                                contentDescription = null,
+                            )
+                        }
+                    },
+                    key = "auto_check_update",
+                    title = stringResource(id = R.string.title_auto_check_update),
+                    defaultChecked = true,
+                    summary = stringResource(id = R.string.tip_auto_check_update)
                 )
             }
             prefsItem {
