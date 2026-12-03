@@ -3,54 +3,64 @@ package com.huanchengfly.tieba.post.ui.page.settings.about
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.ButtonDefaults
+import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
-import androidx.compose.material.TextButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Update
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import com.huanchengfly.tieba.post.BuildConfig
 import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.dataStore
 import com.huanchengfly.tieba.post.toastShort
+import com.huanchengfly.tieba.post.ui.common.prefs.PrefsScreen
+import com.huanchengfly.tieba.post.ui.common.prefs.widgets.SwitchPref
+import com.huanchengfly.tieba.post.ui.common.prefs.widgets.TextPref
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
+import com.huanchengfly.tieba.post.ui.page.settings.LeadingIcon
+import com.huanchengfly.tieba.post.ui.widgets.compose.AvatarIcon
 import com.huanchengfly.tieba.post.ui.widgets.compose.BackNavigationIcon
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyScaffold
+import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
 import com.huanchengfly.tieba.post.ui.widgets.compose.TitleCentredToolbar
 import com.huanchengfly.tieba.post.utils.AppUpdater
 import com.huanchengfly.tieba.post.utils.appPreferences
 import com.huanchengfly.tieba.post.utils.launchUrl
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
+import kotlinx.coroutines.launch
 
+/**
+ * 关于页：品牌区（图标 + 版本，连点 7 次切换实验性功能）、更新入口、项目信息。
+ */
+@OptIn(ExperimentalMaterialApi::class)
 @Destination
 @Composable
 fun AboutPage(
     navigator: DestinationsNavigator,
 ) {
-    var lastClickTime by remember { mutableLongStateOf(0L) }
-    var clickCount by remember { mutableIntStateOf(0) }
-
+    val coroutineScope = rememberCoroutineScope()
     MyScaffold(
         backgroundColor = Color.Transparent,
         topBar = {
@@ -67,15 +77,26 @@ fun AboutPage(
                 }
             )
         }
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
+    ) { paddingValues ->
+        val context = LocalContext.current
+        var lastClickTime by remember { mutableLongStateOf(0L) }
+        var clickCount by remember { mutableIntStateOf(0) }
+
+        PrefsScreen(
+            dataStore = LocalContext.current.dataStore,
+            dividerThickness = 0.dp,
+            modifier = Modifier
+                .padding(paddingValues)
+                .fillMaxSize(),
         ) {
-            Box(
-                modifier = Modifier.weight(1f)
-            ) {
-                Column(modifier = Modifier.align(Alignment.Center)) {
+            // 品牌区：应用图标 + 版本文本（连点 7 次切换实验性功能）
+            prefsItem {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 32.dp),
+                ) {
                     Image(
                         painter = rememberDrawablePainter(
                             drawable = LocalContext.current.getDrawable(
@@ -85,59 +106,104 @@ fun AboutPage(
                         contentDescription = null,
                         modifier = Modifier.size(100.dp)
                     )
-                }
-            }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth(0.5f)
-            ) {
-                val context = LocalContext.current
-                TextButton(
-                    shape = RoundedCornerShape(100),
-                    colors = ButtonDefaults.textButtonColors(
-                        backgroundColor = ExtendedTheme.colors.text.copy(
-                            alpha = 0.1f
-                        ),
-                        contentColor = ExtendedTheme.colors.text
-                    ),
-                    onClick = {
-                        launchUrl(context, navigator, AppUpdater.REPO_URL)
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(text = stringResource(id = R.string.source_code), modifier = Modifier.padding(vertical = 4.dp))
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = stringResource(id = R.string.tip_about, BuildConfig.VERSION_NAME),
-                    style = MaterialTheme.typography.caption,
-                    color = ExtendedTheme.colors.textSecondary,
-                    modifier = Modifier.clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {
-                            val currentTime = System.currentTimeMillis()
-                            if (currentTime - lastClickTime < 500) {
-                                clickCount++
-                            } else {
-                                clickCount = 1
-                            }
-                            lastClickTime = currentTime
-                            if (clickCount >= 7) {
-                                clickCount = 0
-                                context.appPreferences.showExperimentalFeatures =
-                                    !context.appPreferences.showExperimentalFeatures
-                                if (context.appPreferences.showExperimentalFeatures) {
-                                    context.toastShort(R.string.toast_experimental_features_enabled)
+                    Text(
+                        text = stringResource(id = R.string.tip_about, BuildConfig.VERSION_NAME),
+                        style = MaterialTheme.typography.caption,
+                        color = ExtendedTheme.colors.textSecondary,
+                        modifier = Modifier.padding(top = 16.dp).clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = {
+                                val currentTime = System.currentTimeMillis()
+                                if (currentTime - lastClickTime < 500) {
+                                    clickCount++
                                 } else {
-                                    context.toastShort(R.string.toast_experimental_features_disabled)
+                                    clickCount = 1
+                                }
+                                lastClickTime = currentTime
+                                if (clickCount >= 7) {
+                                    clickCount = 0
+                                    context.appPreferences.showExperimentalFeatures =
+                                        !context.appPreferences.showExperimentalFeatures
+                                    if (context.appPreferences.showExperimentalFeatures) {
+                                        context.toastShort(R.string.toast_experimental_features_enabled)
+                                    } else {
+                                        context.toastShort(R.string.toast_experimental_features_disabled)
+                                    }
                                 }
                             }
-                        }
+                        )
                     )
-                )
+                }
             }
-            Spacer(modifier = Modifier.height(48.dp))
+            prefsGroup(title = stringResource(id = R.string.title_settings_section_update)) {
+                prefsItem {
+                    TextPref(
+                        leadingIcon = {
+                            LeadingIcon {
+                                AvatarIcon(
+                                    icon = Icons.Outlined.Update,
+                                    size = Sizes.Small,
+                                    contentDescription = null,
+                                )
+                            }
+                        },
+                        enabled = true,
+                        title = stringResource(id = R.string.title_check_update),
+                        onClick = {
+                            coroutineScope.launch {
+                                when (runCatching { AppUpdater.checkAndShow(context) }
+                                    .getOrDefault(AppUpdater.CheckResult.FAILED)) {
+                                    AppUpdater.CheckResult.UP_TO_DATE ->
+                                        context.toastShort(R.string.toast_already_latest)
+                                    AppUpdater.CheckResult.FAILED ->
+                                        context.toastShort(R.string.toast_check_update_failed)
+                                    AppUpdater.CheckResult.HAS_UPDATE -> Unit // 由全局弹窗展示
+                                }
+                            }
+                        },
+                        summary = stringResource(id = R.string.tip_check_update)
+                    )
+                }
+                prefsItem {
+                    SwitchPref(
+                        leadingIcon = {
+                            LeadingIcon {
+                                AvatarIcon(
+                                    icon = Icons.Outlined.Update,
+                                    size = Sizes.Small,
+                                    contentDescription = null,
+                                )
+                            }
+                        },
+                        key = "auto_check_update",
+                        title = stringResource(id = R.string.title_auto_check_update),
+                        defaultChecked = true,
+                        summary = stringResource(id = R.string.tip_auto_check_update)
+                    )
+                }
+            }
+            prefsGroup(title = stringResource(id = R.string.title_settings_section_project)) {
+                prefsItem {
+                    TextPref(
+                        leadingIcon = {
+                            LeadingIcon {
+                                AvatarIcon(
+                                    icon = ImageVector.vectorResource(id = R.drawable.ic_info_black_24),
+                                    size = Sizes.Small,
+                                    contentDescription = null,
+                                )
+                            }
+                        },
+                        enabled = true,
+                        title = stringResource(id = R.string.source_code),
+                        onClick = {
+                            launchUrl(context, navigator, AppUpdater.REPO_URL)
+                        },
+                        summary = AppUpdater.REPO_URL.removePrefix("https://")
+                    )
+                }
+            }
         }
     }
 }
