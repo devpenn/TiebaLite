@@ -35,6 +35,38 @@ object AppUpdater {
             .build()
     }
 
+    // GitHub 直连不稳定（部分网络不可达），失败时依次尝试公共加速反代
+    private const val GITHUB_MIRRORS = "https://ghfast.top/,https://gh-proxy.com/"
+
+    /** 依次尝试各地址，返回首个成功响应（使用后关闭） */
+    private inline fun <T> fetchFallback(
+        crossinline buildUrl: (mirrorPrefix: String) -> String,
+        timeoutSeconds: Long,
+        block: (okhttp3.Response) -> T?,
+    ): T? {
+        val urls = sequence {
+            yield(buildUrl(""))
+            GITHUB_MIRRORS.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                .forEach { yield(buildUrl("$it/")) }
+        }
+        for (url in urls) {
+            runCatching {
+                val request = Request.Builder()
+                    .url(url)
+                    .header("Accept", "application/vnd.github+json")
+                    .header("User-Agent", "TiebaLite-Updater")
+                    .build()
+                okHttpClient.newBuilder()
+                    .callTimeout(timeoutSeconds, TimeUnit.SECONDS)
+                    .build()
+                    .newCall(request).execute().use { response ->
+                        if (response.isSuccessful) return block(response)
+                    }
+            }
+        }
+        return null
+    }
+
     /** 当前安装包的版本名（去掉 CI 构建元数据后缀） */
     fun currentVersion(context: Context): String {
         val raw = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
@@ -46,15 +78,14 @@ object AppUpdater {
      */
     suspend fun checkUpdate(context: Context): UpdateInfo? = withContext(Dispatchers.IO) {
         runCatching {
-            val request = Request.Builder()
-                .url(RELEASES_API)
-                .header("Accept", "application/vnd.github+json")
-                .header("User-Agent", "TiebaLite-Updater")
-                .build()
-            okHttpClient.newCall(request).execute().use { response ->
-                require(response.isSuccessful) { "HTTP ${response.code}" }
-                val body = response.body?.string() ?: return@runCatching null
-                val releases = JSONArray(body)
+            val body = fetchFallback(
+                buildUrl = { prefix ->
+                    if (prefix.isEmpty()) RELEASES_API
+                    else prefix + RELEASES_API.removePrefix("https://")
+                },
+                timeoutSeconds = 15,
+            ) { response -> response.body?.string() } ?: return@runCatching null
+            val releases = JSONArray(body)
                 if (releases.length() == 0) return@runCatching null
                 val latest = releases.getJSONObject(0)
                 val tag = latest.optString("tag_name").removePrefix("v").substringBefore('+')
@@ -77,7 +108,6 @@ object AppUpdater {
                 } else {
                     null
                 }
-            }
         }.getOrNull()
     }
 
@@ -92,30 +122,47 @@ object AppUpdater {
     ) {
         val dir = File(context.cacheDir, "update").apply { mkdirs() }
         val target = File(dir, "update_${info.version}.apk")
-        val request = Request.Builder().url(info.apkUrl).build()
-        okHttpClient.newCall(request).execute().use { response ->
-            require(response.isSuccessful) { "HTTP ${response.code}" }
-            val source = response.body?.byteStream() ?: error("empty body")
-            val total = (response.body?.contentLength() ?: -1L).coerceAtLeast(1L)
-            source.use { input ->
-                target.outputStream().use { output ->
-                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                    var read: Int
-                    var done = 0L
-                    var lastPercent = -1
-                    while (input.read(buffer).also { read = it } != -1) {
-                        output.write(buffer, 0, read)
-                        done += read
-                        val percent = (done * 100 / total).toInt().coerceIn(0, 100)
-                        if (percent != lastPercent) {
-                            lastPercent = percent
-                            onProgress(percent)
+        var lastError: Throwable? = null
+        // 直连失败依次尝试加速反代下载
+        for (prefix in buildList {
+            add("")
+            GITHUB_MIRRORS.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                .forEach { add("$it/") }
+        }) {
+            val url = if (prefix.isEmpty()) info.apkUrl
+            else prefix + info.apkUrl.removePrefix("https://")
+            runCatching {
+                val request = Request.Builder().url(url).build()
+                okHttpClient.newBuilder()
+                    .callTimeout(5, TimeUnit.MINUTES)
+                    .build()
+                    .newCall(request).execute().use { response ->
+                        require(response.isSuccessful) { "HTTP ${response.code}" }
+                        val source = response.body?.byteStream() ?: error("empty body")
+                        val total = (response.body?.contentLength() ?: -1L).coerceAtLeast(1L)
+                        source.use { input ->
+                            target.outputStream().use { output ->
+                                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                                var read: Int
+                                var done = 0L
+                                var lastPercent = -1
+                                while (input.read(buffer).also { read = it } != -1) {
+                                    output.write(buffer, 0, read)
+                                    done += read
+                                    val percent = (done * 100 / total).toInt().coerceIn(0, 100)
+                                    if (percent != lastPercent) {
+                                        lastPercent = percent
+                                        onProgress(percent)
+                                    }
+                                }
+                            }
                         }
                     }
-                }
-            }
+                installApk(context, target)
+                return
+            }.onFailure { lastError = it }
         }
-        installApk(context, target)
+        throw lastError ?: error("download failed")
     }
 
     private fun installApk(context: Context, apk: File) {
