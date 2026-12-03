@@ -20,10 +20,12 @@ var applicationVersionName = buildString {
     if (versionPhase.isNotEmpty()) append("-$versionPhase.$versionBuild")
 }
 
-// versionCode：MAJOR*1_0000_0000 + MINOR*100_0000 + PATCH*1_0000 + build
-// 保证任意一次构建的 code 严格大于此前所有构建（详见 README「版本管理」）
+// versionCode：EPOCH + MAJOR*1_0000_0000 + MINOR*100_0000 + PATCH*1_0000 + build
+// EPOCH=2026-12 版本纪元重置点（旧体系历史上限约 4.2 亿，10 亿起步保证单调）
+val VERSION_CODE_EPOCH = 1_000_000_000L
 val applicationVersionCode =
-    versionMajor * 100_000_000 + versionMinor * 1_000_000 + versionPatch * 10_000 + versionBuild
+    (VERSION_CODE_EPOCH + versionMajor * 100_000_000L + versionMinor * 1_000_000L +
+        versionPatch * 10_000L + versionBuild).toInt()
 
 // 读取 keystore.properties（如果存在）
 val keystorePropertiesFile = file("${rootProject.projectDir}/keystore.properties")

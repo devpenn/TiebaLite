@@ -1,5 +1,7 @@
 package com.huanchengfly.tieba.post.ui.page.settings.more
 
+import com.huanchengfly.tieba.post.toastShort
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -11,6 +13,7 @@ import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material.icons.outlined.OfflineBolt
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.runtime.Composable
@@ -34,6 +37,7 @@ import com.huanchengfly.tieba.post.dataStore
 import com.huanchengfly.tieba.post.ui.common.prefs.PrefsScreen
 import com.huanchengfly.tieba.post.ui.common.prefs.dependNot
 import com.huanchengfly.tieba.post.ui.common.prefs.widgets.SwitchPref
+import com.huanchengfly.tieba.post.utils.AppUpdater
 import com.huanchengfly.tieba.post.ui.common.prefs.widgets.TextPref
 import com.huanchengfly.tieba.post.ui.page.destinations.AboutPageDestination
 import com.huanchengfly.tieba.post.ui.page.settings.LeadingIcon
@@ -128,7 +132,7 @@ fun MoreSettingsPage(
                         },
                         key = "checkCIUpdate",
                         title = stringResource(id = R.string.title_check_ci_update),
-                        defaultChecked = false,
+                        defaultChecked = true,
                         summary = stringResource(id = R.string.tip_check_ci_update)
                     )
                 }
@@ -189,6 +193,32 @@ fun MoreSettingsPage(
                     title = stringResource(id = R.string.title_translation_endpoint),
                     onClick = { editEndpointDialogState.show() },
                     summary = translationEndpoint
+                )
+            }
+            prefsItem {
+                TextPref(
+                    leadingIcon = {
+                        LeadingIcon {
+                            AvatarIcon(
+                                icon = Icons.Outlined.Update,
+                                size = Sizes.Small,
+                                contentDescription = null,
+                            )
+                        }
+                    },
+                    enabled = true,
+                    title = stringResource(id = R.string.title_check_update),
+                    onClick = {
+                        val activity = context as? Activity ?: return@TextPref
+                        coroutineScope.launch {
+                            val hasUpdate = runCatching { AppUpdater.checkAndPrompt(activity) }
+                                .getOrDefault(false)
+                            if (!hasUpdate) {
+                                context.toastShort(R.string.toast_already_latest)
+                            }
+                        }
+                    },
+                    summary = stringResource(id = R.string.tip_check_update)
                 )
             }
             prefsItem {

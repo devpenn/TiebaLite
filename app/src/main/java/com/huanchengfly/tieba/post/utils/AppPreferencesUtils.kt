@@ -69,8 +69,9 @@ open class AppPreferencesUtils private constructor(ctx: Context) {
 
     var showFollowedOnly by DataStoreDelegates.boolean(defaultValue = false)
 
+    // 启动时自动检查更新（GitHub Release 通道），默认开启
     var checkCIUpdate by DataStoreDelegates.boolean(
-        defaultValue = false
+        defaultValue = true
     )
 
     var collectThreadSeeLz by DataStoreDelegates.boolean(
