@@ -100,8 +100,9 @@ open class SwipeableState<T>(
             .filter { it.isNotEmpty() }
             .take(1)
 
-    internal var minBound = Float.NEGATIVE_INFINITY
-    internal var maxBound = Float.POSITIVE_INFINITY
+    // 跨 module 消费方（LoadMore/PullToRefresh）读取边界；语义与原 internal 字段一致。
+    var minBound = Float.NEGATIVE_INFINITY
+    var maxBound = Float.POSITIVE_INFINITY
 
     internal fun ensureInit(newAnchors: Map<Float, T>) {
         if (anchors.isEmpty()) {
