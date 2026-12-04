@@ -45,6 +45,8 @@ import com.huanchengfly.tieba.post.ui.common.theme.compose.ThemeClassifier
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ThemeColorResolver
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ThemeRuntime
 import com.huanchengfly.tieba.post.ui.common.theme.interfaces.ThemeSwitcher
+import com.huanchengfly.tieba.post.ui.widgets.compose.HostUiRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
 import com.huanchengfly.tieba.post.ui.common.theme.utils.ThemeUtils
 import com.huanchengfly.tieba.post.utils.AccountUtil
 import com.huanchengfly.tieba.post.utils.AccountAuthGatewayBridge
@@ -57,6 +59,7 @@ import com.huanchengfly.tieba.post.utils.CrashUtil
 import com.huanchengfly.tieba.post.utils.EmoticonManager
 import com.huanchengfly.tieba.post.utils.SharedPreferencesUtil
 import com.huanchengfly.tieba.post.utils.ThemeUtil
+import com.huanchengfly.tieba.post.utils.compose.calcStatusBarColor
 import com.huanchengfly.tieba.post.utils.Util
 import com.huanchengfly.tieba.post.utils.appPreferences
 import com.huanchengfly.tieba.post.utils.applicationMetaData
@@ -109,6 +112,7 @@ class App : Application(), SketchFactory {
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
         ThemeRuntime.themeSwitcher = ThemeDelegate
         ThemeRuntime.themeResolver = ThemeDelegate
+        HostUiRuntime.statusBarColorTransformer = { it.calcStatusBarColor() }
         ThemeRuntime.classifier = object : ThemeClassifier {
             override val themeState: State<String>
                 get() = ThemeUtil.themeState
