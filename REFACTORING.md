@@ -358,8 +358,24 @@ P5 完成，P6 共享构建前置与 lane 任务书就绪。等待 lane 派发�
 1. “纯模型”不仅要求自身无 Android/Compose/App import 且 Kotlin 无 `var` 属性，还必须保证移动后不把 `:app` 专属依赖带入 `:core-api`，也不迫使 78k 行消费面修改 smart-cast 写法。因此只移动编译与全部消费语义都验证通过的子集。
 2. `SignResultBean` 首次试移导致 `OKSignWorker` 与 `ForumViewModel` 出现 19 处跨模块 public API property smart cast 错误，随即原样 `git mv` 回 `:app`，不做访问器改造、局部变量改写或业务修复，交由 API 域治理处理。
 3. adapter、`ForumPageBean`、`PermissionListBean`、`ThreadContentBean` 及 `javax.annotation.concurrent` 依赖超出本 lane 可写清单；相关候选保持原位，避免为搬运模型夹带额外源码迁移或改共享构建配置。
+## Lane B 报告
 
-### 自验结果
+执行日期：2026-12-05。
+
+### 动了什么
+
+1. 将 `app/src/main/java/com/huanchengfly/tieba/post/database/**`、`models/database/**` 与 `DataStore.kt` 纯 `git mv` 到 `core-data/src/main/java` 的同包路径。
+2. 将 `app/schemas` 纯 `git mv` 为 `core-data/schemas`，保留 AppDatabase 39/40/41 历史 JSON。
+3. `HistoryListPage.kt` 两处跨模块读取 `History.extras` 的消费点新增只读 `val snapshot`，让 null 判断与后续 JSON 解析使用同一 snapshot。
+4. 在 `lanes/LANE-B.md` 追加执行备注。
+
+### 决策理由
+
+1. 保持原 Kotlin package、类名、表列定义、DataStore 名称/key、迁移 SQL 与默认值不变，让 `:app` 通过既有全限定名继续消费数据层 API，避免扩大跨模块适配面。
+2. 不迁移 repository、不改 DAO、不拆 DatabaseModule、不改 Hilt 注入签名；共享构建配置全部保持只读。
+3. 仅把 public API 跨模块后失去 smart-cast 能力的两处调用点改为 local snapshot，这是任务书允许的最小编译适配；不把实体字段改成 `val`，也不改变判空语义。
+
+### Lane B 自验结果
 
 | 门 | 结果 |
 |---|---|
@@ -375,3 +391,14 @@ P5 完成，P6 共享构建前置与 lane 任务书就绪。等待 lane 派发�
 
 - 8 个暂缓模型按上述依赖/smart-cast 原因保留在 `:app`。后续 API 域治理需先裁决 adapter 归属、同包模型依赖闭包、annotation classpath 注入或 DTO/smart-cast 消费面改造，再继续物理抽取。
 - 本机 worktree 缺 `local.properties`，三道门用命令级 `ANDROID_HOME=$HOME/Library/Android/sdk` 提供 SDK 路径；该文件未创建、未提交。
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleDebug` | PASS，BUILD SUCCESSFUL in 1m37s |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleRelease` | PASS，BUILD SUCCESSFUL in 4m03s；R8 执行 |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew testDebugUnitTest` | PASS，BUILD SUCCESSFUL in 49s |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew :app:testDebugUnitTest --tests 'com.huanchengfly.tieba.post.database.*' --rerun-tasks` | PASS，AccountDao 2 条、HistoryDao 1 条，0 failures / 0 errors |
+| 移动审计 | 19 个文件全部 `R100`；`git diff --find-renames -w` 增删行数为 0 |
+| Room schema | `:core-data:kspDebugKotlin` 执行后 `core-data/schemas` 工作树零变更，41 JSON 内容无 diff |
+| MVI grep | `app/src/main/java` 命中 `BaseViewModel.kt` 与 `MainActivityV2.kt` 两处，均只有 `SharingStarted.Eagerly`；无 `WhileSubscribed` |
+
+### 待总控处理
+
+无共享禁区变更，无需总控补刀。repository 仍按范围要求留在 `:app`，等待后续数据域任务处理。
