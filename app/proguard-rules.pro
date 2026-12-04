@@ -264,6 +264,14 @@
 -keep,allowobfuscation,allowshrinking class kotlinx.coroutines.Deferred
 -keep,allowobfuscation,allowshrinking class * extends kotlinx.coroutines.Deferred
 
+# Glance stores ActionCallback class names in RemoteViews and restores the callback
+# through a no-argument constructor. R8 must not drop these constructors, otherwise
+# widget clicks fail with NoSuchMethodException and never enter onAction().
+-keepnames class com.huanchengfly.tieba.post.widgets.*Action
+-keep class com.huanchengfly.tieba.post.widgets.*Action {
+    public <init>();
+}
+
 -keep,allowobfuscation,allowshrinking class com.huanchengfly.tieba.post.api.retrofit.ApiResult
 -keep,allowobfuscation,allowshrinking class * extends com.huanchengfly.tieba.post.api.retrofit.ApiResult
 
