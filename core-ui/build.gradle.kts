@@ -13,4 +13,5 @@ dependencies {
     implementation(libs.compose.material.icons.core)
     implementation(libs.compose.ui.util)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.window)
 }
