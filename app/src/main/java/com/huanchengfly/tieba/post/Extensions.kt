@@ -73,30 +73,6 @@ fun Context.getColorStateListCompat(id: Int): ColorStateList {
     return AppCompatResources.getColorStateList(this, id)
 }
 
-inline fun <reified T : Activity> Context.goToActivity() {
-    startActivity(Intent(this, T::class.java))
-}
-
-inline fun <reified T : Activity> Context.goToActivity(pre: Intent.() -> Unit) {
-    startActivity(Intent(this, T::class.java).apply(pre))
-}
-
-inline fun <reified T : Activity> Fragment.goToActivity() {
-    startActivity(Intent(requireContext(), T::class.java))
-}
-
-inline fun <reified T : Activity> Fragment.goToActivity(pre: Intent.() -> Unit) {
-    startActivity(Intent(requireContext(), T::class.java).apply(pre))
-}
-
-fun Context.toastShort(text: String) {
-    runCatching { Toast.makeText(this, text, Toast.LENGTH_SHORT).show() }
-}
-
-fun Context.toastShort(resId: Int, vararg args: Any) {
-    toastShort(getString(resId, *args))
-}
-
 fun ViewGroup.enableChangingLayoutTransition() {
     this.layoutTransition = LayoutTransition()
     this.layoutTransition.enableTransitionType(LayoutTransition.CHANGING)

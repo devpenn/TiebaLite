@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.page.forum
 
+import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
 import android.content.Context
 import android.content.Intent
 import android.graphics.Typeface
@@ -566,7 +567,7 @@ fun ForumPage(
         filter = { it.forumName == forumName },
     ) {
         if (account == null) {
-            context.toastShort(R.string.title_not_logged_in)
+            context.toastShort(CoreUiR.string.title_not_logged_in)
         } else if (forumInfo != null) {
             navigator.navigate(
                 ReplyPageDestination(

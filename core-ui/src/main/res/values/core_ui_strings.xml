@@ -10,4 +10,56 @@
 <string name="title_new_account">添加账号</string>
 
     <string name="single_chinese_char" translatable="false">国</string>
+
+
+    <string name="btn_refresh">刷新</string>
+
+    <string name="title_color_picker_primary">选择主题色</string>
+
+    <string name="title_copy">复制</string>
+
+    <string name="title_sort_by_reply">回复时间排序</string>
+
+    <string name="title_sort_by_send">发贴时间排序</string>
+
+    <string name="title_theme">主题选择</string>
+
+    <string name="toast_add_success">添加成功</string>
+
+    <string name="toast_copy_success">已复制到剪贴板</string>
+
+    <string name="toast_delete_success">删除成功</string>
+
+    <string name="title_explore">动态</string>
+
+    <string name="title_main">首页</string>
+
+    <string name="title_notifications">消息</string>
+
+    <string name="title_oksign">一键签到</string>
+
+    <string name="title_delete">删除</string>
+
+
+    <string name="btn_reload">重新加载</string>
+
+    <string name="message_no_internet_connectivity">%s。请检查你的网络连接是否正常</string>
+
+    <string name="message_not_logged_in">请登录后继续访问</string>
+
+    <string name="title_api_error">啊哦，出错了</string>
+
+    <string name="title_no_internet_connectivity">网络找不到了</string>
+
+    <string name="title_not_logged_in">你尚未登录</string>
+
+    <string name="title_unknown_error">发生了一个奇怪的错误…</string>
+
+    <string name="message_unknown_error">哦我的老伙计，我向你保证这真的是一个奇怪的错误……</string>
+
+    <string name="error_tip">出错了</string>
+
+    <string name="title_empty">这里什么都没有</string>
+
+    <string name="error_unknown">未知错误</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.page.thread
 
+import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
 import android.util.Log
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -1813,7 +1814,7 @@ fun ThreadPage(
                                     item(key = "EmptyTip") {
                                         Container {
                                             TipScreen(
-                                                title = { Text(text = stringResource(id = R.string.title_empty)) },
+                                                title = { Text(text = stringResource(id = CoreUiR.string.title_empty)) },
                                                 image = {
                                                     val composition by rememberLottieComposition(
                                                         LottieCompositionSpec.RawRes(R.raw.lottie_empty_box)
@@ -1829,7 +1830,7 @@ fun ThreadPage(
                                                 actions = {
                                                     if (canReload) {
                                                         Button(onClick = { reload() }) {
-                                                            Text(text = stringResource(id = R.string.btn_refresh))
+                                                            Text(text = stringResource(id = CoreUiR.string.btn_refresh))
                                                         }
                                                     }
                                                 },

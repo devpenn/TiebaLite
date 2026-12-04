@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.page.user.post
 
+import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -176,7 +177,7 @@ fun UserPostPage(
                     )
                 } else {
                     TipScreen(
-                        title = { Text(text = stringResource(id = R.string.title_empty)) },
+                        title = { Text(text = stringResource(id = CoreUiR.string.title_empty)) },
                         image = {
                             val composition by rememberLottieComposition(
                                 LottieCompositionSpec.RawRes(
@@ -194,7 +195,7 @@ fun UserPostPage(
                         actions = {
                             if (canReload) {
                                 Button(onClick = { reload() }) {
-                                    Text(text = stringResource(id = R.string.btn_refresh))
+                                    Text(text = stringResource(id = CoreUiR.string.btn_refresh))
                                 }
                             }
                         },

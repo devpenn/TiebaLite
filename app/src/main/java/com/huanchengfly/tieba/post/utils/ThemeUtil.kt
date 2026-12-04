@@ -37,6 +37,7 @@ import com.huanchengfly.tieba.post.interfaces.BackgroundTintable
 import com.huanchengfly.tieba.post.putBoolean
 import com.huanchengfly.tieba.post.putString
 import com.huanchengfly.tieba.post.ui.common.theme.utils.ThemeUtils
+import com.huanchengfly.tieba.post.utils.PreferenceDefaults
 import com.huanchengfly.tieba.post.ui.widgets.theme.TintSwipeRefreshLayout
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -66,7 +67,7 @@ object ThemeUtil {
     const val THEME_TRANSLUCENT_LIGHT = "translucent_light"
     const val THEME_TRANSLUCENT_DARK = "translucent_dark"
     const val THEME_CUSTOM = "custom"
-    const val THEME_DEFAULT = "tieba"
+    const val THEME_DEFAULT = PreferenceDefaults.THEME_DEFAULT
     const val THEME_BLACK = "black"
     const val THEME_BLUE = "blue"
     const val THEME_PURPLE = "purple"
@@ -76,7 +77,7 @@ object ThemeUtil {
     const val THEME_GREY_DARK = "grey_dark"
     const val THEME_AMOLED_DARK = "amoled_dark"
 
-    const val TRANSLUCENT_THEME_LIGHT = 0
+    const val TRANSLUCENT_THEME_LIGHT = PreferenceDefaults.TRANSLUCENT_THEME_LIGHT
     const val TRANSLUCENT_THEME_DARK = 1
 
     private val context: Context

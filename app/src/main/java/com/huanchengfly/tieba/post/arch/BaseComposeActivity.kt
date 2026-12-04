@@ -56,7 +56,7 @@ abstract class BaseComposeActivityWithData<DATA> : BaseComposeActivity() {
     abstract fun Content(data: DATA)
 }
 
-abstract class BaseComposeActivity : BaseActivity<Nothing>() {
+abstract class BaseComposeActivity : BaseActivity<Nothing>(), UiEventHost {
     override val isNeedImmersionBar: Boolean = false
     override val isNeedFixBg: Boolean = false
     override val isNeedSetTheme: Boolean = false
@@ -113,7 +113,7 @@ abstract class BaseComposeActivity : BaseActivity<Nothing>() {
     @Composable
     abstract fun Content()
 
-    fun handleCommonEvent(event: CommonUiEvent) {
+    override fun handleCommonEvent(event: CommonUiEvent) {
         when (event) {
             is CommonUiEvent.Toast -> {
                 Toast.makeText(this, event.message, event.length).show()
@@ -127,25 +127,5 @@ abstract class BaseComposeActivity : BaseActivity<Nothing>() {
         // 兼容既有调用方；实现已下沉到 core-ui。
         val LocalWindowSizeClass
             get() = com.huanchengfly.tieba.post.ui.common.windowsizeclass.LocalWindowSizeClass
-    }
-}
-
-
-
-sealed interface CommonUiEvent : UiEvent {
-    object ScrollToTop : CommonUiEvent
-
-    object NavigateUp : CommonUiEvent
-
-    data class Toast(
-        val message: CharSequence,
-        val length: Int = android.widget.Toast.LENGTH_SHORT
-    ) : CommonUiEvent
-
-    @Composable
-    fun BaseViewModel<*, *, *, *>.bindScrollToTopEvent(lazyListState: LazyListState) {
-        onEvent<ScrollToTop> {
-            lazyListState.scrollToItem(0, 0)
-        }
     }
 }

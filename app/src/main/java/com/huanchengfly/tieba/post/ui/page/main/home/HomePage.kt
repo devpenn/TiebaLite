@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.page.main.home
 
+import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -806,7 +807,7 @@ fun EmptyScreen(
             if (!loggedIn) {
                 Text(text = stringResource(id = R.string.title_empty_login))
             } else {
-                Text(text = stringResource(id = R.string.title_empty))
+                Text(text = stringResource(id = CoreUiR.string.title_empty))
             }
         },
         image = {

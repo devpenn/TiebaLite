@@ -10,4 +10,5 @@ dependencies {
     implementation(libs.okhttp3.core)
     implementation(libs.retrofit2.core)
     implementation(libs.retrofit2.converter.wire)
+    implementation(libs.kotlinx.coroutines.android)
 }
