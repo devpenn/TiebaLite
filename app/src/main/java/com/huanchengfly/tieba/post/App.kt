@@ -47,6 +47,8 @@ import com.huanchengfly.tieba.post.ui.common.theme.compose.ThemeRuntime
 import com.huanchengfly.tieba.post.ui.common.theme.interfaces.ThemeSwitcher
 import com.huanchengfly.tieba.post.ui.common.theme.utils.ThemeUtils
 import com.huanchengfly.tieba.post.utils.AccountUtil
+import com.huanchengfly.tieba.post.utils.AccountAuthGatewayBridge
+import com.huanchengfly.tieba.post.utils.AccountRuntime
 import com.huanchengfly.tieba.post.utils.AppIconUtil
 import com.huanchengfly.tieba.post.utils.BlockManager
 import com.huanchengfly.tieba.post.utils.ClientUtils
@@ -93,6 +95,7 @@ class App : Application(), SketchFactory {
         INSTANCE = this
         super.onCreate()
         DataRuntime.init(this)
+        AccountRuntime.authGateway = AccountAuthGatewayBridge()
         CrashUtil.CrashHandler.getInstance().init(this)
         warmUpDataStore()
         ClientUtils.init(this)
