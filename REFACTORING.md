@@ -193,7 +193,35 @@
 
 ## 当前状态
 
-P0/P1/P2/P3 完成，P3 三道门全绿。等待 lane 派发：`lanes/` 已就绪，共 3 条（T1 MVI、T2 API 模型映射、T3 DAO）。收到派发完成通知后按 T1→T2→T3 合并并重跑三道门，随后进入 P5 抽 common/model。
+P4 合并收口完成，三道门全绿；进入 P5 串行抽取 common/model。
+
+## P4 测试 lane 合并（2026-12-05）
+
+### 变换内容
+
+1. 按依赖与任务顺序合并 `feature/refactor-lane-t1`、`feature/refactor-lane-t2`、`feature/refactor-lane-t3`，均为独立 merge commit。
+2. 保留三条 lane 报告与其自验数据；共享文件冲突只在 `REFACTORING.md`，按“既有主线内容 + lane 报告追加”解决。
+3. 合并门首跑发现 Lane T1 的 replay 断言在跨线程记录尚未落袋时立即读取，存在测试竞速；新增 `awaitViewModelWork { receivedIntents.size == 1 }`，只修测试时序，不修改生产语义。
+4. T2 模型映射测试覆盖 Wire、Retrofit JSON、Web JSON 与 `ApiResult`；T3 覆盖 `AccountDao` 与 `HistoryDao`。
+
+### 决策理由
+
+1. `local.properties` 仍不入库；lane 使用命令级 `ANDROID_HOME` 是合理的本机环境注入，不固化本地路径。
+2. `HotTopicBean` 私有嵌套字段暂不改动：P4 只补测试，不改生产行为；该项移入 P7 API 治理决策清单。
+
+### 自验结果
+
+| 门 | 结果 |
+|---|---|
+| `./gradlew assembleDebug` | PASS |
+| `./gradlew assembleRelease` | PASS；R8 执行，`shrinkResources=false` |
+| `./gradlew testDebugUnitTest` | PASS；修复 T1 测试竞速后全绿 |
+| proto / Room schema diff | 干净 |
+| 可写范围外 lane diff | 编排者验收为 0 |
+
+### 待 P7 处理
+
+`HotTopicBean.TopicInfoRetBean` 与 `TopicInfoRetExtraBean` 嵌套字段 private 且无 getter，测试只能反射核对。P7 拆 API 时补充只读访问器或转数据模型，并保证 Gson 映射与行为等价。
 
 ## Lane T1 报告
 
