@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 小组件静态预览用：火焰徽标背景（真实渲染由 Glance FixedColorProvider(#FF5722) + cornerRadius 绘制） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FF5722" />
+    <corners android:radius="6dp" />
+</shape>
