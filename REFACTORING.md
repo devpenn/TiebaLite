@@ -193,7 +193,7 @@
 
 ## 当前状态
 
-基座下沉第一轮完成，三道门全绿；settings 仍被剩余 Dialog/Toolbar/Avatar/资源与 activity 导航依赖阻塞。下一步继续串行下沉上述基座，完成后执行 settings 验证抽取与 P8 lane 任务书；P7 已按编排者指令顺延到 P8 收口后。
+基座下沉第二轮完成，多域 Dialog/Toolbar/Avatar 及资源已下沉，三道门全绿。settings 仍停留在 `:app`，因为 Destinations 多模块路由迁移、settings 专用资源/`CustomThemeDialog`/activity 导航适配尚未执行；该工作是 settings 验证抽取本体，不与 P8 lane 并行派发。下一步继续串行完成 settings 路由迁移与导航聚合，成功后写 P8 lane 任务书。
 
 ## P4 测试 lane 合并（2026-12-05）
 
@@ -360,6 +360,33 @@ P7 正式执行纪律已补入风险清单：不能按注释/行号盲切，必�
 ### 剩余 settings 阻塞
 
 settings 页面仍依赖尚未下沉的 `Dialogs`、`Toolbar`、`Avatars`、资源图标/文案、`CustomThemeDialog` 与少量 activity 导航。基座第一轮已打通 theme/runtime/account 边界，但不能在上述资源组件仍反向依赖 `:app` 时移动 settings；下一轮必须继续串行下沉或建立资源/DI 边界。
+
+## 编排者粒度裁决执行（2026-12-05）
+
+### 裁决原则
+
+1. core-ui 粒度：只下沉 ≥2 个业务域共用组件；settings 专用组件随 `:feature-settings`。`Dialogs/Toolbar/Avatars` 实测分别被 forum/main/reply/settings/thread/user/webview 等多域引用，因此下沉。`CustomThemeDialog` 仅 settings 使用，留待随 feature-settings。
+2. 资源策略：本轮选择“资源随组件下沉”。原因是对外 API 更简单、调用方无需逐个传图标/文案；已把组件实际引用的 strings/colors/drawables 迁入 `:core-ui`，并从 `:app` 移除同名声明以避免资源冲突。
+3. 导航：本轮不动 Destinations。Toolbar 的登录路由通过 `RouteRuntime.onNavigateLogin` 解耦，`:app` 在 nav host 初始化时注入 `LoginPageDestination`；settings 页面路由留给 feature-settings 抽取时按多模块 Destinations 迁移。
+
+### 第二轮下沉变换
+
+1. 迁入共享组件：`Dialogs`、`Toolbar`、`Avatars`、`Menu`、`Dividers`、`TextFields`、`TextWithMinWidth`、`AnyPopDialog`、`ListPicker`、`TimePicker`、`WheelPicker`。
+2. 迁入共享资源：返回/新增账号/切换账号/确认取消/选中占位等文案，头像占位色，返回图标，launcher adaptive icon 相关资源。
+3. 新增 `LocalWindowSizeClass` 到 `:core-ui`，`BaseComposeActivity` 保留兼容属性，既有业务调用无需批量改导入。
+4. 新增 `RouteRuntime/HostUiRuntime`；`:app` 注入登录导航与状态栏颜色变换，避免 core-ui 反向依赖 app。
+5. `AccountNavIcon` 保持原签名，登录路由由 host runtime 注入。
+
+### 第二轮自验
+
+| 门 | 结果 |
+|---|---|
+| `./gradlew assembleDebug` | PASS |
+| `./gradlew assembleRelease` | PASS，BUILD SUCCESSFUL in 2m23s；R8 执行，`shrinkResources=false` |
+| `./gradlew testDebugUnitTest` | PASS，BUILD SUCCESSFUL in 14s |
+| Eagerly grep | `BaseViewModel` 与 `MainActivityV2` 均 Eagerly，无 WhileSubscribed |
+| proto/schema/version diff | 干净 |
+| core→app 依赖 | 无 |
 
 ## Lane T1 报告
 
