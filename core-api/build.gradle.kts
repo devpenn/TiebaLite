@@ -7,6 +7,8 @@ android {
 }
 
 dependencies {
+    api(project(":core-model"))
+    implementation(libs.androidx.annotation)
     api(project(":core-proto"))
     api(project(":core-network"))
 }

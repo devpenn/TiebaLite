@@ -116,6 +116,8 @@ android {
 
 dependencies {
     implementation(project(":core-model"))
+    implementation(project(":core-api"))
+    implementation(project(":core-data"))
 
     implementation(libs.net.swiftzer.semver.semver)
     implementation(libs.godaddy.color.picker)

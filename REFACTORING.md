@@ -193,7 +193,7 @@
 
 ## 当前状态
 
-P4 合并收口完成，三道门全绿；进入 P5 串行抽取 common/model。
+P5 完成，P6 共享构建前置与 lane 任务书就绪。等待 lane 派发：`lanes/` 已就绪，共 2 条（A API 纯模型基础、B database/datastore→core-data）。收到完成通知后按 A→B 合并，重跑三道门，再继续 arch/ui 收口。
 
 ## P4 测试 lane 合并（2026-12-05）
 
@@ -222,6 +222,39 @@ P4 合并收口完成，三道门全绿；进入 P5 串行抽取 common/model。
 ### 待 P7 处理
 
 `HotTopicBean.TopicInfoRetBean` 与 `TopicInfoRetExtraBean` 嵌套字段 private 且无 getter，测试只能反射核对。P7 拆 API 时补充只读访问器或转数据模型，并保证 Gson 映射与行为等价。
+
+## P5 common/model 抽取（2026-12-05）
+
+### 变换内容
+
+1. `:core-model` 从空壳转为纯 JVM 模块，依赖 Gson 与 kotlinx-serialization。
+2. 纯 common 迁入：`Consts.kt`、`GsonUtil.java`、`String/File.fromJson`、`Any.toJson`。原包路径全部保留。
+3. 纯 domain model 迁入：`BaseBean`、`DislikeBean`、`EmoticonCache`、`ErrorBean`、`ForumHistoryExtra`、`HistoryForumItem`、`MyInfoBean`、`SignDataBean`、`ThreadHistoryInfoBean`、`WebBaseBean`。
+4. `:app` 增加 `implementation(project(":core-model"))`；所有消费方继续使用原 import，无需大面积改包。
+
+### 决策理由
+
+1. 不新增独立 `:core-common`，把纯 common 放入 `:core-model`，维持 15 模块目标并避免微小模块碎片化。
+2. Android/Compose/Room 专用模型继续留在 `:app`：`PermissionBean`、`PhotoInfoBean`、`PhotoViewBean/Data` 与 `models/database/**` 后续分别归 UI/data 边界处理。
+3. proto 物理抽取的先行实验显示：生成类一旦进入另一个 Kotlin module，跨模块 public `var` 属性会禁止 smart cast，`ThreadViewModel` 等 78k 行消费面会被迫大改。因此 proto 抽取推迟到 API 域治理后，P6 Lane-A 先做纯 API model。
+4. 移动文件 `git diff --find-renames -w` 审计为 100% rename/content unchanged。
+
+### 自验结果
+
+| 门 | 结果 |
+|---|---|
+| `./gradlew assembleDebug` | PASS |
+| `./gradlew assembleRelease` | PASS，BUILD SUCCESSFUL in 2m54s；R8 执行，`shrinkResources=false` |
+| `./gradlew testDebugUnitTest` | PASS，BUILD SUCCESSFUL in 8s |
+| `grep -R '^import (android|androidx)' core-model/src/main` | 无 Android/AndroidX import |
+
+## P6 lane 前置准备（2026-12-05）
+
+1. `:core-api` 接入 `:core-model` 与 AndroidX annotation，可承接纯 API model。
+2. `:core-data` 接入 `:core-model`、Hilt、Room、DataStore、Compose runtime/UI；Room schema 位置保持 convention 配置。
+3. `:app` 预先依赖空的 `:core-api` 与 `:core-data`，Lane 移动源码前后均不产生重复类。
+4. 添加 catalog `compose-runtime` 与 `compose-ui`，仅服务 `:core-data` 的 DataStore Compose helper。
+5. 编写 `lanes/LANE-A.md` 与 `lanes/LANE-B.md`；lane 只做纯移动和最小 smart-cast 适配，不改共享 build 文件。
 
 ## Lane T1 报告
 

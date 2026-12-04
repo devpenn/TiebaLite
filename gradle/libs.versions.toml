@@ -69,6 +69,8 @@ compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-mani
 
 compose-animation = { group = "androidx.compose.animation", name = "animation" }
 compose-animation-graphics = { group = "androidx.compose.animation", name = "animation-graphics" }
+compose-runtime = { group = "androidx.compose.runtime", name = "runtime" }
+compose-ui = { group = "androidx.compose.ui", name = "ui" }
 compose-material = { group = "androidx.compose.material", name = "material" }
 # BOM 2026.12.00 引用的 material-navigation 1.13.1 未发布（最新为 1.13.0），显式钉住
 compose-material-navigation = { group = "androidx.compose.material", name = "material-navigation" }
