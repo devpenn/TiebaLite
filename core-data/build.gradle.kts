@@ -10,6 +10,8 @@ android {
 
 dependencies {
     api(project(":core-model"))
+    api(project(":core-arch"))
+    api(project(":core-api"))
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.datastore.preferences)

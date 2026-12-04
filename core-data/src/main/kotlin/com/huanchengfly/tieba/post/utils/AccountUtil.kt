@@ -11,15 +11,12 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
-import com.huanchengfly.tieba.post.R
-import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.api.models.LoginBean
 import com.huanchengfly.tieba.post.arch.GlobalEvent
 import com.huanchengfly.tieba.post.arch.emitGlobalEvent
 import com.huanchengfly.tieba.post.models.database.Account
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import com.huanchengfly.tieba.post.utils.AppScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapConcat
@@ -146,9 +143,9 @@ object AccountUtil {
         sToken: String,
         cookie: String? = null
     ): Flow<Account> {
-        return TiebaApi.getInstance()
+        return AccountRuntime.requireAuthGateway()
             .loginFlow(bduss, sToken)
-            .zip(TiebaApi.getInstance().initNickNameFlow(bduss, sToken)) { loginBean, _ ->
+            .zip(AccountRuntime.requireAuthGateway().initNickNameFlow(bduss, sToken)) { loginBean, _ ->
                 getAccountInfoByUid(loginBean.user.id)?.apply {
                     this.bduss = bduss
                     this.sToken = sToken
@@ -164,26 +161,8 @@ object AccountUtil {
                     cookie = cookie ?: getBdussCookie(bduss),
                 )
             }
-            .zip(SofireUtils.fetchZid()) { account, zid ->
-                account.apply { this.zid = zid }
-            }
-            .flatMapConcat { account ->
-                TiebaApi.getInstance()
-                    .getUserInfoFlow(account.uid.toLong(), account.bduss, account.sToken)
-                    .map { checkNotNull(it.data_?.user) }
-                    .map { user ->
-                        account.apply {
-                            nameShow = user.nameShow
-                            portrait = user.portrait
-                        }
-                    }
-                    .catch {
-                        emit(account)
-                    }
-            }
-            .onEach { account ->
-                DatabaseUtil.upsertAccountByUid(account)
-                mutableAllAccountsState.value = DatabaseUtil.getAllAccounts()
+            .zip(AccountRuntime.requireAuthGateway().fetchAccount(bduss, sToken, cookie)) { base, account ->
+                account
             }
             .flowOn(Dispatchers.IO)
     }
@@ -230,7 +209,7 @@ object AccountUtil {
         }
         mutableCurrentAccountState.value = null
         context.getSharedPreferences("accountData", Context.MODE_PRIVATE).edit().clear().commit()
-        Toast.makeText(context, R.string.toast_exit_account_success, Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, "退出登录成功，请重新登录", Toast.LENGTH_SHORT).show()
     }
 
     fun getSToken(): String? {
