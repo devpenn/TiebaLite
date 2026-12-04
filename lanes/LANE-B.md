@@ -1,5 +1,12 @@
 # Lane 任务：B database/datastore → core-data
 
+## 执行备注
+
+- 2026-12-05：已按任务书完成 database、models/database、DataStore 与 schemas 的纯 `git mv`，移动内容审计均为 `R100` / 增删 0 行。
+- 跨模块编译仅在 `HistoryListPage.kt` 两处 `History.extras` 消费点新增只读 `val snapshot` 适配；未改实体可变性、判空语义、默认值或赋值路径。
+- 自验通过：`assembleDebug`、`assembleRelease`、`testDebugUnitTest` 全绿；DAO 测试单独 `--rerun-tasks` 复跑也通过；Room 41 schema 在 `:core-data:kspDebugKotlin` 后保持零 diff。
+- 本 lane 未合并、未 push；repository 与共享构建配置保持未动。
+
 ## 输入
 
 - worktree：<由编排者创建后填入路径>；分支：feature/refactor-lane-b
