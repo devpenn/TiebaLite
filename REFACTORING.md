@@ -194,3 +194,36 @@
 ## 当前状态
 
 P0/P1/P2/P3 完成，P3 三道门全绿。等待 lane 派发：`lanes/` 已就绪，共 3 条（T1 MVI、T2 API 模型映射、T3 DAO）。收到派发完成通知后按 T1→T2→T3 合并并重跑三道门，随后进入 P5 抽 common/model。
+
+## Lane T3 报告
+
+执行日期：2026-12-05。
+
+### 动了什么
+
+1. 新增 `app/src/test/java/com/huanchengfly/tieba/post/database/AppDatabaseFixture.kt`：Robolectric 4.18.1 + Room `inMemoryDatabaseBuilder` 夹具，显式使用系统 `Application` 和 SDK 34，测试后关闭内存库，不访问磁盘数据库。
+2. 新增 `AccountDaoTest`：覆盖 `insert`、`getById/getByUid`、`upsertByUid` 首次插入与更新、`deleteByUid`；断言生成主键、uid 业务键、完整 `Account` 字段和按 id 升序的列表。
+3. 新增 `HistoryDaoTest`：覆盖 `upsert` 首次插入、按 `data` 业务键更新、`insert`、`getByData/getAll/getByType`、`getFlowByType(...).first()`、`deleteById/deleteAll`；断言主键、count 递增、timestamp 语义、完整 `History` 字段和 `ORDER BY timestamp DESC, count DESC` 顺序。
+4. 在 `lanes/LANE-T3-DAO.md` 追加执行备注，不改任务定义。
+
+### 决策理由
+
+1. 测试只依赖 P3 已预置的 Robolectric、coroutines-test、Room-testing 和 AndroidX test core；单测 classpath 没有 AndroidX ext-junit，因此复用 Robolectric runner，避免触碰共享 build 配置。
+2. `HistoryDao.upsert` 内部使用 `System.currentTimeMillis()`，用例记录调用前后时间区间断言，而不是将不确定时间硬编码进完整实体；新增记录输入使用默认 id，模拟真实新记录路径。
+3. 不为示例字段只做非空判断，两个 DAO 均使用 Room 返回实体与构造期望实体做 data class 全字段比较，可暴露列映射和默认值回归。
+4. 保持生产源码、实体、DAO、Room schema JSON、release 配置和 `version.properties` 零变更。
+
+### 自验结果
+
+| 门 | 结果 |
+|---|---|
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew :app:testDebugUnitTest --tests 'com.huanchengfly.tieba.post.database.*'` | PASS，`AccountDaoTest` 2 条、`HistoryDaoTest` 1 条，0 skipped |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleDebug` | PASS |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleRelease` | PASS，R8 执行 |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew testDebugUnitTest` | PASS |
+| `git diff --exit-code -- app/schemas` | PASS，无 diff |
+
+### 待总控处理事项
+
+- 无共享禁区变更，无需总控补刀。
+- 本 worktree 本地缺 `local.properties`；执行时用命令级 `ANDROID_HOME` 提供路径，未创建/提交该文件。合并后如总控 CI 无 SDK 环境变量，需要由总控环境配置解决。

@@ -43,3 +43,9 @@
 ## 完成动作
 
 分支提交干净即报告完成。不合并、不 push、不碰主线。
+
+## 执行备注（不改动任务定义）
+
+- 2026-12-05 完成：新增 `AppDatabaseFixture`、`AccountDaoTest`（2 条）、`HistoryDaoTest`（1 条），全部使用 Robolectric + Room in-memory database。
+- 断言覆盖生成/返回主键、业务键、完整实体字段、timestamp/count 排序与 `Flow.first()` 列表顺序；生产 DAO、实体、schema JSON 和构建配置零变更。
+- 本 worktree 未提供 `local.properties`，验证通过命令级 `ANDROID_HOME=$HOME/Library/Android/sdk` 注入，未写入仓库文件。
