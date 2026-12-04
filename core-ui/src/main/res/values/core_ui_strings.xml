@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<string name="button_sure_default">确定</string>
+<string name="button_cancel">取消</string>
+<string name="button_ok">我知道了</string>
+<string name="desc_checked">已选中</string>
+<string name="button_back">返回</string>
+<string name="title_switch_account_long_press">长按切换账号</string>
+<string name="desc_current_account">当前登录</string>
+<string name="title_new_account">添加账号</string>
+
+    <string name="single_chinese_char" translatable="false">国</string>
+</resources>

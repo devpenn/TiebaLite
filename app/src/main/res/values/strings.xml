@@ -68,11 +68,8 @@
     <string name="title_exit_account">退出登录</string>
     <string name="title_copy_bduss">复制 BDUSS</string>
     <string name="title_my_tail">我的小尾巴</string>
-    <string name="title_new_account">添加账号</string>
     <string name="title_switch_account">切换账号</string>
-    <string name="title_switch_account_long_press">长按切换账号</string>
     <string name="toast_exit_account_success">退出登录成功，请重新登录</string>
-    <string name="button_cancel">取消</string>
     <string name="title_delete">删除</string>
     <string name="tip_lz">楼主</string>
     <string name="title_auto_sign_time">自动签到时间</string>
@@ -364,7 +361,6 @@
     <string name="title_intro">简介</string>
     <string name="toast_intro_length_beyond_restrict">你输入的字数超出限制</string>
     <string name="title_modify_sex">选择性别</string>
-    <string name="desc_checked">已选中</string>
     <string name="title_oksign_use_official_oksign">使用官方一键签到</string>
     <string name="summary_oksign_use_official_oksign">先使用官方一键签到减少需签到吧数量，以加快签到速度</string>
     <string name="title_oksign_fail_auto_stop">失败中止</string>
@@ -374,7 +370,6 @@
     <string name="title_auto_check_update">启动时自动检查更新</string>
     <string name="tip_auto_check_update">打开应用时后台检查新版本，发现新版本会弹窗提示</string>
     <string name="desc_permission_post_notifications">用于发送消息通知、显示一键签到进度</string>
-    <string name="desc_current_account">当前登录</string>
     <string name="source_code">开源代码</string>
     <string name="summary_now_account">已登录账号 %s</string>
     <string name="summary_not_logged_in">未登录，点击登录</string>
@@ -471,7 +466,6 @@
     <string name="message_update_collect_mark">本次阅读到第 %d 楼，是否更新收藏楼层？</string>
     <string name="message_update_collect_mark_failed">更新收藏楼层失败 %s</string>
     <string name="message_update_collect_mark_success">更新收藏楼层成功</string>
-    <string name="single_chinese_char" translatable="false">国</string>
     <string name="open_all_sub_posts">查看全部 %d 条回复</string>
     <string name="message_store_thread_update">贴子更新到了第 %d 楼</string>
     <string name="tip_blocked_post">由于你的屏蔽设置，第 %d 楼已被屏蔽</string>
@@ -561,10 +555,7 @@
     <string name="text_login_failed_default">登录失败</string>
     <string name="text_database_failed_default">sqlite操作失败</string>
     <string name="video_preview_not_supported">暂不支持视频预览</string>
-    <string name="button_ok">我知道了</string>
     <string name="button_sure">确定(%1$d)</string>
-    <string name="button_sure_default">确定</string>
-    <string name="button_back">返回</string>
     <string name="title_do_not_use_photo_picker">不使用原生照片选择器</string>
     <string name="summary_photo_picker_not_supported">当前 Android 版本不支持照片选择器</string>
     <string name="summary_do_not_use_photo_picker">将使用 App 内置的照片选择器</string>

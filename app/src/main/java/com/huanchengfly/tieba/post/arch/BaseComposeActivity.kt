@@ -21,6 +21,7 @@ import com.stoyanvuchev.systemuibarstweaker.SystemUIBarsTweaker
 import com.stoyanvuchev.systemuibarstweaker.rememberSystemUIBarsTweaker
 import com.huanchengfly.tieba.post.activities.BaseActivity
 import com.huanchengfly.tieba.post.ui.common.theme.compose.TiebaLiteTheme
+import com.huanchengfly.tieba.post.ui.common.windowsizeclass.LocalWindowSizeClass
 import com.huanchengfly.tieba.post.ui.common.windowsizeclass.WindowSizeClass
 import com.huanchengfly.tieba.post.ui.common.windowsizeclass.calculateWindowSizeClass
 import com.huanchengfly.tieba.post.utils.AccountUtil.LocalAccountProvider
@@ -123,10 +124,9 @@ abstract class BaseComposeActivity : BaseActivity<Nothing>() {
     }
 
     companion object {
-        val LocalWindowSizeClass =
-            staticCompositionLocalOf<WindowSizeClass> {
-                WindowSizeClass.calculateFromSize(DpSize(0.dp, 0.dp))
-            }
+        // 兼容既有调用方；实现已下沉到 core-ui。
+        val LocalWindowSizeClass
+            get() = com.huanchengfly.tieba.post.ui.common.windowsizeclass.LocalWindowSizeClass
     }
 }
 

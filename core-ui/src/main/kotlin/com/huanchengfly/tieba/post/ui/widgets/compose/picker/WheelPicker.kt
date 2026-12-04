@@ -25,8 +25,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.huanchengfly.tieba.post.pxToDp
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -75,10 +75,11 @@ fun <T> WheelPicker(
         }
     }
 
+    val context = androidx.compose.ui.platform.LocalContext.current
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         if (items.isNotEmpty()) {
             LazyColumn(
-                contentPadding = PaddingValues(top = (listHeightInPixels / 2).pxToDp().dp),
+                contentPadding = PaddingValues(top = (listHeightInPixels / 2).pxToDp(context).dp),
                 state = listState,
                 modifier = Modifier
                     .fillMaxWidth(1f)
@@ -144,3 +145,5 @@ class ItemStyles(
     val defaultTextStyle: TextStyle = TextStyle.Default,
     val selectedTextStyle: TextStyle = TextStyle.Default
 )
+
+private fun Int.pxToDp(context: android.content.Context): Float = this / context.resources.displayMetrics.density

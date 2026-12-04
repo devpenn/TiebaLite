@@ -29,7 +29,7 @@ import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import com.eygraber.compose.placeholder.PlaceholderHighlight
 import com.eygraber.compose.placeholder.material.fade
 import com.eygraber.compose.placeholder.material.placeholder
-import com.huanchengfly.tieba.post.utils.ImageUtil
+import com.huanchengfly.tieba.post.utils.CoreImagePlaceholder
 
 object Sizes {
     val Tiny = 24.dp
@@ -91,7 +91,7 @@ fun AvatarPlaceholder(
     modifier: Modifier = Modifier,
 ) {
     Avatar(
-        data = ImageUtil.getPlaceHolder(LocalContext.current, 0),
+        data = CoreImagePlaceholder.get(LocalContext.current, 0),
         size = size,
         contentDescription = null,
         modifier = modifier.placeholder(
@@ -130,7 +130,7 @@ fun Avatar(
 
     AsyncImage(
         request = DisplayRequest(LocalContext.current, data) {
-            placeholder(ImageUtil.getPlaceHolder(context, 0))
+            placeholder(CoreImagePlaceholder.get(context, 0))
             crossfade()
         },
         contentDescription = contentDescription,
@@ -150,7 +150,7 @@ fun Avatar(
 
     AsyncImage(
         request = DisplayRequest(LocalContext.current, newResourceUri(data)) {
-            placeholder(ImageUtil.getPlaceHolder(context, 0))
+            placeholder(CoreImagePlaceholder.get(context, 0))
             crossfade()
         },
         contentDescription = contentDescription,

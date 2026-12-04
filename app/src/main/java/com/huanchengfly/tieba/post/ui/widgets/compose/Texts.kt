@@ -289,61 +289,6 @@ fun IconText(
     )
 }
 
-/**
- * A [Text] composable that supports setting its minimum width to width of the specified number of Chinese characters
- */
-@Composable
-fun TextWithMinWidth(
-    text: String,
-    modifier: Modifier = Modifier,
-    color: Color = Color.Unspecified,
-    fontSize: TextUnit = TextUnit.Unspecified,
-    fontStyle: FontStyle? = null,
-    fontWeight: FontWeight? = null,
-    fontFamily: FontFamily? = null,
-    letterSpacing: TextUnit = TextUnit.Unspecified,
-    textDecoration: TextDecoration? = null,
-    textAlign: TextAlign? = null,
-    lineHeight: TextUnit = TextUnit.Unspecified,
-    overflow: TextOverflow = TextOverflow.Clip,
-    softWrap: Boolean = true,
-    maxLines: Int = Int.MAX_VALUE,
-    minLines: Int = 1,
-    minLength: Int = 0,
-    onTextLayout: (TextLayoutResult) -> Unit = {},
-    style: TextStyle = LocalTextStyle.current,
-) {
-    val textMeasurer = rememberTextMeasurer()
-    val singleChar = stringResource(id = R.string.single_chinese_char)
-    val singleCharWidth = remember(style) {
-        textMeasurer.measure(
-            text = singleChar,
-            style = style
-        ).size.width.pxToDp().dp
-    }
-
-    Text(
-        text = text,
-        modifier = Modifier
-            .defaultMinSize(minWidth = singleCharWidth * minLength)
-            .then(modifier),
-        color = color,
-        fontSize = fontSize,
-        fontStyle = fontStyle,
-        fontWeight = fontWeight,
-        fontFamily = fontFamily,
-        letterSpacing = letterSpacing,
-        textDecoration = textDecoration,
-        textAlign = textAlign,
-        lineHeight = lineHeight,
-        overflow = overflow,
-        softWrap = softWrap,
-        maxLines = maxLines,
-        minLines = minLines,
-        onTextLayout = onTextLayout,
-        style = style
-    )
-}
 
 @Composable
 fun buildChipInlineContent(
