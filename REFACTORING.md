@@ -194,3 +194,29 @@
 ## 当前状态
 
 P0/P1/P2/P3 完成，P3 三道门全绿。等待 lane 派发：`lanes/` 已就绪，共 3 条（T1 MVI、T2 API 模型映射、T3 DAO）。收到派发完成通知后按 T1→T2→T3 合并并重跑三道门，随后进入 P5 抽 common/model。
+
+## Lane T2 报告
+
+### 动了什么
+
+新增 `app/src/test/java/com/huanchengfly/tieba/post/api/ApiModelMappingTest.kt`，共 7 个测试，全部使用测试内字面量 fixture，不访问外部文件和真实百度接口。补充 `lanes/LANE-T2-API.md` 执行备注；未改共享构建配置、`:app` 生产源码、proto、schema、release 配置和 `version.properties`。
+
+覆盖三类映射：`PbPageResponse` 通过 Wire `ADAPTER` encode/decode round-trip，校验 error、forum、page 及 proto3 默认值；`SearchThreadBean` 用与 `RetrofitTiebaApi` 相同的 kotlinx.serialization 配置解析，校验关键字段、默认值与可空语义；`HotTopicBean` 用 Gson 解析，校验 web 包装状态与嵌套 topic 数据；`ApiResult` 校验成功载荷、转换异常、原有 Failure 错误对象与 `Deferred.getData` 语义。
+
+### 决策理由
+
+选择 `PbPageResponse`、`SearchThreadBean`、`HotTopicBean` 分别代表 Protobuf、Retrofit JSON 和 Web JSON 三条协议路径。JSON 解析配置从 `RetrofitTiebaApi` 复制到测试，避免引入网络客户端或 Android 初始化依赖。`ApiResult` 重点验证异常身份和载荷身份，防止包装器吞异常或静默改值。
+
+### 自验结果
+
+| 门 | 结果 |
+|---|---|
+| `./gradlew :app:testDebugUnitTest --tests 'com.huanchengfly.tieba.post.api.*'` | PASS，7 tests / 0 failures / 0 errors |
+| `./gradlew assembleDebug` | PASS，BUILD SUCCESSFUL in 8s |
+| `./gradlew assembleRelease` | PASS，BUILD SUCCESSFUL in 22s |
+| `./gradlew testDebugUnitTest` | PASS，BUILD SUCCESSFUL in 12s |
+| `git diff --exit-code -- app/src/main/protos app/schemas` | PASS，diff 为空 |
+
+### 待总控处理
+
+`HotTopicBean.TopicInfoRetBean` 与 `TopicInfoRetExtraBean` 的嵌套字段为 private 且未提供 getter，测试只能通过反射核对映射。建议后续抽取 proto/network/api 模块时统一补充只读访问器或转为数据模型；本次按红线不改生产源码。
