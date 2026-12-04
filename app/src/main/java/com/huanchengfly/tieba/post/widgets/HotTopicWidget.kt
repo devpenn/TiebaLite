@@ -299,23 +299,27 @@ internal suspend fun fetchTopics(maxCount: Int): List<WidgetTopic> = runCatching
 
 @Composable
 internal fun HotTopicItem(context: Context, topic: WidgetTopic) {
-    Row(
+    // 标题独占整行、热度换行小字：单行布局时热度挤占横向空间，长话题只能显示 ~7 字
+    Column(
         modifier = GlanceModifier
             .fillMaxWidth()
             .clickable(actionStartActivity(topicIntent(context, topic)))
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(vertical = 3.dp),
     ) {
         Text(
             text = topic.name,
-            style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 13.sp),
+            style = TextStyle(
+                color = GlanceTheme.colors.onSurface,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium
+            ),
             maxLines = 1,
-            modifier = GlanceModifier.defaultWeight()
+            modifier = GlanceModifier.fillMaxWidth()
         )
-        Spacer(modifier = GlanceModifier.width(8.dp))
+        Spacer(modifier = GlanceModifier.height(1.dp))
         Text(
             text = context.getString(R.string.hot_num, topic.discussNum.getShortNumString()),
-            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp),
+            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 10.sp),
             maxLines = 1
         )
     }
