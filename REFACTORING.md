@@ -193,7 +193,7 @@
 
 ## 当前状态
 
-P6 合并、P7 重新评估、arch/ui 首轮抽取完成，三道门全绿。P8 settings 抽取被 core-ui/common 依赖闭环阻塞；下一步先迁移 settings 必需的通用 UI/账号/主题基座，再执行 settings 模式验证与其余 feature lane 派发。
+基座下沉第一轮完成，三道门全绿；settings 仍被剩余 Dialog/Toolbar/Avatar/资源与 activity 导航依赖阻塞。下一步继续串行下沉上述基座，完成后执行 settings 验证抽取与 P8 lane 任务书；P7 已按编排者指令顺延到 P8 收口后。
 
 ## P4 测试 lane 合并（2026-12-05）
 
@@ -328,6 +328,38 @@ P6 合并、P7 重新评估、arch/ui 首轮抽取完成，三道门全绿。P8 
 settings 域有 11 个页面源文件，但仍反向依赖 `:app` 的账号工具、主题工具、更新器、自定义主题对话框与通用 Compose 组件（`Avatar/Toolbar/Dialogs/Scaffold/Switch` 等）。其中 `Toolbar/Dialogs` 还引用 `:app` 的 `R` 与 `ExtendedTheme`。直接 `git mv` settings 会造成 `:feature-settings -> :app` 循环，违反依赖铁律。
 
 因此本轮不伪造 settings 抽取完成。P8 第一步必须先做 core-ui/common 基座抽取，或将对应资源与主题 provider 一并下沉；随后 settings 页面才可安全进入 `:feature-settings`。
+
+## 编排者顺序重排（2026-12-05）
+
+1. 先串行完成基座下沉、settings 验证抽取、P8 lane 任务书；P8 feature lane 纯移动且不碰 API 类型。
+2. P8 合并后再串行执行 P7 API 域治理，避免与 feature 移动同一批 ViewModel 调用点产生合并冲突。
+3. P7 完成后再派 P9 巨型文件 lane，随后 P10-P12。
+
+P7 正式执行纪律已补入风险清单：不能按注释/行号盲切，必须先生成方法签名、重载边界与调用面清单，再拆域契约和委托实现。
+
+## 基座下沉第一轮（2026-12-05）
+
+### 变换内容
+
+1. `:core-ui` 迁入 `Scaffold`、`Switch`、`Swipeable` 及同文件 internal 基元；`SwipeableState.minBound/maxBound` 放宽为 public 以保留跨模块消费语义。
+2. `:core-ui` 整组迁入 Compose 主题：`Theme`、`ExtendedColors`、`ThemeExtensions`、`TonalPalette`、`DynamicTonalPalette`、`ThemeUtils`、theme interfaces、主题 attrs、`Color.darken`。
+3. 新增 `ThemeRuntime` + `ThemeClassifier/ThemeColorResolver` 边界；`:app` 在 onCreate 注入既有 `ThemeDelegate/ThemeUtil` 状态，core-ui 不依赖 `:app`。
+4. `:core-arch` 迁入 `GlobalEvent` 与 `PickMediasRequest` 契约。
+5. `:core-data` 迁入 `DatabaseUtil`、`AppScope`、`AccountUtil`；新增 `DataRuntime` 和 `AccountAuthGateway`。`:app` 通过 Hilt 构造的 `AccountAuthGatewayBridge` 提供既有 TiebaApi/Sofire 能力。
+6. `AppUpdater` 暂留 `:app`：它依赖 BuildConfig、GitHub 网络流程、安装 FileProvider 与宿主包名；强行下沉要引入 4 类宿主接口，收益低于 settings 局部解耦成本。后续 settings 移动时对 About 页用 `AppUpdateChecker` 接口解耦。
+
+### 自验结果
+
+| 门 | 结果 |
+|---|---|
+| `./gradlew assembleDebug` | PASS |
+| `./gradlew assembleRelease` | PASS；R8 执行，`shrinkResources=false` |
+| `./gradlew testDebugUnitTest` | PASS |
+| 修复 | app 侧 `calcStatusBarColor` 文件改名，消除与 core-ui `ColorUtilsKt` 的 R8 duplicate class |
+
+### 剩余 settings 阻塞
+
+settings 页面仍依赖尚未下沉的 `Dialogs`、`Toolbar`、`Avatars`、资源图标/文案、`CustomThemeDialog` 与少量 activity 导航。基座第一轮已打通 theme/runtime/account 边界，但不能在上述资源组件仍反向依赖 `:app` 时移动 settings；下一轮必须继续串行下沉或建立资源/DI 边界。
 
 ## Lane T1 报告
 
