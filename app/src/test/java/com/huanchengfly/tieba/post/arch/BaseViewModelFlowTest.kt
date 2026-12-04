@@ -195,6 +195,10 @@ class BaseViewModelFlowTest {
             val viewModel = FlowTestViewModel(seed = "replay-zero")
             mainDispatcherRule.startViewModelWithEagerUpstream(viewModel)
 
+            scheduler.awaitViewModelWork {
+                viewModel.producer.receivedIntents.size == 1
+            }
+
             assertEquals(
                 listOf(FlowTestIntent.Init(seed = "replay-zero")),
                 viewModel.producer.receivedIntents.toList(),
