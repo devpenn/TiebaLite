@@ -193,7 +193,7 @@
 
 ## 当前状态
 
-P5 完成，P6 共享构建前置与 lane 任务书就绪。等待 lane 派发：`lanes/` 已就绪，共 2 条（A API 纯模型基础、B database/datastore→core-data）。收到完成通知后按 A→B 合并，重跑三道门，再继续 arch/ui 收口。
+P6 合并收口完成，三道门全绿；进入串行 arch → ui 抽取，随后执行 P7 API 域治理与 proto 重新评估。
 
 ## P4 测试 lane 合并（2026-12-05）
 
@@ -255,6 +255,37 @@ P5 完成，P6 共享构建前置与 lane 任务书就绪。等待 lane 派发�
 3. `:app` 预先依赖空的 `:core-api` 与 `:core-data`，Lane 移动源码前后均不产生重复类。
 4. 添加 catalog `compose-runtime` 与 `compose-ui`，仅服务 `:core-data` 的 DataStore Compose helper。
 5. 编写 `lanes/LANE-A.md` 与 `lanes/LANE-B.md`；lane 只做纯移动和最小 smart-cast 适配，不改共享 build 文件。
+
+## P6 双 lane 合并（2026-12-05）
+
+### 变换内容
+
+1. Lane A 迁入 30 个 API 纯模型到 `:core-api`，全部 `R100`，原包路径不变。
+2. Lane B 迁入 database、entities、DataStore 与 Room schema 到 `:core-data`；`app/schemas` 变为 `core-data/schemas`，AppDatabase 39/40/41 全保留且 41 生成内容零 diff。
+3. Lane B 只在 `HistoryListPage.kt` 两处增加只读 local snapshot，以保持跨模块判空与后续解析使用同一值；不改实体可变性。
+
+### 决策理由
+
+1. Lane A 只移动不会引发消费侧 smart-cast 大改的稳定子集；8 个暂缓候选交 P7。
+2. Lane B 保持 Room 类全名、DataStore 名称/key、迁移 SQL 与默认值不变，`:app` 通过原包消费，避免行为面扩大。
+
+### 自验结果
+
+| 门 | 结果 |
+|---|---|
+| `./gradlew assembleDebug` | PASS，BUILD SUCCESSFUL in 1m9s |
+| `./gradlew assembleRelease` | PASS，BUILD SUCCESSFUL in 2m29s；R8 执行，`shrinkResources=false` |
+| `./gradlew testDebugUnitTest` | PASS，BUILD SUCCESSFUL in 14s |
+| proto/schema red line | schema 已物理迁至 `:core-data`，生成内容零 diff |
+
+### P7 待处理清单
+
+1. `CommonResponse.kt`、`MessageListBean.kt`、`PicPageBean.kt`、`web/ForumBean.java` 依赖 `:app` adapter 或 `ForumPageBean`。
+2. `GetUserBlackInfoBean.kt` 依赖 `PermissionListBean`；`SubFloorListBean.kt` 依赖 `ThreadContentBean`。
+3. `ThreadStoreBean.kt` 需要 `javax.annotation.concurrent.Immutable` classpath 裁决。
+4. `SignResultBean.kt` 试移曾造成 19 处消费侧 public API smart-cast 错误，需在 API DTO/访问器治理中处理。
+5. `HotTopicBean` 私有嵌套字段需只读访问器或 DTO 化。
+6. repository 仍在 `:app`，后续与 API 域治理一起裁决归属。
 
 ## Lane T1 报告
 
