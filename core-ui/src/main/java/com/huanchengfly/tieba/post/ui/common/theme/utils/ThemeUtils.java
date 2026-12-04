@@ -29,6 +29,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
+@SuppressLint({"PrivateApi", "SoonBlockedPrivateApi"})
 public class ThemeUtils {
     private static ThemeSwitcher mThemeSwitcher;
     private static Field sRecycler;

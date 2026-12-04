@@ -1,15 +1,9 @@
 package com.huanchengfly.tieba.post.utils.compose
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import com.huanchengfly.tieba.post.App
-import com.huanchengfly.tieba.post.utils.ColorUtils
 import com.huanchengfly.tieba.post.utils.ThemeUtil
 import com.huanchengfly.tieba.post.utils.appPreferences
-
-fun Color.darken(i: Float = 0.1F): Color {
-    return Color(ColorUtils.getDarkerColor(toArgb(), i))
-}
 
 fun Color.calcStatusBarColor(): Color {
     val context = App.INSTANCE

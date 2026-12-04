@@ -20,11 +20,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import com.huanchengfly.tieba.post.App
-import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.rememberPreferenceAsState
-import com.huanchengfly.tieba.post.utils.ThemeUtil
-import com.huanchengfly.tieba.post.utils.appPreferences
+import com.huanchengfly.tieba.post.core.ui.R
 import com.huanchengfly.tieba.post.utils.compose.darken
 
 @Stable
@@ -62,7 +59,7 @@ data class ExtendedColors(
 
 val LocalExtendedColors = staticCompositionLocalOf {
     ExtendedColors(
-        ThemeUtil.THEME_DEFAULT,
+        ThemeDefaults.defaultTheme,
         false,
     )
 }
@@ -105,9 +102,9 @@ private fun getDynamicColor(
     tonalPalette: TonalPalette,
     toolbarUsePrimaryColor: Boolean,
 ): ExtendedColors {
-    val isDarkColorPalette = ThemeUtil.isNightMode(theme)
+    val isDarkColorPalette = ThemeRuntime.requireClassifier().isNightMode(theme)
     return if (isDarkColorPalette) {
-        if (theme == ThemeUtil.THEME_AMOLED_DARK) {
+        if (theme == ThemeRuntime.requireClassifier().amoledDarkTheme) {
             getBlackDarkDynamicColor(tonalPalette)
         } else {
             getDarkDynamicColor(tonalPalette)
@@ -307,61 +304,61 @@ private fun getThemeColorForTheme(
     textAlphaHigh: Float,
     textAlphaMedium: Float,
 ): ExtendedColors {
-    val nowTheme = ThemeUtil.getCurrentTheme(theme)
+    val nowTheme = ThemeRuntime.requireClassifier().getCurrentTheme(theme)
     val textColor =
-        Color(App.ThemeDelegate.getColorByAttr(context, R.attr.colorText, nowTheme))
+        Color(ThemeRuntime.requireThemeResolver().getColorByAttr(context, R.attr.colorText, nowTheme))
     val bottomBarColor =
-        Color(App.ThemeDelegate.getColorByAttr(context, R.attr.colorNavBar, nowTheme))
+        Color(ThemeRuntime.requireThemeResolver().getColorByAttr(context, R.attr.colorNavBar, nowTheme))
     return ExtendedColors(
         theme = nowTheme,
-        isNightMode = ThemeUtil.isNightMode(nowTheme),
+        isNightMode = ThemeRuntime.requireClassifier().isNightMode(nowTheme),
         primary = Color(
-            App.ThemeDelegate.getColorByAttr(
+            ThemeRuntime.requireThemeResolver().getColorByAttr(
                 context,
                 R.attr.colorNewPrimary,
                 nowTheme
             )
         ),
         onPrimary = Color(
-            App.ThemeDelegate.getColorByAttr(
+            ThemeRuntime.requireThemeResolver().getColorByAttr(
                 context,
                 R.attr.colorOnAccent,
                 nowTheme
             )
         ),
-        accent = Color(App.ThemeDelegate.getColorByAttr(context, R.attr.colorAccent, nowTheme)),
-        onAccent = Color(App.ThemeDelegate.getColorByAttr(context, R.attr.colorOnAccent, nowTheme)),
-        topBar = Color(App.ThemeDelegate.getColorByAttr(context, R.attr.colorToolbar, nowTheme)),
+        accent = Color(ThemeRuntime.requireThemeResolver().getColorByAttr(context, R.attr.colorAccent, nowTheme)),
+        onAccent = Color(ThemeRuntime.requireThemeResolver().getColorByAttr(context, R.attr.colorOnAccent, nowTheme)),
+        topBar = Color(ThemeRuntime.requireThemeResolver().getColorByAttr(context, R.attr.colorToolbar, nowTheme)),
         onTopBar = Color(
-            App.ThemeDelegate.getColorByAttr(
+            ThemeRuntime.requireThemeResolver().getColorByAttr(
                 context,
                 R.attr.colorToolbarItem,
                 nowTheme
             )
         ),
         onTopBarSecondary = Color(
-            App.ThemeDelegate.getColorByAttr(
+            ThemeRuntime.requireThemeResolver().getColorByAttr(
                 context,
                 R.attr.colorToolbarItemSecondary,
                 nowTheme
             )
         ),
         onTopBarActive = Color(
-            App.ThemeDelegate.getColorByAttr(
+            ThemeRuntime.requireThemeResolver().getColorByAttr(
                 context,
                 R.attr.colorToolbarItemActive,
                 nowTheme
             )
         ),
         topBarSurface = Color(
-            App.ThemeDelegate.getColorByAttr(
+            ThemeRuntime.requireThemeResolver().getColorByAttr(
                 context,
                 R.attr.colorToolbarSurface,
                 nowTheme
             )
         ),
         onTopBarSurface = Color(
-            App.ThemeDelegate.getColorByAttr(
+            ThemeRuntime.requireThemeResolver().getColorByAttr(
                 context,
                 R.attr.colorOnToolbarSurface,
                 nowTheme
@@ -369,14 +366,14 @@ private fun getThemeColorForTheme(
         ),
         bottomBar = bottomBarColor,
         bottomBarSurface = Color(
-            App.ThemeDelegate.getColorByAttr(
+            ThemeRuntime.requireThemeResolver().getColorByAttr(
                 context,
                 R.attr.colorNavBarSurface,
                 nowTheme
             )
         ),
         onBottomBarSurface = Color(
-            App.ThemeDelegate.getColorByAttr(
+            ThemeRuntime.requireThemeResolver().getColorByAttr(
                 context,
                 R.attr.colorOnNavBarSurface,
                 nowTheme
@@ -385,54 +382,54 @@ private fun getThemeColorForTheme(
         text = textColor.copy(alpha = textAlphaHigh),
         textSecondary = textColor.copy(alpha = textAlphaMedium),
         textDisabled = Color(
-            App.ThemeDelegate.getColorByAttr(
+            ThemeRuntime.requireThemeResolver().getColorByAttr(
                 context,
                 R.attr.color_text_disabled,
                 nowTheme
             )
         ),
         background = Color(
-            App.ThemeDelegate.getColorByAttr(
+            ThemeRuntime.requireThemeResolver().getColorByAttr(
                 context,
                 R.attr.colorBackground,
                 nowTheme
             )
         ),
-        chip = Color(App.ThemeDelegate.getColorByAttr(context, R.attr.colorChip, nowTheme)),
-        onChip = Color(App.ThemeDelegate.getColorByAttr(context, R.attr.colorOnChip, nowTheme)),
+        chip = Color(ThemeRuntime.requireThemeResolver().getColorByAttr(context, R.attr.colorChip, nowTheme)),
+        onChip = Color(ThemeRuntime.requireThemeResolver().getColorByAttr(context, R.attr.colorOnChip, nowTheme)),
         unselected = Color(
-            App.ThemeDelegate.getColorByAttr(
+            ThemeRuntime.requireThemeResolver().getColorByAttr(
                 context,
                 R.attr.colorUnselected,
                 nowTheme
             )
         ),
-        card = Color(App.ThemeDelegate.getColorByAttr(context, R.attr.colorCard, nowTheme)),
+        card = Color(ThemeRuntime.requireThemeResolver().getColorByAttr(context, R.attr.colorCard, nowTheme)),
         floorCard = Color(
-            App.ThemeDelegate.getColorByAttr(
+            ThemeRuntime.requireThemeResolver().getColorByAttr(
                 context,
                 R.attr.colorFloorCard,
                 nowTheme
             )
         ),
-        divider = Color(App.ThemeDelegate.getColorByAttr(context, R.attr.colorDivider, nowTheme)),
-        shadow = Color(App.ThemeDelegate.getColorByAttr(context, R.attr.shadow_color, nowTheme)),
+        divider = Color(ThemeRuntime.requireThemeResolver().getColorByAttr(context, R.attr.colorDivider, nowTheme)),
+        shadow = Color(ThemeRuntime.requireThemeResolver().getColorByAttr(context, R.attr.shadow_color, nowTheme)),
         indicator = Color(
-            App.ThemeDelegate.getColorByAttr(
+            ThemeRuntime.requireThemeResolver().getColorByAttr(
                 context,
                 R.attr.colorIndicator,
                 nowTheme
             )
         ),
         windowBackground = Color(
-            App.ThemeDelegate.getColorByAttr(
+            ThemeRuntime.requireThemeResolver().getColorByAttr(
                 context,
                 R.attr.colorWindowBackground,
                 nowTheme
             )
         ),
         placeholder = Color(
-            App.ThemeDelegate.getColorByAttr(
+            ThemeRuntime.requireThemeResolver().getColorByAttr(
                 context,
                 R.attr.colorPlaceholder,
                 nowTheme
@@ -442,19 +439,21 @@ private fun getThemeColorForTheme(
 }
 
 @Composable
+@SuppressLint("NewApi")
 fun TiebaLiteTheme(
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
-    val theme by remember { ThemeUtil.themeState }
+    val classifier = ThemeRuntime.requireClassifier()
+    val theme by remember { classifier.themeState }
     val isDynamicTheme by rememberPreferenceAsState(
         key = booleanPreferencesKey("useDynamicColorTheme"),
         defaultValue = false
     )
     val isDarkColorPalette by remember {
         derivedStateOf {
-            ThemeUtil.isNightMode(theme)
-                    || (ThemeUtil.isTranslucentTheme(theme) && theme.contains("light"))
+            ThemeRuntime.requireClassifier().isNightMode(theme)
+                    || (ThemeRuntime.requireClassifier().isTranslucentTheme(theme) && theme.contains("light"))
         }
     }
 
@@ -478,7 +477,7 @@ fun TiebaLiteTheme(
     )
     val translucentBackgroundTheme by rememberPreferenceAsState(
         key = intPreferencesKey("translucent_background_theme"),
-        defaultValue = ThemeUtil.TRANSLUCENT_THEME_LIGHT
+        defaultValue = ThemeRuntime.requireClassifier().translucentLightThemeValue
     )
 
     val useDynamicTheme = isDynamicTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -493,7 +492,7 @@ fun TiebaLiteTheme(
         toolbarPrimaryColor, customStatusBarFontDark, translucentBackgroundTheme,
         textAlphaHigh, textAlphaMedium,
     ) {
-        if (!useDynamicTheme || ThemeUtil.isTranslucentTheme(theme)) {
+        if (!useDynamicTheme || ThemeRuntime.requireClassifier().isTranslucentTheme(theme)) {
             getThemeColorForTheme(context, theme, textAlphaHigh, textAlphaMedium)
         } else {
             getDynamicColor(theme, dynamicTonalPalette(context), toolbarPrimaryColor)

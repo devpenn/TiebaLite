@@ -17,6 +17,7 @@ import android.webkit.WebView
 import androidx.annotation.Keep
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.runtime.State
 import androidx.compose.ui.graphics.toArgb
 import com.github.gzuliyujiang.oaid.DeviceID
 import com.github.panpf.sketch.Sketch
@@ -40,6 +41,9 @@ import com.huanchengfly.tieba.post.components.ClipBoardLinkDetector
 import com.huanchengfly.tieba.post.components.OAIDGetter
 
 import com.huanchengfly.tieba.post.ui.common.theme.compose.dynamicTonalPalette
+import com.huanchengfly.tieba.post.ui.common.theme.compose.ThemeClassifier
+import com.huanchengfly.tieba.post.ui.common.theme.compose.ThemeColorResolver
+import com.huanchengfly.tieba.post.ui.common.theme.compose.ThemeRuntime
 import com.huanchengfly.tieba.post.ui.common.theme.interfaces.ThemeSwitcher
 import com.huanchengfly.tieba.post.ui.common.theme.utils.ThemeUtils
 import com.huanchengfly.tieba.post.utils.AccountUtil
@@ -98,6 +102,33 @@ class App : Application(), SketchFactory {
         val isSelfBuild = applicationMetaData.getBoolean("is_self_build")
         AppIconUtil.setIcon()
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+        ThemeRuntime.themeSwitcher = ThemeDelegate
+        ThemeRuntime.themeResolver = ThemeDelegate
+        ThemeRuntime.classifier = object : ThemeClassifier {
+            override val themeState: State<String>
+                get() = ThemeUtil.themeState
+
+            override val defaultTheme: String
+                get() = ThemeUtil.THEME_DEFAULT
+
+            override val translucentLightTheme: String
+                get() = ThemeUtil.THEME_TRANSLUCENT_LIGHT
+
+            override val translucentLightThemeValue: Int
+                get() = ThemeUtil.TRANSLUCENT_THEME_LIGHT
+
+            override val amoledDarkTheme: String
+                get() = ThemeUtil.THEME_AMOLED_DARK
+
+            override fun getCurrentTheme(theme: String): String =
+                ThemeUtil.getCurrentTheme(theme)
+
+            override fun isNightMode(theme: String): Boolean =
+                ThemeUtil.isNightMode(theme)
+
+            override fun isTranslucentTheme(theme: String): Boolean =
+                ThemeUtil.isTranslucentTheme(theme)
+        }
         ThemeUtils.init(ThemeDelegate)
         registerActivityLifecycleCallbacks(ClipBoardLinkDetector)
         registerActivityLifecycleCallbacks(OAIDGetter)
@@ -231,7 +262,7 @@ class App : Application(), SketchFactory {
             get() = INSTANCE.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
     }
 
-    object ThemeDelegate : ThemeSwitcher {
+    object ThemeDelegate : ThemeSwitcher, ThemeColorResolver {
         private fun getDefaultColorResId(attrId: Int): Int {
             return when (attrId) {
                 R.attr.colorPrimary -> R.color.default_color_primary
@@ -267,7 +298,7 @@ class App : Application(), SketchFactory {
         }
 
         @SuppressLint("DiscouragedApi")
-        fun getColorByAttr(context: Context, attrId: Int, theme: String): Int {
+        override fun getColorByAttr(context: Context, attrId: Int, theme: String): Int {
             if (!isInitialized) return context.getColorCompat(getDefaultColorResId(attrId))
             val resources = context.resources
             when (attrId) {

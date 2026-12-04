@@ -7,6 +7,7 @@ android {
 }
 
 dependencies {
+    api(project(":core-data"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.animation)
     implementation(libs.compose.material)
@@ -14,4 +15,7 @@ dependencies {
     implementation(libs.compose.ui.util)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.window)
+    implementation(libs.androidx.core)
+    implementation(libs.androidx.recyclerview)
+    implementation(libs.androidx.swiperefreshlayout)
 }
