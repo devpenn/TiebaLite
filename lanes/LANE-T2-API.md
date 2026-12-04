@@ -44,3 +44,7 @@
 ## 完成动作
 
 分支提交干净即报告完成。不合并、不 push、不碰主线。
+
+## 执行备注
+
+- 2026-12-05：已新增 `app/src/test/java/com/huanchengfly/tieba/post/api/ApiModelMappingTest.kt`，全部 fixture 为测试内字面量，未访问网络、未改外部文件、未改共享构建配置与生产源码。
