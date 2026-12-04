@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.tieba.android.library)
+    alias(libs.plugins.kotlin.compose.compiler)
 }
 
 android {
@@ -7,6 +8,9 @@ android {
 }
 
 dependencies {
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.runtime)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.collections.immutable)
     implementation(libs.androidx.lifecycle.viewmodel)
 }

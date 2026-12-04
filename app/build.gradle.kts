@@ -116,6 +116,7 @@ android {
 
 dependencies {
     implementation(project(":core-model"))
+    implementation(project(":core-arch"))
     implementation(project(":core-api"))
     implementation(project(":core-data"))
 
