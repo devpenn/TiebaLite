@@ -47,3 +47,11 @@
 ## 完成动作
 
 分支提交干净即报告完成。不合并、不 push、不碰主线。
+
+## 执行备注
+
+执行日期：2026-12-05。
+
+1. 本轮实际移动 30 个白名单内模型文件，全部为 `git mv`，原 Java/Kotlin package、类名、字段、注解与继承关系保持不变。
+2. 初筛和 `:core-api` 编译验证后，8 个候选暂缓：`CommonResponse.kt`、`MessageListBean.kt`、`PicPageBean.kt` 依赖仍在 `:app` 的 `api/adapters`；`GetUserBlackInfoBean.kt` 依赖 `PermissionListBean`；`SubFloorListBean.kt` 依赖 `ThreadContentBean`；`ThreadStoreBean.kt` 的 `javax.annotation.concurrent.Immutable` 不在当前 `:core-api` classpath；`web/ForumBean.java` 依赖 `api/adapters` 与 `ForumPageBean`；`SignResultBean.kt` 会触发消费侧跨模块 public API smart cast 编译失败。
+3. 未移动 proto、网络接口、实现、拦截器、adapter、消费方，也未改共享构建文件、测试、proto/schema 和 `version.properties`。
