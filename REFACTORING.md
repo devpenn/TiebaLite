@@ -209,6 +209,21 @@ P0/P1/P2/P3 完成，P3 三道门全绿。等待 lane 派发：`lanes/` 已就�
 2. `stateIn(Eagerly)` 在 JVM 测试中同步启动 upstream；生产链路固定 `flowOn(IO)` 后，若让构造期 `send` 与 IO 侧订阅竞速，测试结果取决于 JVM 线程时序。夹具因此先等待 `_intentFlow.subscriptionCount >= 1`，再放行构造期 `send`，用确定性顺序锚定“Eagerly 保留 Init”的业务语义；测试始终没有先手动订阅 `uiState`。
 3. replay=0 不通过放宽 replay 缓冲来验证，而是让 late subscriber 只收到后续 intent、收不到构造期 Init；断言同时覆盖 producer 收到的完整 intent/change 序列和最终业务 state。
 
+### 自验结果
+
+| 门 | 结果 |
+|---|---|
+| `ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew :app:testDebugUnitTest --tests 'com.huanchengfly.tieba.post.arch.*'` | PASS，5 tests / 5 passed |
+| `ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew assembleDebug` | PASS，BUILD SUCCESSFUL |
+| `ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew assembleRelease` | PASS，R8 执行；只有 Compose mapping tokenization warning |
+| `ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew testDebugUnitTest` | PASS |
+| MVI grep | 仅 `MainActivityV2.kt` 与 `arch/BaseViewModel.kt` 命中 `SharingStarted.Eagerly`；无 `WhileSubscribed` |
+| 共享禁区 diff | `app/src/main/protos`、`app/schemas`、`version.properties`、共享构建文件均为空 diff |
+
+### 待总控处理事项
+
+无共享禁区修改。本机 worktree 缺少 `local.properties`，三道门通过临时 `ANDROID_HOME=$HOME/Library/Android/sdk` 执行；是否为本仓固化 SDK 定位由总控决定。
+
 ## Lane T2 报告
 
 ### 动了什么
@@ -225,27 +240,45 @@ P0/P1/P2/P3 完成，P3 三道门全绿。等待 lane 派发：`lanes/` 已就�
 
 | 门 | 结果 |
 |---|---|
-| `ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew :app:testDebugUnitTest --tests 'com.huanchengfly.tieba.post.arch.*'` | PASS，5 tests / 5 passed |
-| `ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew assembleDebug` | PASS，BUILD SUCCESSFUL |
-| `ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew assembleRelease` | PASS，R8 执行；只有 Compose mapping tokenization warning |
-| `ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew testDebugUnitTest` | PASS |
-| MVI grep | 仅 `MainActivityV2.kt` 与 `arch/BaseViewModel.kt` 命中 `SharingStarted.Eagerly`；无 `WhileSubscribed` |
-| 共享禁区 diff | `app/src/main/protos`、`app/schemas`、`version.properties`、共享构建文件均为空 diff |
-
-### 待总控处理事项
-
-无共享禁区修改。本机 worktree 缺少 `local.properties`，三道门通过临时 `ANDROID_HOME=$HOME/Library/Android/sdk` 执行；是否为本仓固化 SDK 定位由总控决定。
-
-### Lane T2 自验结果
-
-| 门 | 结果 |
-|---|---|
 | `./gradlew :app:testDebugUnitTest --tests 'com.huanchengfly.tieba.post.api.*'` | PASS，7 tests / 0 failures / 0 errors |
 | `./gradlew assembleDebug` | PASS，BUILD SUCCESSFUL in 8s |
 | `./gradlew assembleRelease` | PASS，BUILD SUCCESSFUL in 22s |
 | `./gradlew testDebugUnitTest` | PASS，BUILD SUCCESSFUL in 12s |
 | `git diff --exit-code -- app/src/main/protos app/schemas` | PASS，diff 为空 |
 
-### Lane T2 待总控处理
+### 待总控处理
 
 `HotTopicBean.TopicInfoRetBean` 与 `TopicInfoRetExtraBean` 的嵌套字段为 private 且未提供 getter，测试只能通过反射核对映射。建议后续抽取 proto/network/api 模块时统一补充只读访问器或转为数据模型；本次按红线不改生产源码。
+
+## Lane T3 报告
+
+执行日期：2026-12-05。
+
+### 动了什么
+
+1. 新增 `app/src/test/java/com/huanchengfly/tieba/post/database/AppDatabaseFixture.kt`：Robolectric 4.18.1 + Room `inMemoryDatabaseBuilder` 夹具，显式使用系统 `Application` 和 SDK 34，测试后关闭内存库，不访问磁盘数据库。
+2. 新增 `AccountDaoTest`：覆盖 `insert`、`getById/getByUid`、`upsertByUid` 首次插入与更新、`deleteByUid`；断言生成主键、uid 业务键、完整 `Account` 字段和按 id 升序的列表。
+3. 新增 `HistoryDaoTest`：覆盖 `upsert` 首次插入、按 `data` 业务键更新、`insert`、`getByData/getAll/getByType`、`getFlowByType(...).first()`、`deleteById/deleteAll`；断言主键、count 递增、timestamp 语义、完整 `History` 字段和 `ORDER BY timestamp DESC, count DESC` 顺序。
+4. 在 `lanes/LANE-T3-DAO.md` 追加执行备注，不改任务定义。
+
+### 决策理由
+
+1. 测试只依赖 P3 已预置的 Robolectric、coroutines-test、Room-testing 和 AndroidX test core；单测 classpath 没有 AndroidX ext-junit，因此复用 Robolectric runner，避免触碰共享 build 配置。
+2. `HistoryDao.upsert` 内部使用 `System.currentTimeMillis()`，用例记录调用前后时间区间断言，而不是将不确定时间硬编码进完整实体；新增记录输入使用默认 id，模拟真实新记录路径。
+3. 不为示例字段只做非空判断，两个 DAO 均使用 Room 返回实体与构造期望实体做 data class 全字段比较，可暴露列映射和默认值回归。
+4. 保持生产源码、实体、DAO、Room schema JSON、release 配置和 `version.properties` 零变更。
+
+### 自验结果
+
+| 门 | 结果 |
+|---|---|
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew :app:testDebugUnitTest --tests 'com.huanchengfly.tieba.post.database.*'` | PASS，`AccountDaoTest` 2 条、`HistoryDaoTest` 1 条，0 skipped |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleDebug` | PASS |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleRelease` | PASS，R8 执行 |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew testDebugUnitTest` | PASS |
+| `git diff --exit-code -- app/schemas` | PASS，无 diff |
+
+### 待总控处理
+
+- 无共享禁区变更，无需总控补刀。
+- 本 worktree 本地缺 `local.properties`；执行时用命令级 `ANDROID_HOME` 提供路径，未创建/提交该文件。合并后如总控 CI 无 SDK 环境变量，需要由总控环境配置解决。
