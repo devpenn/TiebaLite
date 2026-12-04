@@ -22,13 +22,17 @@ jobs:
           distribution: "zulu"
 
       - name: Decode Keystore
-        id: decode_keystore
         if: startsWith(github.ref, 'refs/tags/')
-        uses: timheuer/base64-to-file@v2
-        with:
-          fileName: ${{ vars.RELEASE_KEYSTORE }}
-          fileDir: ${{ github.workspace }}
-          encodedString: ${{ secrets.KEYSTORE }}
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE }}
+          KEYSTORE_FILE: ${{ vars.RELEASE_KEYSTORE }}
+        run: |
+          # 未配置签名密钥时跳过（构建回退 debug 签名，与本地出包一致），避免 CI 硬失败
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_FILE" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$KEYSTORE_FILE"
+          else
+            echo "::notice::签名密钥未配置（secrets.KEYSTORE / vars.RELEASE_KEYSTORE），本次回退 debug 签名"
+          fi
 
       - name: Generate keystore.properties
         if: startsWith(github.ref, 'refs/tags/')
