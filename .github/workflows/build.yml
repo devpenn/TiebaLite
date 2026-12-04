@@ -55,30 +55,33 @@ jobs:
 
       - name: Read Output Metadata
         id: read_output_metadata
-        uses: juliangruber/read-file-action@v1
-        with:
-          path: ./app/build/outputs/apk/release/output-metadata.json
-          trim: true
+        run: |
+          metadata_file="./app/build/outputs/apk/release/output-metadata.json"
+          test -s "$metadata_file"
+          version_code="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["elements"][0]["versionCode"])' "$metadata_file")"
+          version_name="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["elements"][0]["versionName"])' "$metadata_file")"
+          echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
+          echo "version_name=$version_name" >> "$GITHUB_OUTPUT"
 
       - name: Upload Release Package
         env:
-          version_code: ${{ fromJSON(steps.read_output_metadata.outputs.content).elements[0].versionCode }}
-          version_name: ${{ fromJSON(steps.read_output_metadata.outputs.content).elements[0].versionName }}
+          version_code: ${{ steps.read_output_metadata.outputs.version_code }}
+          version_name: ${{ steps.read_output_metadata.outputs.version_name }}
         uses: actions/upload-artifact@v4
-        if: ${{ ! startsWith(github.ref, 'refs/tags/') }}
+        if: success() && !startsWith(github.ref, 'refs/tags/')
         with:
           name: "release-${{ env.version_name }}(${{ env.version_code }})"
           path: ./app/build/outputs/apk/release
 
       - name: Upload Release Package to public
         uses: softprops/action-gh-release@v3
-        if: startsWith(github.ref, 'refs/tags/')
+        if: success() && startsWith(github.ref, 'refs/tags/')
         with:
           files: ./app/build/outputs/apk/release/*.apk
 
       - name: Upload Mapping to public
         uses: softprops/action-gh-release@v3
-        if: startsWith(github.ref, 'refs/tags/')
+        if: success() && startsWith(github.ref, 'refs/tags/')
         with:
           files: ./app/build/outputs/mapping/release/mapping.txt
 #
