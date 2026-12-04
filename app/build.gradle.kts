@@ -36,8 +36,7 @@ val keystoreProperties = Properties().apply {
 }
 
 plugins {
-    alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.compose.compiler)
+    alias(libs.plugins.tieba.android.app)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.hilt.android)
@@ -67,13 +66,8 @@ ksp {
 }
 
 android {
-    buildToolsVersion = "37.0.0"
-    // Compose 1.13.0 等依赖要求 SDK 37.1（AGP 小版本 SDK 属性）
-    compileSdk = 37
-    compileSdkMinor = 1
     defaultConfig {
         applicationId = "com.huanchengfly.tieba.post"
-        minSdk = 24
         //noinspection OldTargetApi
         targetSdk = 36
         versionCode = applicationVersionCode
@@ -85,7 +79,6 @@ android {
         manifestPlaceholders["is_self_build"] = "$isSelfBuild"
     }
     buildFeatures {
-        compose = true
         buildConfig = true
         viewBinding = true
     }
@@ -105,23 +98,11 @@ android {
         }
     }
     buildTypes {
-        debug {
-            isMinifyEnabled = false
-            isShrinkResources = false
-            isDebuggable = true
-            isJniDebuggable = true
-        }
         release {
-            isMinifyEnabled = true
-            // 关闭资源收缩：收缩器对 resolveAttribute 动态主题引用追踪不足，
-            // 曾把主题颜色资源误删（R 字段置 0），启动渲染时 getColor(0x0) 稳定崩溃。
-            isShrinkResources = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            isDebuggable = false
-            isJniDebuggable = false
         }
         all {
             signingConfig =
@@ -130,32 +111,7 @@ android {
                 else signingConfigs.getByName("debug")
         }
     }
-    compileOptions {
-        targetCompatibility = JavaVersion.VERSION_17
-        sourceCompatibility = JavaVersion.VERSION_17
-    }
-    composeCompiler {
-        metricsDestination.set(layout.buildDirectory.dir("compose_metrics"))
-        reportsDestination.set(layout.buildDirectory.dir("compose_metrics"))
-
-        stabilityConfigurationFiles.set(
-            listOf(rootProject.layout.projectDirectory.file("compose_stability_configuration.txt"))
-        )
-    }
-    packaging {
-        resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
-            excludes += "DebugProbesKt.bin"
-        }
-    }
     namespace = "com.huanchengfly.tieba.post"
-}
-
-
-kotlin {
-    compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_17)
-    }
 }
 
 dependencies {
@@ -252,6 +208,10 @@ dependencies {
 
     //Test
     testImplementation(libs.junit.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.androidx.room.testing)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.rules)

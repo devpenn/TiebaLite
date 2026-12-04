@@ -155,6 +155,42 @@
 | `./gradlew assembleRelease` | PASS，BUILD SUCCESSFUL in 23s |
 | `./gradlew testDebugUnitTest` | PASS，BUILD SUCCESSFUL in 4s |
 
+## P3 构建脚手架（2026-12-05）
+
+### 变换内容
+
+1. 新增 `build-logic` included build，使用 precompiled convention plugin：
+   - `tieba-android-app`：app 统一 compileSdk 37.1/minSdk 24/JVM 17/Compose 稳定配置，并锁定 release `isMinifyEnabled=true`、`isShrinkResources=false`。
+   - `tieba-android-library`：Android library 统一 SDK/JVM/release 不收缩。
+   - `tieba-android-compose-library`：library + Compose + 全局 stability 配置。
+   - `tieba-kotlin-jvm`：纯 Kotlin 模块 JVM 17。
+   - `tieba-room`：library + KSP，并将 `room.schemaLocation` 固定到模块 `schemas/`。
+2. 注册目标 15 个模块：`:app`、7 个 core、7 个 feature。空壳只带构建配置与最小依赖，不迁移生产源码。
+3. `:app` 改为应用 `tieba-android-app`；本地保留 version/signing/targetSdk/proguard 聚合配置。
+4. `core-proto` 阶段只建 Android Compose shell 并暴露 Wire runtime；Wire plugin 待 P6 proto 源真正迁入同一 commit 启用，避免空 Wire source task 失败。
+5. 为 P4 预置共享测试依赖：coroutines-test、Room-testing、Robolectric、AndroidX test core；三条 lane 只写测试源码，不再触碰 build 文件。
+
+### 决策理由
+
+1. 空壳先注册模块而非注册空依赖图，尽早暴露 plugin/SDK/namespace 问题。
+2. `:core-proto` 暂不启用 Wire plugin：空 `src/main/protos` 会让 `generate*Protos` 以 “no sources” 失败；添加假 proto 会违反 proto 零变更红线，因此把 plugin 启用与真实文件迁移绑定。
+3. 测试依赖由总控先行收敛，lane 保持文件所有权单一，避免并行分支改共享 build script。
+
+### 自验结果
+
+| 门 | 结果 |
+|---|---|
+| `./gradlew projects` | PASS，15 个主仓模块 + `build-logic` included build |
+| `./gradlew assembleDebug` | PASS，BUILD SUCCESSFUL in 1m46s |
+| `./gradlew assembleRelease` | PASS，BUILD SUCCESSFUL in 2m47s；R8 执行，`shrinkResources=false` |
+| `./gradlew testDebugUnitTest` | PASS，BUILD SUCCESSFUL in 1m55s（预置测试依赖后） |
+| MVI grep | 只命中 `BaseViewModel` 与 `MainActivityV2` 的 Eagerly，无 WhileSubscribed |
+| proto/schema diff | `git diff --exit-code -- app/src/main/protos app/schemas` 为空 |
+
+### 当前模块状态
+
+所有新模块均为空壳，未影响 `:app` 生产源码行为。`:core-api` 依赖 `:core-proto` 与 `:core-network`，feature shell 依赖 `:core-ui`；这只是目标边界，生产源码仍在 `:app`，将在后续绞杀式迁移。
+
 ## 当前状态
 
-P0/P1/P2 完成；下一步进入 P3：建立 `build-logic` convention plugin 与 15 个目标模块空壳，随后准备 P4 测试 lane 任务书。
+P0/P1/P2/P3 完成，P3 三道门全绿。等待 lane 派发：`lanes/` 已就绪，共 3 条（T1 MVI、T2 API 模型映射、T3 DAO）。收到派发完成通知后按 T1→T2→T3 合并并重跑三道门，随后进入 P5 抽 common/model。

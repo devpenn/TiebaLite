@@ -1,4 +1,6 @@
 pluginManagement {
+    includeBuild("$rootDir/build-logic")
+
     resolutionStrategy {
         eachPlugin {
             if (requested.id.id == "com.google.devtools.ksp") {
@@ -32,4 +34,19 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "TiebaLite"
+
 include(":app")
+include(":core-model")
+include(":core-proto")
+include(":core-network")
+include(":core-api")
+include(":core-data")
+include(":core-arch")
+include(":core-ui")
+include(":feature-main")
+include(":feature-forum")
+include(":feature-thread")
+include(":feature-user")
+include(":feature-search")
+include(":feature-settings")
+include(":feature-misc")
