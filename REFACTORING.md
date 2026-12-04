@@ -193,7 +193,7 @@
 
 ## 当前状态
 
-P6 合并收口完成，三道门全绿；进入串行 arch → ui 抽取，随后执行 P7 API 域治理与 proto 重新评估。
+P6 合并、P7 重新评估、arch/ui 首轮抽取完成，三道门全绿。P8 settings 抽取被 core-ui/common 依赖闭环阻塞；下一步先迁移 settings 必需的通用 UI/账号/主题基座，再执行 settings 模式验证与其余 feature lane 派发。
 
 ## P4 测试 lane 合并（2026-12-05）
 
@@ -286,6 +286,48 @@ P6 合并收口完成，三道门全绿；进入串行 arch → ui 抽取，随�
 4. `SignResultBean.kt` 试移曾造成 19 处消费侧 public API smart-cast 错误，需在 API DTO/访问器治理中处理。
 5. `HotTopicBean` 私有嵌套字段需只读访问器或 DTO 化。
 6. repository 仍在 `:app`，后续与 API 域治理一起裁决归属。
+
+## P7 API 治理重新评估（2026-12-05）
+
+### 结论
+
+1. `ITiebaApi` 有 124 个方法声明、`MixedTiebaApiImpl` 有 125 个 override（含重载），不能按注释或行号做机械切段。首次按连续行抽取 Feed/Interaction/Forum 三段的实验暴露了注释边界和重载边界误差，已完整回滚，不提交错误变换。
+2. proto 物理抽取继续推迟：独立 module 后跨模块 public `var` 属性禁止 smart cast，已在 P5/P6 两次验证。必须先完成 API 域接口拆分并让消费方只依赖域接口，或按域收敛为 `val` DTO/只读访问器。
+3. P7 安全路径应是“先 AST/签名级清单 → 域接口契约 → 域实现委托”，不能在 78k 行消费面未隔离前直接移动生成 proto。
+4. Hilt 注入点 `TiebaApi -> ITiebaApi -> MixedTiebaApiImpl` 当前保持不变。
+
+### 待 P7 后续执行
+
+1. 按 124/125 签名清单建立精确方法归属表，处理重载签名。
+2. 先治理 Lane A 的 8 个暂缓模型与 `HotTopicBean` 私有字段。
+3. 再拆 `ThreadApi/ForumApi/UserApi/SearchApi/MessageApi/WebApi/UploadApi` 契约与对应委托实现。
+
+## arch/ui 首轮抽取（2026-12-05）
+
+### 变换内容
+
+1. `:core-arch` 迁入纯 MVI：`BaseViewModel`、`PartialChange`、`UiIntent`、`UiState`、`UiEvent`、`ComposeHolder`；全部 `R100`，包路径不变。
+2. `:core-ui` 迁入窗口尺寸类与主题基础原语：`Color`、`Shape`、`Type`、`windowsizeclass/**`；全部 `R100`，包路径不变。
+3. `:app` 接入 `:core-arch` 与 `:core-ui`。
+
+### 决策理由
+
+1. `BaseComposeActivity`、`GlobalEvent`、`arch/Extensions` 仍依赖 `:app` 的 `BaseActivity`、主题、账号、媒体选择与工具扩展；为避免 `core -> app` 循环，暂留 `:app`。
+2. `TonalPalette/DynamicTonalPalette` 是 `internal`，跨 module 后不可访问；已回退到 `:app`。只有在主题整域一起迁移或显式开放 public API 时才能抽取。
+
+### 自验结果
+
+| 门 | 结果 |
+|---|---|
+| `./gradlew assembleDebug` | PASS |
+| `./gradlew assembleRelease` | PASS，BUILD SUCCESSFUL in 2m14s；R8 执行，`shrinkResources=false` |
+| `./gradlew testDebugUnitTest` | PASS，BUILD SUCCESSFUL in 13s |
+
+## P8 settings 前置检查（未完成抽取）
+
+settings 域有 11 个页面源文件，但仍反向依赖 `:app` 的账号工具、主题工具、更新器、自定义主题对话框与通用 Compose 组件（`Avatar/Toolbar/Dialogs/Scaffold/Switch` 等）。其中 `Toolbar/Dialogs` 还引用 `:app` 的 `R` 与 `ExtendedTheme`。直接 `git mv` settings 会造成 `:feature-settings -> :app` 循环，违反依赖铁律。
+
+因此本轮不伪造 settings 抽取完成。P8 第一步必须先做 core-ui/common 基座抽取，或将对应资源与主题 provider 一并下沉；随后 settings 页面才可安全进入 `:feature-settings`。
 
 ## Lane T1 报告
 
