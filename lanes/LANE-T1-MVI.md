@@ -46,3 +46,10 @@
 ## 完成动作
 
 分支提交干净即报告完成。不合并、不 push、不碰主线。
+
+## 执行备注（2026-12-05）
+
+- 已完成 `BaseViewModelFlowTest` 五条业务断言：构造期 Init 保留、Intent → PartialChange → reduce → State、相同 State 去重/不同 State 更新、非空事件观察且空事件不发射、`_intentFlow` 在早期发射后仍保持 replay=0。
+- 复用夹具位于 `BaseViewModelTestFixtures.kt`，继续保留生产链路的 `Dispatchers.IO`，不替换、不改生产类；测试断言到具体 seed/items、事件对象、intent/change 顺序与 state 列表。
+- `kotlinx-coroutines-test` 通过 `TestCoroutineScheduler` 参与调度；夹具用队列式 `MainCoroutineDispatcher` 控制构造期 `send`。取舍理由：`uiState` 生产链路固定 `flowOn(Dispatchers.IO)`，若让构造期 emit 与 IO 侧订阅竞速，测试会变成 JVM 时序抽签。先由 `stateIn(Eagerly)` 启动 upstream 并等待 `_intentFlow.subscriptionCount >= 1`，再放行构造期 send，可以约束语义且不在测试中预先订阅 `uiState`；`replay=0` 由“早期 intent 不 replay 给 late subscriber”继续验证。
+- 通过只读反射读取 `_intentFlow.subscriptionCount` 仅用于夹具等待 upstream 订阅，不修改可见性或行为。
