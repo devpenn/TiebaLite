@@ -343,3 +343,35 @@ P5 完成，P6 共享构建前置与 lane 任务书就绪。等待 lane 派发�
 
 - 无共享禁区变更，无需总控补刀。
 - 本 worktree 本地缺 `local.properties`；执行时用命令级 `ANDROID_HOME` 提供路径，未创建/提交该文件。合并后如总控 CI 无 SDK 环境变量，需要由总控环境配置解决。
+
+## Lane A 报告
+
+### 动了什么
+
+1. 按白名单将 30 个 API 纯模型源文件从 `:app` 的 `api/models/**` 纯 `git mv` 到 `:core-api` 同包路径：根包 19 个 Kotlin 文件和 3 个 Java 文件、`web` 包 3 个 Kotlin 文件和 5 个 Java 文件。
+2. 所有移动文件保持原 package、类名、字段、序列化注解与继承关系；`:core-api` 现有依赖已覆盖 Gson、kotlinx-serialization、core-model、AndroidX annotation。
+3. 仅追加 `lanes/LANE-A.md` 执行备注与本报告；未改共享构建文件、测试、proto/schema、`version.properties`、API interface/impl、adapter 和拦截器。
+4. 白名单中 8 个候选暂缓：`CommonResponse.kt`、`MessageListBean.kt`、`PicPageBean.kt`、`web/ForumBean.java` 依赖仍在 `:app` 的 adapter 或 `ForumPageBean`；`GetUserBlackInfoBean.kt`、`SubFloorListBean.kt` 依赖仍在 `:app` 的同包模型；`ThreadStoreBean.kt` 依赖当前 `:core-api` classpath 没有的 `javax.annotation.concurrent`；`SignResultBean.kt` 触发消费侧跨模块 public API smart cast 编译失败。
+
+### 决策理由
+
+1. “纯模型”不仅要求自身无 Android/Compose/App import 且 Kotlin 无 `var` 属性，还必须保证移动后不把 `:app` 专属依赖带入 `:core-api`，也不迫使 78k 行消费面修改 smart-cast 写法。因此只移动编译与全部消费语义都验证通过的子集。
+2. `SignResultBean` 首次试移导致 `OKSignWorker` 与 `ForumViewModel` 出现 19 处跨模块 public API property smart cast 错误，随即原样 `git mv` 回 `:app`，不做访问器改造、局部变量改写或业务修复，交由 API 域治理处理。
+3. adapter、`ForumPageBean`、`PermissionListBean`、`ThreadContentBean` 及 `javax.annotation.concurrent` 依赖超出本 lane 可写清单；相关候选保持原位，避免为搬运模型夹带额外源码迁移或改共享构建配置。
+
+### 自验结果
+
+| 门 | 结果 |
+|---|---|
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleDebug` | PASS，BUILD SUCCESSFUL |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleRelease` | PASS，R8 执行，Compose mapping 仅有既有 tokenization warning |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew testDebugUnitTest` | PASS，16 tests / 0 failures / 0 errors / 0 skipped |
+| `git diff --cached --name-status --find-renames` | 30 个移动全部为 `R100`，无低相似度 rename |
+| `git diff --cached --find-renames -w`（仅移动路径） | 0 insertions / 0 deletions |
+| `grep -RnE '^import (android\.|androidx\.compose\.runtime|com\.huanchengfly\.tieba\.post\.App)' core-api/src/main` | 无结果 |
+| 共享禁区 diff | 空；proto/schema diff 为空 |
+
+### 待总控处理
+
+- 8 个暂缓模型按上述依赖/smart-cast 原因保留在 `:app`。后续 API 域治理需先裁决 adapter 归属、同包模型依赖闭包、annotation classpath 注入或 DTO/smart-cast 消费面改造，再继续物理抽取。
+- 本机 worktree 缺 `local.properties`，三道门用命令级 `ANDROID_HOME=$HOME/Library/Android/sdk` 提供 SDK 路径；该文件未创建、未提交。
