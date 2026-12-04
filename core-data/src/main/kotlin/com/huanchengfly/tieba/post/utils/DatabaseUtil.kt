@@ -1,6 +1,5 @@
 package com.huanchengfly.tieba.post.utils
 
-import com.huanchengfly.tieba.post.App
 import com.huanchengfly.tieba.post.database.AppDatabase
 import com.huanchengfly.tieba.post.database.AppDatabaseEntryPoint
 import com.huanchengfly.tieba.post.models.database.Account
@@ -16,7 +15,7 @@ import kotlinx.coroutines.flow.Flow
 object DatabaseUtil {
     private val appDatabase: AppDatabase by lazy {
         EntryPointAccessors.fromApplication(
-            App.INSTANCE,
+            DataRuntime.requireContext(),
             AppDatabaseEntryPoint::class.java,
         ).appDatabase()
     }

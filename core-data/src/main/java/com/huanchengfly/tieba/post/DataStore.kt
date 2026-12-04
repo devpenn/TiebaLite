@@ -109,7 +109,10 @@ fun <T> DataStore<Preferences>.collectPreferenceAsState(
     key: Preferences.Key<T>,
     defaultValue: T
 ): State<T> {
-    return data.map { it[key] ?: defaultValue }.collectAsState(initial = defaultValue)
+    val preferenceFlow = remember(data, key, defaultValue) {
+        data.map { it[key] ?: defaultValue }
+    }
+    return preferenceFlow.collectAsState(initial = defaultValue)
 }
 
 fun DataStore<Preferences>.putString(key: String, value: String? = null) {
