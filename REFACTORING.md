@@ -127,6 +127,34 @@
 | `./gradlew assembleRelease` | PASS | BUILD SUCCESSFUL in 5s；R8 执行，`shrinkResources=false` |
 | `./gradlew testDebugUnitTest` | PASS | BUILD SUCCESSFUL in 7s（现有测试为骨架） |
 
+## P1 依赖升级（2026-12-05）
+
+### 变换内容
+
+无版本升级变换。核心工具链与业务库已处于 2026-12-05 可用的最新稳定线；未升到 Room 3 或 Wire 8，理由是二者都不是同包兼容升级，跳级会放大爆炸半径。
+
+### 决策理由
+
+1. Kotlin 2.5.0 计划于 2026-12 才进入 final，不提前使用非稳定版本。
+2. `targetSdk` 保持 36：compileSdk 只决定编译目标，而 targetSdk 会改变运行时行为；本次第一段只做工程底座，不做行为变更。
+3. Compose BOM 保持 2026.11.01：2026.12.00 的 material-navigation 依赖在当前解析源不可用，BOM 本身不能编译通过则不采纳。
+
+## P2 依赖整合（2026-12-05）
+
+### 变换内容
+
+1. 扫描全部 Gradle build script，确认无硬编码 Maven 坐标；所有依赖与插件版本均引用 `gradle/libs.versions.toml`。
+2. 对 catalog 每一项做真实使用面检查（排除注释），确认无可删除的死 catalog 声明。
+3. 删除 app/root build script 中已废弃的 kapt、Material 3、ButterKnife 与本地 fileTree 注释。
+
+### 自验结果
+
+| 门 | 结果 |
+|---|---|
+| `./gradlew assembleDebug` | PASS，BUILD SUCCESSFUL in 8s |
+| `./gradlew assembleRelease` | PASS，BUILD SUCCESSFUL in 23s |
+| `./gradlew testDebugUnitTest` | PASS，BUILD SUCCESSFUL in 4s |
+
 ## 当前状态
 
-P0 盘点完成；P1 结论为“当前核心版本已是可用最新稳定版，无升级变换”，因此 P1 与 P0 基线合一记录；下一步 P2 复核依赖目录卫生，然后进入 P3 脚手架。
+P0/P1/P2 完成；下一步进入 P3：建立 `build-logic` convention plugin 与 15 个目标模块空壳，随后准备 P4 测试 lane 任务书。

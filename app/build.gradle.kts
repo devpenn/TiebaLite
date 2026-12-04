@@ -38,7 +38,6 @@ val keystoreProperties = Properties().apply {
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose.compiler)
-    //alias(libs.plugins.kotlin.kapt)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.hilt.android)
@@ -160,9 +159,6 @@ kotlin {
 }
 
 dependencies {
-    //Local Files
-//    implementation fileTree(include: ["*.jar"], dir: "libs")
-
     implementation(libs.net.swiftzer.semver.semver)
     implementation(libs.godaddy.color.picker)
 
@@ -212,8 +208,6 @@ dependencies {
     // Optional - Add full set of material icons
     implementation(libs.compose.material.icons.extended)
     implementation(libs.compose.ui.util)
-//    implementation "androidx.compose.material3:material3"
-
     // Android Studio Preview support
     implementation(libs.compose.ui.tooling.preview)
     debugImplementation(libs.compose.ui.tooling)
@@ -283,10 +277,6 @@ dependencies {
 
     implementation(libs.com.github.yalantis.ucrop)
 
-    //implementation(libs.com.jakewharton.butterknife)
-    //ksp(libs.com.jakewharton.butterknife.compiler)
-
-    // ksp(libs.kotlin.metadata.jvm)
 }
 
 
