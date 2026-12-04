@@ -368,7 +368,7 @@ object PermissionUtils {
                 .permissions(permissionList)
                 .interceptor(ShowPermissionTipInterceptor(permissionData))
                 .request(object : OnPermissionCallback {
-                    override fun onResult(
+                    override fun onPermissionResult(
                         grantedList: MutableList<IPermission>,
                         deniedList: MutableList<IPermission>
                     ) {
@@ -458,7 +458,7 @@ class PermissionRequester(val context: Context) {
                     }
                 }
                 .request(object : OnPermissionCallback {
-                    override fun onResult(
+                    override fun onPermissionResult(
                         grantedList: MutableList<IPermission>,
                         deniedList: MutableList<IPermission>
                     ) {

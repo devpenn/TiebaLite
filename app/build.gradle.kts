@@ -278,10 +278,7 @@ dependencies {
     implementation(libs.com.jaredrummler.colorpicker)
 
     implementation(libs.github.matisse)
-    implementation(libs.xx.permissions) {
-        // XXPermissions POM 遗留的 support 库传递依赖，与 AndroidX 重复类冲突
-        exclude(group = "com.android.support")
-    }
+    implementation(libs.xx.permissions)
     implementation(libs.com.gyf.immersionbar.immersionbar)
 
     implementation(libs.com.github.yalantis.ucrop)

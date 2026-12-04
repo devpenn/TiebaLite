@@ -190,7 +190,7 @@ com-jaredrummler-colorpicker = { group = "com.jaredrummler", name = "colorpicker
 github-matisse = { group = "com.github.lwj1994", name = "Matisse", version = "0.5.3-20220115" }
 
 # XXPermissions
-xx-permissions = { group = "com.github.getActivity", name = "XXPermissions", version = "26.8" }
+xx-permissions = { group = "com.github.getActivity", name = "XXPermissions", version = "28.3" }
 
 # ImmersionBar
 com-gyf-immersionbar-immersionbar = { group = "com.gyf.immersionbar", name = "immersionbar", version = "3.0.0" }
