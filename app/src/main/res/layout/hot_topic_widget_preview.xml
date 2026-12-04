@@ -46,13 +46,23 @@
             android:textSize="11sp" />
     </LinearLayout>
 
+    <!-- 条目两行样式：标题独占整行 + 热度次行小字（与 HotTopicItem 保持一致） -->
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:text="1. 今日热榜话题"
         android:textColor="#99000000"
-        android:textSize="13sp" />
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:text="热度 1.2万"
+        android:textColor="#66000000"
+        android:textSize="10sp" />
 
     <TextView
         android:layout_width="wrap_content"
@@ -60,7 +70,16 @@
         android:layout_marginTop="6dp"
         android:text="2. 热议话题条目"
         android:textColor="#99000000"
-        android:textSize="13sp" />
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:text="热度 8563"
+        android:textColor="#66000000"
+        android:textSize="10sp" />
 
     <TextView
         android:layout_width="wrap_content"
@@ -68,5 +87,14 @@
         android:layout_marginTop="6dp"
         android:text="3. 更多话题榜单"
         android:textColor="#99000000"
-        android:textSize="13sp" />
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:text="热度 6421"
+        android:textColor="#66000000"
+        android:textSize="10sp" />
 </LinearLayout>
