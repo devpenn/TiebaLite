@@ -194,3 +194,32 @@
 ## 当前状态
 
 P0/P1/P2/P3 完成，P3 三道门全绿。等待 lane 派发：`lanes/` 已就绪，共 3 条（T1 MVI、T2 API 模型映射、T3 DAO）。收到派发完成通知后按 T1→T2→T3 合并并重跑三道门，随后进入 P5 抽 common/model。
+
+## Lane T1 报告
+
+### 动了什么
+
+- 新增 `app/src/test/java/com/huanchengfly/tieba/post/arch/BaseViewModelTestFixtures.kt`：纯 JVM 复用夹具、队列式 test Main、记录式 `PartialChangeProducer`、最小业务 State/Intent/PartialChange/Event，以及只读读取 `_intentFlow.subscriptionCount` 的 hook。
+- 新增 `app/src/test/java/com/huanchengfly/tieba/post/arch/BaseViewModelFlowTest.kt`：覆盖构造期 Init 被 Eagerly 保留（测试不先订阅 `uiState`）、Intent → PartialChange → reduce → State、相同 State 去重且不同 State 更新、非空事件观察且 null 不发射、早期发射后 `_intentFlow` replay=0。
+- 勾补 `lanes/LANE-T1-MVI.md` 执行备注；生产源码、共享构建文件、proto、Room schema、version.properties 均未改动。
+
+### 决策理由
+
+1. 测试夹具不替换生产链路的 `Dispatchers.IO`，让 Eagerly、`MutableSharedFlow(replay=0)`、`flowOn(IO)`、`scan`、`distinctUntilChanged`、事件零缓冲 emit 都走真实组合。
+2. `stateIn(Eagerly)` 在 JVM 测试中同步启动 upstream；生产链路固定 `flowOn(IO)` 后，若让构造期 `send` 与 IO 侧订阅竞速，测试结果取决于 JVM 线程时序。夹具因此先等待 `_intentFlow.subscriptionCount >= 1`，再放行构造期 `send`，用确定性顺序锚定“Eagerly 保留 Init”的业务语义；测试始终没有先手动订阅 `uiState`。
+3. replay=0 不通过放宽 replay 缓冲来验证，而是让 late subscriber 只收到后续 intent、收不到构造期 Init；断言同时覆盖 producer 收到的完整 intent/change 序列和最终业务 state。
+
+### 自验结果
+
+| 门 | 结果 |
+|---|---|
+| `ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew :app:testDebugUnitTest --tests 'com.huanchengfly.tieba.post.arch.*'` | PASS，5 tests / 5 passed |
+| `ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew assembleDebug` | PASS，BUILD SUCCESSFUL |
+| `ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew assembleRelease` | PASS，R8 执行；只有 Compose mapping tokenization warning |
+| `ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew testDebugUnitTest` | PASS |
+| MVI grep | 仅 `MainActivityV2.kt` 与 `arch/BaseViewModel.kt` 命中 `SharingStarted.Eagerly`；无 `WhileSubscribed` |
+| 共享禁区 diff | `app/src/main/protos`、`app/schemas`、`version.properties`、共享构建文件均为空 diff |
+
+### 待总控处理事项
+
+无共享禁区修改。本机 worktree 缺少 `local.properties`，三道门通过临时 `ANDROID_HOME=$HOME/Library/Android/sdk` 执行；是否为本仓固化 SDK 定位由总控决定。
