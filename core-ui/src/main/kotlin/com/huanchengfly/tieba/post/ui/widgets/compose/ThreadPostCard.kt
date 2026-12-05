@@ -44,6 +44,7 @@ import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.ModalBottomSheetLayout
 import androidx.compose.material.ModalBottomSheetValue
+import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.ProvideTextStyle
 import androidx.compose.material.SnackbarDuration
 import androidx.compose.material.SnackbarResult
@@ -664,39 +665,61 @@ fun UserNameText(
     bawuType: String? = null,
     floorLabel: String? = null,
 ) {
-    val text = buildAnnotatedString {
-        append(userName)
-        append(" ")
-        if (userLevel > 0) appendInlineContent("Level", alternateText = "$userLevel")
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = userName,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (userLevel > 0) {
+            AuthorChip(
+                text = "$userLevel",
+                color = Color(getIconColorByLevel("$userLevel")),
+                backgroundColor = Color(getIconColorByLevel("$userLevel")).copy(alpha = 0.25f),
+            )
+        }
         if (!bawuType.isNullOrBlank()) {
-            append(" ")
-            appendInlineContent("Bawu", alternateText = bawuType)
+            AuthorChip(
+                text = bawuType,
+                color = ExtendedTheme.colors.primary,
+                backgroundColor = ExtendedTheme.colors.primary.copy(alpha = 0.1f),
+            )
         }
         if (!floorLabel.isNullOrBlank()) {
-            append(" ")
-            appendInlineContent("Floor", alternateText = floorLabel)
+            AuthorChip(text = floorLabel)
         }
         if (isLz) {
-            append(" ")
-            appendInlineContent("Lz")
+            AuthorChip(text = stringResource(id = CoreUiR.string.tip_lz))
         }
     }
+}
+
+@Composable
+private fun AuthorChip(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = ExtendedTheme.colors.onChip,
+    backgroundColor: Color = ExtendedTheme.colors.chip,
+) {
     Text(
         text = text,
-        inlineContent = mapOf(
-            "Level" to buildChipInlineContent(
-                "18",
-                color = Color(getIconColorByLevel("$userLevel")),
-                backgroundColor = Color(getIconColorByLevel("$userLevel")).copy(alpha = 0.25f)
-            ),
-            "Bawu" to buildChipInlineContent(
-                bawuType ?: "",
-                color = ExtendedTheme.colors.primary,
-                backgroundColor = ExtendedTheme.colors.primary.copy(alpha = 0.1f)
-            ),
-            "Floor" to buildChipInlineContent(floorLabel ?: ""),
-            "Lz" to buildChipInlineContent(stringResource(id = CoreUiR.string.tip_lz)),
+        maxLines = 1,
+        softWrap = false,
+        style = LocalTextStyle.current.copy(
+            fontSize = 11.sp,
+            lineHeight = 11.sp,
+            fontWeight = FontWeight.Medium,
         ),
+        textAlign = TextAlign.Center,
+        color = color,
         modifier = modifier
+            .clip(RoundedCornerShape(100))
+            .background(backgroundColor)
+            .padding(horizontal = 5.dp, vertical = 1.dp)
     )
 }
