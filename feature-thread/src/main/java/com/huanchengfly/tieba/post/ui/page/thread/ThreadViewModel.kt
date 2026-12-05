@@ -1,46 +1,26 @@
 package com.huanchengfly.tieba.post.ui.page.thread
 
-import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.Stable
 import com.huanchengfly.tieba.post.HostDisplayRuntime
 import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
 import com.huanchengfly.tieba.post.feature.thread.R as FeatureThreadR
 import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.api.models.AgreeBean
 import com.huanchengfly.tieba.post.api.models.CommonResponse
-import com.huanchengfly.tieba.post.api.models.protos.Anti
-import com.huanchengfly.tieba.post.api.models.protos.Post
-import com.huanchengfly.tieba.post.api.models.protos.SimpleForum
-import com.huanchengfly.tieba.post.api.models.protos.ThreadInfo
 import com.huanchengfly.tieba.post.api.models.protos.User
 import com.huanchengfly.tieba.post.api.models.protos.addPollPost.AddPollPostReponse
 import com.huanchengfly.tieba.post.api.models.protos.contentRenders
-import com.huanchengfly.tieba.post.api.models.protos.getContentText
 import com.huanchengfly.tieba.post.api.models.protos.pbPage.PbPageResponse
 import com.huanchengfly.tieba.post.api.models.protos.renders
-import com.huanchengfly.tieba.post.api.models.protos.updateAgreeStatus
-import com.huanchengfly.tieba.post.api.models.protos.updateCollectStatus
 import com.huanchengfly.tieba.post.api.retrofit.exception.TiebaUnknownException
 import com.huanchengfly.tieba.post.api.retrofit.exception.getErrorCode
 import com.huanchengfly.tieba.post.api.retrofit.exception.getErrorMessage
 import com.huanchengfly.tieba.post.arch.BaseViewModel
 import com.huanchengfly.tieba.post.arch.CommonUiEvent
-import com.huanchengfly.tieba.post.ui.models.SubPostItemData
-import com.huanchengfly.tieba.post.arch.ImmutableHolder
-import com.huanchengfly.tieba.post.arch.PartialChange
 import com.huanchengfly.tieba.post.arch.PartialChangeProducer
 import com.huanchengfly.tieba.post.arch.UiEvent
-import com.huanchengfly.tieba.post.arch.UiIntent
-import com.huanchengfly.tieba.post.arch.UiState
 import com.huanchengfly.tieba.post.arch.wrapImmutable
 import com.huanchengfly.tieba.post.repository.EmptyDataException
 import com.huanchengfly.tieba.post.repository.PbPageRepository
-import com.huanchengfly.tieba.post.ui.common.PbContentRender
-import com.huanchengfly.tieba.post.utils.BlockManager.shouldBlock
-import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -52,33 +32,6 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 import javax.inject.Inject
 
-private fun ImmutableList<PostItemData>.removeAt(index: Int): ImmutableList<PostItemData> =
-    toMutableList().apply { removeAt(index) }.toImmutableList()
-
-private val Post.subPosts: ImmutableList<SubPostItemData>
-    get() = sub_post_list?.sub_post_list?.map {
-        SubPostItemData(
-            it.wrapImmutable(),
-            it.getContentText(origin_thread_info?.author?.id)
-        )
-    }?.toImmutableList() ?: persistentListOf()
-
-private fun ThreadInfo.getNextPagePostId(
-    postIds: List<Long> = emptyList(),
-    sortType: Int = ThreadSortType.SORT_TYPE_DEFAULT
-): Long {
-    val fetchedPostIds = pids.split(",")
-        .filterNot { it.isBlank() }
-        .map { it.toLong() }
-    if (sortType == ThreadSortType.SORT_TYPE_DESC) {
-        return fetchedPostIds.firstOrNull() ?: 0
-    }
-    val nextPostIds = fetchedPostIds.filterNot { pid -> postIds.contains(pid) }
-    return if (nextPostIds.isNotEmpty()) nextPostIds.last() else 0
-}
-
-@Stable
-@HiltViewModel
 class ThreadViewModel @Inject constructor() :
     BaseViewModel<ThreadUiIntent, ThreadPartialChange, ThreadUiState, ThreadUiEvent>() {
     override fun createInitialState(): ThreadUiState = ThreadUiState()
@@ -88,29 +41,29 @@ class ThreadViewModel @Inject constructor() :
 
     override fun dispatchEvent(partialChange: ThreadPartialChange): UiEvent? {
         return when (partialChange) {
-            is ThreadPartialChange.Init.Success -> if (partialChange.postId != 0L) ThreadUiEvent.ScrollToFirstReply else null
-            ThreadPartialChange.LoadPrevious.Start -> ThreadUiEvent.ScrollToFirstReply
-            is ThreadPartialChange.AddFavorite.Success -> ThreadUiEvent.AddFavoriteSuccess(
+            is Init.Success -> if (partialChange.postId != 0L) ThreadUiEvent.ScrollToFirstReply else null
+            LoadPrevious.Start -> ThreadUiEvent.ScrollToFirstReply
+            is AddFavorite.Success -> ThreadUiEvent.AddFavoriteSuccess(
                 partialChange.floor
             )
 
-            ThreadPartialChange.RemoveFavorite.Success -> ThreadUiEvent.RemoveFavoriteSuccess
-            is ThreadPartialChange.Load.Success -> ThreadUiEvent.LoadSuccess(partialChange.currentPage)
+            RemoveFavorite.Success -> ThreadUiEvent.RemoveFavoriteSuccess
+            is Load.Success -> ThreadUiEvent.LoadSuccess(partialChange.currentPage)
 
-            is ThreadPartialChange.LoadMyLatestReply.Success -> ThreadUiEvent.ScrollToLatestReply.takeIf {
+            is LoadMyLatestReply.Success -> ThreadUiEvent.ScrollToLatestReply.takeIf {
                 partialChange.hasNewPost
             }
 
-            is ThreadPartialChange.DeletePost.Success -> CommonUiEvent.Toast(
+            is DeletePost.Success -> CommonUiEvent.Toast(
                 HostDisplayRuntime.context().getString(CoreUiR.string.toast_delete_success)
             )
 
-            is ThreadPartialChange.DeletePost.Failure -> CommonUiEvent.Toast(
+            is DeletePost.Failure -> CommonUiEvent.Toast(
                 HostDisplayRuntime.context().getString(FeatureThreadR.string.toast_delete_failure, partialChange.errorMessage)
             )
 
-            is ThreadPartialChange.DeleteThread.Success -> CommonUiEvent.NavigateUp
-            is ThreadPartialChange.DeleteThread.Failure -> CommonUiEvent.Toast(
+            is DeleteThread.Success -> CommonUiEvent.NavigateUp
+            is DeleteThread.Failure -> CommonUiEvent.Toast(
                 HostDisplayRuntime.context().getString(FeatureThreadR.string.toast_delete_failure, partialChange.errorMessage)
             )
 
@@ -155,9 +108,9 @@ class ThreadViewModel @Inject constructor() :
                     .flatMapConcat { it.producePartialChange() },
             )
 
-        fun ThreadUiIntent.Init.producePartialChange(): Flow<ThreadPartialChange.Init> =
-            flowOf<ThreadPartialChange.Init>(
-                ThreadPartialChange.Init.Success(
+        fun ThreadUiIntent.Init.producePartialChange(): Flow<Init> =
+            flowOf<Init>(
+                Init.Success(
                     threadInfo?.title.orEmpty(),
                     threadInfo?.author,
                     threadInfo,
@@ -166,15 +119,15 @@ class ThreadViewModel @Inject constructor() :
                     seeLz,
                     sortType,
                 )
-            ).catch { emit(ThreadPartialChange.Init.Failure(it)) }
+            ).catch { emit(Init.Failure(it)) }
 
-        fun ThreadUiIntent.Load.producePartialChange(): Flow<ThreadPartialChange.Load> =
+        fun ThreadUiIntent.Load.producePartialChange(): Flow<Load> =
             PbPageRepository
                 .pbPage(
                     threadId, page, postId, forumId, seeLz, sortType,
                     from = from.takeIf { it == ThreadPageFrom.FROM_STORE }.orEmpty()
                 )
-                .map<PbPageResponse, ThreadPartialChange.Load> { response ->
+                .map<PbPageResponse, Load> { response ->
                     val data = response.data_
                     val thread = data?.thread
                     val author = thread?.author
@@ -187,7 +140,7 @@ class ThreadViewModel @Inject constructor() :
                     val postList = data.post_list
                     val firstPost = data.first_floor_post
                     val notFirstPosts = postList.filterNot { it.floor == 1 }
-                    ThreadPartialChange.Load.Success(
+                    Load.Success(
                         thread.title,
                         author,
                         data.user ?: User(),
@@ -210,13 +163,13 @@ class ThreadViewModel @Inject constructor() :
                         sortType,
                     )
                 }
-                .onStart { emit(ThreadPartialChange.Load.Start) }
-                .catch { emit(ThreadPartialChange.Load.Failure(it)) }
+                .onStart { emit(Load.Start) }
+                .catch { emit(Load.Failure(it)) }
 
-        fun ThreadUiIntent.LoadFirstPage.producePartialChange(): Flow<ThreadPartialChange.LoadFirstPage> =
+        fun ThreadUiIntent.LoadFirstPage.producePartialChange(): Flow<LoadFirstPage> =
             PbPageRepository
                 .pbPage(threadId, 0, 0, forumId, seeLz, sortType)
-                .map<PbPageResponse, ThreadPartialChange.LoadFirstPage> { response ->
+                .map<PbPageResponse, LoadFirstPage> { response ->
                     val data = response.data_
                     val thread = data?.thread
                     val author = thread?.author
@@ -229,7 +182,7 @@ class ThreadViewModel @Inject constructor() :
                     val postList = data.post_list
                     val firstPost = data.first_floor_post
                     val notFirstPosts = postList.filterNot { it.floor == 1 }
-                    ThreadPartialChange.LoadFirstPage.Success(
+                    LoadFirstPage.Success(
                         thread.title,
                         author,
                         notFirstPosts.map { PostItemData(it.wrapImmutable()) },
@@ -248,13 +201,13 @@ class ThreadViewModel @Inject constructor() :
                         sortType,
                     )
                 }
-                .onStart { emit(ThreadPartialChange.LoadFirstPage.Start) }
-                .catch { emit(ThreadPartialChange.LoadFirstPage.Failure(it)) }
+                .onStart { emit(LoadFirstPage.Start) }
+                .catch { emit(LoadFirstPage.Failure(it)) }
 
-        fun ThreadUiIntent.LoadMore.producePartialChange(): Flow<ThreadPartialChange.LoadMore> =
+        fun ThreadUiIntent.LoadMore.producePartialChange(): Flow<LoadMore> =
             PbPageRepository
                 .pbPage(threadId, page, postId, forumId, seeLz, sortType)
-                .map<PbPageResponse, ThreadPartialChange.LoadMore> { response ->
+                .map<PbPageResponse, LoadMore> { response ->
                     val data = response.data_
                     val thread = data?.thread
                     val author = thread?.author
@@ -266,7 +219,7 @@ class ThreadViewModel @Inject constructor() :
                     }
                     val postList = data.post_list
                     val posts = postList.filterNot { it.floor == 1 || postIds.contains(it.id) }
-                    ThreadPartialChange.LoadMore.Success(
+                    LoadMore.Success(
                         author,
                         posts.map { PostItemData(it.wrapImmutable()) },
                         thread,
@@ -279,20 +232,20 @@ class ThreadViewModel @Inject constructor() :
                         ),
                     )
                 }
-                .onStart { emit(ThreadPartialChange.LoadMore.Start) }
+                .onStart { emit(LoadMore.Start) }
                 .catch {
                     emit(
-                        ThreadPartialChange.LoadMore.Failure(
+                        LoadMore.Failure(
                             it.getErrorCode(),
                             it.getErrorMessage()
                         )
                     )
                 }
 
-        fun ThreadUiIntent.LoadPrevious.producePartialChange(): Flow<ThreadPartialChange.LoadPrevious> =
+        fun ThreadUiIntent.LoadPrevious.producePartialChange(): Flow<LoadPrevious> =
             PbPageRepository
                 .pbPage(threadId, page, postId, forumId, seeLz, sortType, back = true)
-                .map<PbPageResponse, ThreadPartialChange.LoadPrevious> { response ->
+                .map<PbPageResponse, LoadPrevious> { response ->
                     val data = response.data_
                     val thread = data?.thread
                     val author = thread?.author
@@ -304,7 +257,7 @@ class ThreadViewModel @Inject constructor() :
                     }
                     val postList = data.post_list
                     val posts = postList.filterNot { it.floor == 1 || postIds.contains(it.id) }
-                    ThreadPartialChange.LoadPrevious.Success(
+                    LoadPrevious.Success(
                         author,
                         posts.map { PostItemData(it.wrapImmutable()) },
                         thread,
@@ -313,17 +266,17 @@ class ThreadViewModel @Inject constructor() :
                         page.has_prev != 0,
                     )
                 }
-                .onStart { emit(ThreadPartialChange.LoadPrevious.Start) }
+                .onStart { emit(LoadPrevious.Start) }
                 .catch {
                     emit(
-                        ThreadPartialChange.LoadPrevious.Failure(
+                        LoadPrevious.Failure(
                             it.getErrorCode(),
                             it.getErrorMessage()
                         )
                     )
                 }
 
-        fun ThreadUiIntent.LoadLatestPosts.producePartialChange(): Flow<ThreadPartialChange.LoadLatestPosts> =
+        fun ThreadUiIntent.LoadLatestPosts.producePartialChange(): Flow<LoadLatestPosts> =
             PbPageRepository
                 .pbPage(
                     threadId = threadId,
@@ -341,9 +294,9 @@ class ThreadViewModel @Inject constructor() :
                     val page = requireNotNull(data.page)
                     val postList = data.post_list.filterNot { it.floor == 1 }
                     if (postList.isEmpty()) {
-                        ThreadPartialChange.LoadLatestPosts.SuccessWithNoNewPost
+                        LoadLatestPosts.SuccessWithNoNewPost
                     } else {
-                        ThreadPartialChange.LoadLatestPosts.Success(
+                        LoadLatestPosts.Success(
                             author = author,
                             data = postList.map { PostItemData(it.wrapImmutable()) },
                             threadInfo = thread,
@@ -357,19 +310,19 @@ class ThreadViewModel @Inject constructor() :
                         )
                     }
                 }
-                .onStart { emit(ThreadPartialChange.LoadLatestPosts.Start) }
+                .onStart { emit(LoadLatestPosts.Start) }
                 .catch {
                     if (it is EmptyDataException) {
-                        emit(ThreadPartialChange.LoadLatestPosts.SuccessWithNoNewPost)
+                        emit(LoadLatestPosts.SuccessWithNoNewPost)
                     } else {
-                        emit(ThreadPartialChange.LoadLatestPosts.Failure(it))
+                        emit(LoadLatestPosts.Failure(it))
                     }
                 }
 
-        fun ThreadUiIntent.LoadMyLatestReply.producePartialChange(): Flow<ThreadPartialChange.LoadMyLatestReply> =
+        fun ThreadUiIntent.LoadMyLatestReply.producePartialChange(): Flow<LoadMyLatestReply> =
             PbPageRepository
                 .pbPage(threadId, page = 0, postId = postId, forumId = forumId)
-                .map<PbPageResponse, ThreadPartialChange.LoadMyLatestReply> { response ->
+                .map<PbPageResponse, LoadMyLatestReply> { response ->
                     val data = response.data_
                     val thread = data?.thread
                     val author = thread?.author
@@ -380,7 +333,7 @@ class ThreadViewModel @Inject constructor() :
                         throw TiebaUnknownException
                     }
                     val firstLatestPost = data.post_list.first()
-                    ThreadPartialChange.LoadMyLatestReply.Success(
+                    LoadMyLatestReply.Success(
                         anti = anti,
                         posts = data.post_list.map { PostItemData(it.wrapImmutable()) },
                         page = page.current_page,
@@ -389,57 +342,57 @@ class ThreadViewModel @Inject constructor() :
                         hasNewPost = data.post_list.any { !curPostIds.contains(it.id) },
                     )
                 }
-                .onStart { emit(ThreadPartialChange.LoadMyLatestReply.Start) }
-                .catch { emit(ThreadPartialChange.LoadMyLatestReply.Failure(it)) }
+                .onStart { emit(LoadMyLatestReply.Start) }
+                .catch { emit(LoadMyLatestReply.Failure(it)) }
 
-        fun ThreadUiIntent.ToggleImmersiveMode.producePartialChange(): Flow<ThreadPartialChange.ToggleImmersiveMode> =
-            flowOf(ThreadPartialChange.ToggleImmersiveMode.Success(isImmersiveMode))
+        fun ThreadUiIntent.ToggleImmersiveMode.producePartialChange(): Flow<ToggleImmersiveMode> =
+            flowOf(ToggleImmersiveMode.Success(isImmersiveMode))
 
-        fun ThreadUiIntent.AddFavorite.producePartialChange(): Flow<ThreadPartialChange.AddFavorite> =
+        fun ThreadUiIntent.AddFavorite.producePartialChange(): Flow<AddFavorite> =
             TiebaApi.getInstance()
                 .addStoreFlow(threadId, postId)
                 .map { response ->
                     if (response.errorCode == 0) {
-                        ThreadPartialChange.AddFavorite.Success(
+                        AddFavorite.Success(
                             postId, floor
                         )
-                    } else ThreadPartialChange.AddFavorite.Failure(
+                    } else AddFavorite.Failure(
                         response.errorCode,
                         response.errorMsg
                     )
                 }
-                .onStart { emit(ThreadPartialChange.AddFavorite.Start) }
+                .onStart { emit(AddFavorite.Start) }
                 .catch {
                     emit(
-                        ThreadPartialChange.AddFavorite.Failure(
+                        AddFavorite.Failure(
                             it.getErrorCode(),
                             it.getErrorMessage()
                         )
                     )
                 }
 
-        fun ThreadUiIntent.RemoveFavorite.producePartialChange(): Flow<ThreadPartialChange.RemoveFavorite> =
+        fun ThreadUiIntent.RemoveFavorite.producePartialChange(): Flow<RemoveFavorite> =
             TiebaApi.getInstance()
                 .removeStoreFlow(threadId, forumId, tbs)
                 .map { response ->
                     if (response.errorCode == 0) {
-                        ThreadPartialChange.RemoveFavorite.Success
-                    } else ThreadPartialChange.RemoveFavorite.Failure(
+                        RemoveFavorite.Success
+                    } else RemoveFavorite.Failure(
                         response.errorCode,
                         response.errorMsg
                     )
                 }
-                .onStart { emit(ThreadPartialChange.RemoveFavorite.Start) }
+                .onStart { emit(RemoveFavorite.Start) }
                 .catch {
                     emit(
-                        ThreadPartialChange.RemoveFavorite.Failure(
+                        RemoveFavorite.Failure(
                             it.getErrorCode(),
                             it.getErrorMessage()
                         )
                     )
                 }
 
-        fun ThreadUiIntent.AgreeThread.producePartialChange(): Flow<ThreadPartialChange.AgreeThread> =
+        fun ThreadUiIntent.AgreeThread.producePartialChange(): Flow<AgreeThread> =
             TiebaApi.getInstance()
                 .opAgreeFlow(
                     threadId.toString(),
@@ -447,15 +400,15 @@ class ThreadViewModel @Inject constructor() :
                     opType = if (agree) 0 else 1,
                     objType = 3
                 )
-                .map<AgreeBean, ThreadPartialChange.AgreeThread> {
-                    ThreadPartialChange.AgreeThread.Success(
+                .map<AgreeBean, AgreeThread> {
+                    AgreeThread.Success(
                         agree
                     )
                 }
-                .onStart { emit(ThreadPartialChange.AgreeThread.Start(agree)) }
+                .onStart { emit(AgreeThread.Start(agree)) }
                 .catch {
                     emit(
-                        ThreadPartialChange.AgreeThread.Failure(
+                        AgreeThread.Failure(
                             !agree,
                             it.getErrorCode(),
                             it.getErrorMessage()
@@ -463,21 +416,21 @@ class ThreadViewModel @Inject constructor() :
                     )
                 }
 
-        fun ThreadUiIntent.PollThread.producePartialChange(): Flow<ThreadPartialChange.PollThread> =
+        fun ThreadUiIntent.PollThread.producePartialChange(): Flow<PollThread> =
             TiebaApi.getInstance()
                 .addPollPostProtobuf(
                     forumId,
                     threadId,
                     options
                 )
-                .map<AddPollPostReponse, ThreadPartialChange.PollThread> {
-                    ThreadPartialChange.PollThread.Success(
+                .map<AddPollPostReponse, PollThread> {
+                    PollThread.Success(
                         true
                     )
                 }
                 .catch {
                     emit(
-                        ThreadPartialChange.PollThread.Failure(
+                        PollThread.Failure(
                             false,
                             it.getErrorCode(),
                             it.getErrorMessage()
@@ -485,7 +438,7 @@ class ThreadViewModel @Inject constructor() :
                     )
                 }
 
-        fun ThreadUiIntent.AgreePost.producePartialChange(): Flow<ThreadPartialChange.AgreePost> =
+        fun ThreadUiIntent.AgreePost.producePartialChange(): Flow<AgreePost> =
             TiebaApi.getInstance()
                 .opAgreeFlow(
                     threadId.toString(),
@@ -493,16 +446,16 @@ class ThreadViewModel @Inject constructor() :
                     if (agree) 0 else 1,
                     objType = 1
                 )
-                .map<AgreeBean, ThreadPartialChange.AgreePost> {
-                    ThreadPartialChange.AgreePost.Success(
+                .map<AgreeBean, AgreePost> {
+                    AgreePost.Success(
                         postId,
                         agree
                     )
                 }
-                .onStart { emit(ThreadPartialChange.AgreePost.Start(postId, agree)) }
+                .onStart { emit(AgreePost.Start(postId, agree)) }
                 .catch {
                     emit(
-                        ThreadPartialChange.AgreePost.Failure(
+                        AgreePost.Failure(
                             postId,
                             !agree,
                             it.getErrorCode(),
@@ -511,30 +464,30 @@ class ThreadViewModel @Inject constructor() :
                     )
                 }
 
-        fun ThreadUiIntent.DeletePost.producePartialChange(): Flow<ThreadPartialChange.DeletePost> =
+        fun ThreadUiIntent.DeletePost.producePartialChange(): Flow<DeletePost> =
             TiebaApi.getInstance()
                 .delPostFlow(forumId, forumName, threadId, postId, tbs, false, deleteMyPost)
-                .map<CommonResponse, ThreadPartialChange.DeletePost> {
-                    ThreadPartialChange.DeletePost.Success(postId)
+                .map<CommonResponse, DeletePost> {
+                    DeletePost.Success(postId)
                 }
                 .catch {
                     emit(
-                        ThreadPartialChange.DeletePost.Failure(
+                        DeletePost.Failure(
                             it.getErrorCode(),
                             it.getErrorMessage()
                         )
                     )
                 }
 
-        fun ThreadUiIntent.DeleteThread.producePartialChange(): Flow<ThreadPartialChange.DeleteThread> =
+        fun ThreadUiIntent.DeleteThread.producePartialChange(): Flow<DeleteThread> =
             TiebaApi.getInstance()
                 .delThreadFlow(forumId, forumName, threadId, tbs, deleteMyThread, false)
-                .map<CommonResponse, ThreadPartialChange.DeleteThread> {
-                    ThreadPartialChange.DeleteThread.Success
+                .map<CommonResponse, DeleteThread> {
+                    DeleteThread.Success
                 }
                 .catch {
                     emit(
-                        ThreadPartialChange.DeleteThread.Failure(
+                        DeleteThread.Failure(
                             it.getErrorCode(),
                             it.getErrorMessage()
                         )
@@ -542,782 +495,3 @@ class ThreadViewModel @Inject constructor() :
                 }
     }
 }
-
-sealed interface ThreadUiIntent : UiIntent {
-    data class Init(
-        val threadId: Long,
-        val forumId: Long? = null,
-        val postId: Long = 0,
-        val threadInfo: ThreadInfo? = null,
-        val seeLz: Boolean = false,
-        val sortType: Int = 0,
-    ) : ThreadUiIntent
-
-    data class Load(
-        val threadId: Long,
-        val page: Int = 1,
-        val postId: Long = 0,
-        val forumId: Long? = null,
-        val seeLz: Boolean = false,
-        val sortType: Int = 0,
-        val from: String = ""
-    ) : ThreadUiIntent
-
-    data class LoadFirstPage(
-        val threadId: Long,
-        val forumId: Long? = null,
-        val seeLz: Boolean = false,
-        val sortType: Int = 0
-    ) : ThreadUiIntent
-
-    data class LoadMore(
-        val threadId: Long,
-        val page: Int,
-        val forumId: Long? = null,
-        val postId: Long = 0,
-        val seeLz: Boolean = false,
-        val sortType: Int = 0,
-        val postIds: List<Long> = emptyList(),
-    ) : ThreadUiIntent
-
-    data class LoadPrevious(
-        val threadId: Long,
-        val page: Int,
-        val forumId: Long? = null,
-        val postId: Long = 0,
-        val seeLz: Boolean = false,
-        val sortType: Int = 0,
-        val postIds: List<Long> = emptyList(),
-    ) : ThreadUiIntent
-
-    /**
-     * 加载当前贴子的最新回复
-     */
-    data class LoadLatestPosts(
-        val threadId: Long,
-        val curLatestPostId: Long,
-        val forumId: Long? = null,
-        val seeLz: Boolean = false,
-        val sortType: Int = 0,
-    ) : ThreadUiIntent
-
-    /**
-     * 当前用户发送新的回复时，加载用户发送的回复
-     */
-    data class LoadMyLatestReply(
-        val threadId: Long,
-        val postId: Long,
-        val forumId: Long? = null,
-        val isDesc: Boolean = false,
-        val curLatestPostFloor: Int = 0,
-        val curPostIds: List<Long> = emptyList(),
-    ) : ThreadUiIntent
-
-    data class ToggleImmersiveMode(
-        val isImmersiveMode: Boolean,
-    ) : ThreadUiIntent
-
-    data class AddFavorite(
-        val threadId: Long,
-        val postId: Long,
-        val floor: Int
-    ) : ThreadUiIntent
-
-    data class RemoveFavorite(
-        val threadId: Long,
-        val forumId: Long,
-        val tbs: String?
-    ) : ThreadUiIntent
-
-    data class AgreeThread(
-        val threadId: Long,
-        val postId: Long,
-        val agree: Boolean
-    ) : ThreadUiIntent
-
-    data class PollThread(
-        val forumId: Long?,
-        val threadId: Long,
-        val options: String,
-    ) : ThreadUiIntent
-
-    data class AgreePost(
-        val threadId: Long,
-        val postId: Long,
-        val agree: Boolean
-    ) : ThreadUiIntent
-
-    data class DeletePost(
-        val forumId: Long,
-        val forumName: String,
-        val threadId: Long,
-        val postId: Long,
-        val deleteMyPost: Boolean,
-        val tbs: String? = null
-    ) : ThreadUiIntent
-
-    data class DeleteThread(
-        val forumId: Long,
-        val forumName: String,
-        val threadId: Long,
-        val deleteMyThread: Boolean,
-        val tbs: String? = null
-    ) : ThreadUiIntent
-}
-
-sealed interface ThreadPartialChange : PartialChange<ThreadUiState> {
-    sealed class Init : ThreadPartialChange {
-        override fun reduce(oldState: ThreadUiState): ThreadUiState = when (this) {
-            is Success -> oldState.copy(
-                isRefreshing = true,
-                isError = false,
-                error = null,
-                title = title,
-                author = if (author != null) wrapImmutable(author) else null,
-                threadInfo = threadInfo?.wrapImmutable(),
-                firstPost = if (threadInfo != null && author != null)
-                    wrapImmutable(
-                        Post(
-                            title = title,
-                            author = author,
-                            floor = 1,
-                            time = threadInfo.createTime
-                        )
-                    ) else null,
-                firstPostContentRenders = firstPostContentRenders.toImmutableList(),
-                postId = postId,
-                seeLz = seeLz,
-                sortType = sortType,
-            )
-
-            is Failure -> oldState.copy(
-                isError = true,
-                error = error.wrapImmutable()
-            )
-        }
-
-        data class Success(
-            val title: String,
-            val author: User?,
-            val threadInfo: ThreadInfo?,
-            val firstPostContentRenders: List<PbContentRender>,
-            val postId: Long = 0,
-            val seeLz: Boolean = false,
-            val sortType: Int = 0,
-        ) : Init()
-
-        data class Failure(
-            val error: Throwable
-        ) : Init()
-    }
-
-    sealed class Load : ThreadPartialChange {
-        override fun reduce(oldState: ThreadUiState): ThreadUiState = when (this) {
-            is Start -> oldState.copy(isRefreshing = true)
-
-            is Success -> oldState.copy(
-                isRefreshing = false,
-                isError = false,
-                error = null,
-                title = title,
-                author = wrapImmutable(author),
-                user = wrapImmutable(user),
-                data = data.toImmutableList(),
-                threadInfo = threadInfo.wrapImmutable(),
-                firstPost = if (firstPost != null) wrapImmutable(firstPost) else oldState.firstPost,
-                forum = wrapImmutable(forum),
-                anti = wrapImmutable(anti),
-                currentPageMin = currentPage,
-                currentPageMax = currentPage,
-                totalPage = totalPage,
-                hasMore = hasMore,
-                nextPagePostId = nextPagePostId,
-                hasPrevious = hasPrevious,
-                firstPostContentRenders = firstPostContentRenders?.toImmutableList()
-                    ?: oldState.firstPostContentRenders,
-                latestPosts = persistentListOf(),
-                postId = postId,
-                seeLz = seeLz,
-                sortType = sortType,
-            )
-
-            is Failure -> oldState.copy(
-                isRefreshing = false,
-                isError = true,
-                error = error.wrapImmutable()
-            )
-        }
-
-        data object Start : Load()
-
-        data class Success(
-            val title: String,
-            val author: User,
-            val user: User,
-            val firstPost: Post?,
-            val data: List<PostItemData>,
-            val threadInfo: ThreadInfo,
-            val forum: SimpleForum,
-            val anti: Anti,
-            val currentPage: Int,
-            val totalPage: Int,
-            val hasMore: Boolean,
-            val nextPagePostId: Long,
-            val hasPrevious: Boolean,
-            val firstPostContentRenders: List<PbContentRender>?,
-            val postId: Long = 0,
-            val seeLz: Boolean = false,
-            val sortType: Int = 0,
-        ) : Load()
-
-        data class Failure(
-            val error: Throwable,
-        ) : Load()
-    }
-
-    sealed class LoadFirstPage : ThreadPartialChange {
-        override fun reduce(oldState: ThreadUiState): ThreadUiState = when (this) {
-            is Start -> oldState.copy(isRefreshing = true)
-            is Success -> oldState.copy(
-                isRefreshing = false,
-                isError = false,
-                error = null,
-                title = title,
-                author = wrapImmutable(author),
-                data = data.toImmutableList(),
-                threadInfo = threadInfo.wrapImmutable(),
-                currentPageMin = currentPage,
-                currentPageMax = currentPage,
-                totalPage = totalPage,
-                hasMore = hasMore,
-                nextPagePostId = nextPagePostId,
-                hasPrevious = hasPrevious,
-                firstPostContentRenders = firstPostContentRenders.toImmutableList(),
-                latestPosts = persistentListOf(),
-                postId = postId,
-                seeLz = seeLz,
-                sortType = sortType,
-            )
-
-            is Failure -> oldState.copy(
-                isRefreshing = false,
-                isError = true,
-                error = error.wrapImmutable(),
-            )
-        }
-
-        data object Start : LoadFirstPage()
-
-        data class Success(
-            val title: String,
-            val author: User,
-            val data: List<PostItemData>,
-            val threadInfo: ThreadInfo,
-            val currentPage: Int,
-            val totalPage: Int,
-            val hasMore: Boolean,
-            val nextPagePostId: Long,
-            val hasPrevious: Boolean,
-            val firstPostContentRenders: List<PbContentRender>,
-            val postId: Long,
-            val seeLz: Boolean,
-            val sortType: Int,
-        ) : LoadFirstPage()
-
-        data class Failure(
-            val error: Throwable
-        ) : LoadFirstPage()
-    }
-
-    sealed class LoadMore : ThreadPartialChange {
-        override fun reduce(oldState: ThreadUiState): ThreadUiState = when (this) {
-            is Start -> oldState.copy(isLoadingMore = true)
-            is Success -> {
-                val uniqueData = data.filterNot { item ->
-                    oldState.data.any { it.post.get { id } == item.post.get { id } }
-                }
-                oldState.copy(
-                    isLoadingMore = false,
-                    author = wrapImmutable(author),
-                    data = (oldState.data + uniqueData).toImmutableList(),
-                    threadInfo = threadInfo.wrapImmutable(),
-                    currentPageMax = currentPage,
-                    totalPage = totalPage,
-                    hasMore = hasMore,
-                    nextPagePostId = nextPagePostId,
-                    latestPosts = persistentListOf(),
-                )
-            }
-
-            is Failure -> oldState.copy(isLoadingMore = false)
-        }
-
-        data object Start : LoadMore()
-
-        data class Success(
-            val author: User,
-            val data: List<PostItemData>,
-            val threadInfo: ThreadInfo,
-            val currentPage: Int,
-            val totalPage: Int,
-            val hasMore: Boolean,
-            val nextPagePostId: Long,
-        ) : LoadMore()
-
-        data class Failure(
-            val errorCode: Int,
-            val errorMessage: String
-        ) : LoadMore()
-    }
-
-    sealed class LoadPrevious : ThreadPartialChange {
-        override fun reduce(oldState: ThreadUiState): ThreadUiState = when (this) {
-            is Start -> oldState.copy(isRefreshing = true)
-            is Success -> oldState.copy(
-                isRefreshing = false,
-                author = wrapImmutable(author),
-                data = (data + oldState.data).toImmutableList(),
-                threadInfo = threadInfo.wrapImmutable(),
-                currentPageMin = currentPage,
-                totalPage = totalPage,
-                hasPrevious = hasPrevious,
-            )
-
-            is Failure -> oldState.copy(isRefreshing = false)
-        }
-
-        data object Start : LoadPrevious()
-
-        data class Success(
-            val author: User,
-            val data: List<PostItemData>,
-            val threadInfo: ThreadInfo,
-            val currentPage: Int,
-            val totalPage: Int,
-            val hasPrevious: Boolean,
-        ) : LoadPrevious()
-
-        data class Failure(
-            val errorCode: Int,
-            val errorMessage: String,
-        ) : LoadPrevious()
-    }
-
-    sealed class LoadLatestPosts : ThreadPartialChange {
-        override fun reduce(oldState: ThreadUiState): ThreadUiState = when (this) {
-            Start -> oldState.copy(isLoadingMore = true)
-            is Success -> {
-                val uniqueData = data.filterNot { item ->
-                    oldState.data.any { it.post.get { id } == item.post.get { id } }
-                }
-                oldState.copy(
-                    isLoadingMore = false,
-                    author = wrapImmutable(author),
-                    data = (oldState.data + uniqueData).toImmutableList(),
-                    threadInfo = threadInfo.wrapImmutable(),
-                    currentPageMax = currentPage,
-                    totalPage = totalPage,
-                    hasMore = hasMore,
-                    nextPagePostId = nextPagePostId,
-                    latestPosts = persistentListOf(),
-                )
-            }
-
-            SuccessWithNoNewPost -> oldState.copy(isLoadingMore = false)
-            is Failure -> oldState.copy(isLoadingMore = false)
-        }
-
-        data object Start : LoadLatestPosts()
-
-        data class Success(
-            val author: User,
-            val data: List<PostItemData>,
-            val threadInfo: ThreadInfo,
-            val currentPage: Int,
-            val totalPage: Int,
-            val hasMore: Boolean,
-            val nextPagePostId: Long,
-        ) : LoadLatestPosts()
-
-        data object SuccessWithNoNewPost : LoadLatestPosts()
-
-        data class Failure(
-            val error: Throwable,
-        ) : LoadLatestPosts()
-    }
-
-    sealed class LoadMyLatestReply : ThreadPartialChange {
-        override fun reduce(oldState: ThreadUiState): ThreadUiState =
-            when (this) {
-                Start -> oldState.copy(isLoadingLatestReply = true)
-                is Success -> {
-                    val continuous = isContinuous || page == oldState.currentPageMax
-                    val replacePostIndexes = oldState.data.mapIndexedNotNull { index, item ->
-                        val replaceItemIndex =
-                            posts.indexOfFirst { it.post.get { id } == item.post.get { id } }
-                        if (replaceItemIndex != -1) index to replaceItemIndex else null
-                    }
-                    val newPost = oldState.data.mapIndexed { index, oldItem ->
-                        val replaceIndex = replacePostIndexes.firstOrNull { it.first == index }
-                        if (replaceIndex != null) posts[replaceIndex.second] else oldItem
-                    }
-                    val addPosts = posts.filter {
-                        !newPost.any { item -> item.post.get { id } == it.post.get { id } }
-                    }
-                    when {
-                        hasNewPost && continuous && isDesc -> {
-                            oldState.copy(
-                                isLoadingLatestReply = false,
-                                isError = false,
-                                error = null,
-                                anti = anti.wrapImmutable(),
-                                data = (addPosts.reversed() + newPost).toImmutableList(),
-                                latestPosts = persistentListOf(),
-                            )
-                        }
-
-                        hasNewPost && continuous && !isDesc -> {
-                            oldState.copy(
-                                isLoadingLatestReply = false,
-                                isError = false,
-                                error = null,
-                                anti = anti.wrapImmutable(),
-                                data = (newPost + addPosts).toImmutableList(),
-                                latestPosts = persistentListOf(),
-                            )
-                        }
-
-                        hasNewPost -> {
-                            oldState.copy(
-                                isLoadingLatestReply = false,
-                                isError = false,
-                                error = null,
-                                anti = anti.wrapImmutable(),
-                                data = newPost.toImmutableList(),
-                                latestPosts = posts.toImmutableList(),
-                            )
-                        }
-
-                        !hasNewPost -> {
-                            oldState.copy(
-                                isLoadingLatestReply = false,
-                                isError = false,
-                                error = null,
-                                anti = anti.wrapImmutable(),
-                                data = newPost.toImmutableList(),
-                                latestPosts = persistentListOf(),
-                            )
-                        }
-
-                        else -> {
-                            oldState.copy(
-                                isLoadingLatestReply = false,
-                                isError = false,
-                                error = null,
-                            )
-                        }
-                    }
-                }
-
-                is Failure -> oldState.copy(
-                    isLoadingLatestReply = false,
-                    isError = true,
-                    error = error.wrapImmutable(),
-                )
-            }
-
-        object Start : LoadMyLatestReply()
-
-        data class Success(
-            val anti: Anti,
-            val posts: List<PostItemData>,
-            val page: Int,
-            val isContinuous: Boolean,
-            val isDesc: Boolean,
-            val hasNewPost: Boolean,
-        ) : LoadMyLatestReply()
-
-        data class Failure(
-            val error: Throwable,
-        ) : LoadMyLatestReply()
-    }
-
-    sealed class ToggleImmersiveMode : ThreadPartialChange {
-        override fun reduce(oldState: ThreadUiState): ThreadUiState = when (this) {
-            is Success -> oldState.copy(isImmersiveMode = isImmersiveMode)
-        }
-
-        data class Success(
-            val isImmersiveMode: Boolean
-        ) : ToggleImmersiveMode()
-    }
-
-    sealed class AddFavorite : ThreadPartialChange {
-        override fun reduce(oldState: ThreadUiState): ThreadUiState {
-            return when (this) {
-                Start -> oldState
-                is Success -> oldState.copy(
-                    threadInfo = oldState.threadInfo?.getImmutable {
-                        updateCollectStatus(
-                            newStatus = 1,
-                            markPostId = markPostId
-                        )
-                    }
-                )
-
-                is Failure -> oldState
-            }
-        }
-
-        object Start : AddFavorite()
-
-        data class Success(
-            val markPostId: Long,
-            val floor: Int
-        ) : AddFavorite()
-
-        data class Failure(
-            val errorCode: Int,
-            val errorMessage: String
-        ) : AddFavorite()
-    }
-
-    sealed class RemoveFavorite : ThreadPartialChange {
-        override fun reduce(oldState: ThreadUiState): ThreadUiState {
-            return when (this) {
-                Start -> oldState
-                Success -> oldState.copy(
-                    threadInfo = oldState.threadInfo?.getImmutable {
-                        updateCollectStatus(
-                            newStatus = 0,
-                            markPostId = 0
-                        )
-                    }
-                )
-
-                is Failure -> oldState
-            }
-        }
-
-        object Start : RemoveFavorite()
-
-        object Success : RemoveFavorite()
-
-        data class Failure(
-            val errorCode: Int,
-            val errorMessage: String
-        ) : RemoveFavorite()
-    }
-
-    sealed class AgreeThread : ThreadPartialChange {
-        override fun reduce(oldState: ThreadUiState): ThreadUiState {
-            return when (this) {
-                is Start -> oldState.copy(
-                    threadInfo = oldState.threadInfo?.getImmutable {
-                        updateAgreeStatus(hasAgree = if (hasAgree) 1 else 0)
-                    }
-                )
-
-                is Success -> oldState.copy(
-                    threadInfo = oldState.threadInfo?.getImmutable {
-                        updateAgreeStatus(hasAgree = if (hasAgree) 1 else 0)
-                    }
-                )
-
-                is Failure -> oldState.copy(
-                    threadInfo = oldState.threadInfo?.getImmutable {
-                        updateAgreeStatus(hasAgree = if (hasAgree) 1 else 0)
-                    }
-                )
-            }
-        }
-
-        data class Start(
-            val hasAgree: Boolean
-        ) : AgreeThread()
-
-        data class Success(
-            val hasAgree: Boolean
-        ) : AgreeThread()
-
-        data class Failure(
-            val hasAgree: Boolean,
-            val errorCode: Int,
-            val errorMessage: String
-        ) : AgreeThread()
-    }
-
-    sealed class PollThread : ThreadPartialChange {
-        override fun reduce(oldState: ThreadUiState): ThreadUiState {
-            return when (this) {
-
-                is Success -> oldState.copy(
-                    threadInfo = oldState.threadInfo?.getImmutable {
-                        this.copy(
-                            poll_info = this.poll_info?.copy(
-                                is_polled = if (isPolled) 1 else 0
-                            )
-                        )
-                    }
-                )
-
-                is Failure -> oldState
-            }
-        }
-
-        data class Success(
-            val isPolled: Boolean
-        ) : PollThread()
-
-        data class Failure(
-            val isPolled: Boolean,
-            val errorCode: Int,
-            val errorMessage: String
-        ) : PollThread()
-    }
-
-    sealed class AgreePost : ThreadPartialChange {
-        private fun List<PostItemData>.updateAgreeStatus(
-            postId: Long,
-            hasAgree: Int
-        ): ImmutableList<PostItemData> {
-            return map { item ->
-                val (holder) = item
-                val (post) = holder
-                if (post.id == postId) {
-                    item.copy(
-                        post = post.updateAgreeStatus(hasAgree).wrapImmutable()
-                    )
-                } else item
-            }.toImmutableList()
-        }
-
-        override fun reduce(oldState: ThreadUiState): ThreadUiState {
-            return when (this) {
-                is Start -> oldState.copy(
-                    data = oldState.data.updateAgreeStatus(postId, if (hasAgree) 1 else 0)
-                )
-
-                is Success -> oldState.copy(
-                    data = oldState.data.updateAgreeStatus(postId, if (hasAgree) 1 else 0)
-                )
-
-                is Failure -> oldState.copy(
-                    data = oldState.data.updateAgreeStatus(postId, if (hasAgree) 1 else 0)
-                )
-            }
-        }
-
-        data class Start(
-            val postId: Long,
-            val hasAgree: Boolean
-        ) : AgreePost()
-
-        data class Success(
-            val postId: Long,
-            val hasAgree: Boolean
-        ) : AgreePost()
-
-        data class Failure(
-            val postId: Long,
-            val hasAgree: Boolean,
-            val errorCode: Int,
-            val errorMessage: String
-        ) : AgreePost()
-    }
-
-    sealed class DeletePost : ThreadPartialChange {
-        override fun reduce(oldState: ThreadUiState): ThreadUiState = when (this) {
-            is Success -> {
-                val deletedPostIndex = oldState.data.indexOfFirst { it.post.get { id } == postId }
-                oldState.copy(
-                    data = oldState.data.removeAt(deletedPostIndex),
-                )
-            }
-
-            is Failure -> oldState
-        }
-
-        data class Success(
-            val postId: Long
-        ) : DeletePost()
-
-        data class Failure(
-            val errorCode: Int,
-            val errorMessage: String
-        ) : DeletePost()
-    }
-
-    sealed class DeleteThread : ThreadPartialChange {
-        override fun reduce(oldState: ThreadUiState): ThreadUiState = oldState
-
-        object Success : DeleteThread()
-
-        data class Failure(
-            val errorCode: Int,
-            val errorMessage: String
-        ) : DeleteThread()
-    }
-}
-
-data class ThreadUiState(
-    val isRefreshing: Boolean = false,
-    val isLoadingMore: Boolean = false,
-    val isLoadingLatestReply: Boolean = false,
-    val isError: Boolean = false,
-    val error: ImmutableHolder<Throwable>? = null,
-
-    val hasMore: Boolean = true,
-    val nextPagePostId: Long = 0,
-    val hasPrevious: Boolean = false,
-    val currentPageMin: Int = 0,
-    val currentPageMax: Int = 0,
-    val totalPage: Int = 0,
-
-    val seeLz: Boolean = false,
-    val sortType: Int = ThreadSortType.SORT_TYPE_DEFAULT,
-    val postId: Long = 0,
-
-    val title: String = "",
-    val author: ImmutableHolder<User>? = null,
-    val user: ImmutableHolder<User> = wrapImmutable(User()),
-    val threadInfo: ImmutableHolder<ThreadInfo>? = null,
-    val firstPost: ImmutableHolder<Post>? = null,
-    val forum: ImmutableHolder<SimpleForum>? = null,
-    val anti: ImmutableHolder<Anti>? = null,
-
-    val firstPostContentRenders: ImmutableList<PbContentRender> = persistentListOf(),
-    val data: ImmutableList<PostItemData> = persistentListOf(),
-    val latestPosts: ImmutableList<PostItemData> = persistentListOf(),
-
-    val isImmersiveMode: Boolean = false,
-) : UiState
-
-sealed interface ThreadUiEvent : UiEvent {
-    data object ScrollToFirstReply : ThreadUiEvent
-
-    data object ScrollToLatestReply : ThreadUiEvent
-
-    data class LoadSuccess(
-        val page: Int
-    ) : ThreadUiEvent
-
-    data class AddFavoriteSuccess(val floor: Int) : ThreadUiEvent
-
-    data object RemoveFavoriteSuccess : ThreadUiEvent
-}
-
-object ThreadSortType {
-    const val SORT_TYPE_ASC = 0
-    const val SORT_TYPE_DESC = 1
-    const val SORT_TYPE_HOT = 2
-    const val SORT_TYPE_DEFAULT = SORT_TYPE_ASC
-}
-
-@Immutable
-data class PostItemData(
-    val post: ImmutableHolder<Post>,
-    val blocked: Boolean = post.get { shouldBlock() },
-    val contentRenders: ImmutableList<PbContentRender> = post.get { this.contentRenders },
-    val subPosts: ImmutableList<SubPostItemData> = post.get { this.subPosts },
-)
