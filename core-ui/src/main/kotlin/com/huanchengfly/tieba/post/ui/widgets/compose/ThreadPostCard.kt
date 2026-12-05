@@ -595,6 +595,7 @@ private fun SubPostItem(
     val menuState = rememberMenuState()
     val author = subPostList.get { author }?.wrapImmutable()
     val isLz = author?.get { id } == threadAuthorId
+    val floorLabel = subPostList.get { floor }.takeIf { it > 0 }?.let { "${it}楼" }
     LongClickMenu(
         menuState = menuState,
         menuContent = {
@@ -662,6 +663,9 @@ private fun SubPostItem(
                     )
                     if (isLz) {
                         AuthorChip(text = stringResource(id = CoreUiR.string.tip_lz))
+                    }
+                    if (floorLabel != null) {
+                        AuthorChip(text = floorLabel)
                     }
                 }
             }
