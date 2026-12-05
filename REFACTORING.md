@@ -971,3 +971,40 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 ### 当前状态（最新）
 
 **P9 可派发。** 编排者可创建 worktree / 分支；`THREAD-PAGE` 与 `THREAD-VIEWMODEL` 按同一域协调，其余 lane 可并行。总控现在暂停，等待派发指令。
+
+## P9 App 初始化收敛报告（2026-12-05）
+
+### 变换内容
+
+1. `63e61988`：`Config` / `ScreenInfo` 抽为 `initializer/AppRuntimeState.kt` 的 `AppConfig` / `AppScreenInfo`；app 内引用点同步收敛。
+2. `60754598`：`ThemeDelegate` 抽为 `initializer/AppThemeDelegate.kt`；`AppSettingsBridge` 改引顶层 delegate，嵌套私有 `packageName` / `isInitialized` 改为显式 `App.INSTANCE.packageName` / `App.isInitialized`。
+3. `ff5572d1`：`bindAppRuntime` 拆成 `CoreRuntimeBindings` 与 `FeatureRuntimeBindings`，聚合入口保留在 `AppInitializers.kt`；拆分前后 runtime 赋值语句逐行 diff 为空。
+4. `5de030a8`：崩溃导出、BlockManager、EmoticonManager 后台尾巴抽为 `AppBackgroundInitializer`；`thread` + `runBlocking` + 异常吞没语义不变。
+5. `da351dee`：前台 Activity 注册表抽为 `AppActivityRegistry`；`App.addActivity/removeActivity/removeAllActivity` 公共入口保留并委托。
+
+### 结果
+
+- `App.kt`：937 行 → 314 行（目标 ≤700）。
+- `AppInitializers.kt`：142 行 → 11 行启动绑定入口。
+- 新增 initializer 分层：runtime state、theme delegate、core bindings、feature bindings、background、activity registry。
+
+### 门 / 审计
+
+| 门 / 审计 | 结果 |
+|---|---|
+| `clean assembleDebug` | PASS（同一 5m21s 综合门内） |
+| `assembleRelease` | PASS，R8 执行，`isShrinkResources=false` |
+| `testDebugUnitTest` | PASS |
+| 启动顺序 | `App.onCreate` 调用顺序保持；后台线程/阻塞/异常语义保持 |
+| runtime 赋值 diff | 拆分前逐行比对一致 |
+| MVI grep | 无 `stateIn(...WhileSubscribed...)` |
+| proto / Room schema / version.properties | 本轮无 diff |
+| core/feature→app | 无 `project(":app")` |
+
+### 边界说明
+
+静态序列与语义等价已核验；本轮未做设备冷启动耗时基准。若编排者需要，可在 lane 合并后补真机冷启动冒烟。
+
+### 当前状态
+
+**P9 APP-INITIALIZER 主体完成，等待编排者合并四条 lane 后进入 FEEDCARD → FORUM-PAGE → USER-PROFILE → THREAD 收口。**
