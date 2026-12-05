@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.page.search
 
+import android.util.Log
 import com.huanchengfly.tieba.post.feature.search.R as FeatureSearchR
 import com.huanchengfly.tieba.post.utils.DatabaseUtil
 import com.huanchengfly.tieba.post.utils.DataRuntime
@@ -59,6 +60,8 @@ class SearchViewModel :
 
     private object SearchPartialChangeProducer :
         PartialChangeProducer<SearchUiIntent, SearchPartialChange, SearchUiState> {
+        private const val TAG = "SearchViewModel"
+
         @OptIn(ExperimentalCoroutinesApi::class)
         override fun toPartialChangeFlow(intentFlow: Flow<SearchUiIntent>): Flow<SearchPartialChange> =
             merge(
@@ -81,6 +84,7 @@ class SearchViewModel :
                 )
             )
         }.catch {
+            Log.e(TAG, "search init failed", it)
             emit(SearchPartialChange.Init.Failure(it.getErrorCode(), it.getErrorMessage()))
         }
 
