@@ -94,6 +94,10 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.video.rememberVideoPlayerC
 import com.huanchengfly.tieba.post.utils.DateTimeUtils
 import com.huanchengfly.tieba.post.utils.EmoticonUtil.emoticonString
 import com.huanchengfly.tieba.post.ui.widgets.compose.ImageRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedBadge
+import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedCardContainer
+import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedForumInfoChip
+import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedThreadContent
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedUserHeader
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.ThreadUserHeader
 import com.huanchengfly.tieba.post.utils.StringUtil
@@ -143,29 +147,14 @@ fun Card(
     action: @Composable (ColumnScope.() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp),
-) {
-    val cardModifier =
-        if (onClick != null) Modifier.debounceClickable(onClick = onClick) else Modifier
-
-    val paddingModifier = if (action != null) Modifier.padding(top = 16.dp)
-    else Modifier.padding(vertical = 16.dp)
-
-    Column(
-        modifier = cardModifier
-            .then(modifier)
-            .then(paddingModifier)
-            .padding(contentPadding)
-    ) {
-        header()
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(top = 8.dp)
-        ) {
-            content()
-        }
-        action?.invoke(this)
-    }
-}
+) = FeedCardContainer(
+    modifier = modifier,
+    header = header,
+    content = content,
+    action = action,
+    onClick = onClick,
+    contentPadding = contentPadding,
+)
 
 @Composable
 fun Badge(
@@ -175,24 +164,14 @@ fun Badge(
     shape: Shape = RoundedCornerShape(100),
     backgroundColor: Color = Color.Black.copy(0.5f),
     contentColor: Color = Color.White,
-) {
-    Row(
-        modifier = modifier
-            .clip(shape)
-            .background(backgroundColor)
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = contentColor,
-            modifier = Modifier.size(12.dp)
-        )
-        Text(text = text, fontSize = 12.sp, color = contentColor)
-    }
-}
+) = FeedBadge(
+    icon = icon,
+    text = text,
+    modifier = modifier,
+    shape = shape,
+    backgroundColor = backgroundColor,
+    contentColor = contentColor,
+)
 
 @Composable
 fun ThreadContent(
@@ -205,130 +184,28 @@ fun ThreadContent(
     isGood: Boolean = false,
     maxLines: Int = 5,
     highlightKeywords: ImmutableList<String> = persistentListOf(),
-) {
-    val content = buildAnnotatedString {
-        if (showTitle) {
-            withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
-                if (isGood) {
-                    withStyle(style = SpanStyle(color = ExtendedTheme.colors.accent)) {
-                        append(stringResource(id = CoreUiR.string.tip_good))
-                    }
-                    append(" ")
-                }
-
-                if (tabName.isNotBlank()) {
-                    append(tabName)
-                    append(" | ")
-                }
-
-                append(title)
-            }
-        }
-        if (showTitle && showAbstract) {
-            append('\n')
-        }
-        if (showAbstract) {
-            append(abstractText.emoticonString)
-        }
-    }
-
-    HighlightText(
-        text = content,
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(modifier),
-        fontSize = 15.sp,
-        lineSpacing = 0.8.sp,
-        overflow = TextOverflow.Ellipsis,
-        maxLines = maxLines,
-        style = MaterialTheme.typography.body1,
-        highlightKeywords = highlightKeywords
-    )
-}
-
-@Composable
-fun FeedCardPlaceholder() {
-    Card(
-        header = { UserHeaderPlaceholder(avatarSize = Sizes.Small) },
-        content = {
-            Text(
-                text = "TitlePlaceholder",
-                style = MaterialTheme.typography.subtitle1,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .placeholder(
-                        visible = true,
-                        color = MaterialTheme.colors.surface,
-                        highlight = PlaceholderHighlight.fade(),
-                    )
-            )
-
-            Text(
-                text = "Text",
-                style = MaterialTheme.typography.body1,
-                fontSize = 15.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .placeholder(
-                        visible = true,
-                        color = MaterialTheme.colors.surface,
-                        highlight = PlaceholderHighlight.fade(),
-                    )
-            )
-        },
-        action = {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                repeat(3) {
-                    ActionBtnPlaceholder(
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
-    )
-}
+) = FeedThreadContent(
+    modifier = modifier,
+    title = title,
+    abstractText = abstractText,
+    tabName = tabName,
+    showTitle = showTitle,
+    showAbstract = showAbstract,
+    isGood = isGood,
+    maxLines = maxLines,
+    highlightKeywords = highlightKeywords,
+)
 
 @Composable
 fun ForumInfoChip(
     imageUriProvider: () -> String?,
     nameProvider: () -> String,
     onClick: () -> Unit,
-) {
-    val imageUri = imageUriProvider()
-    val name = nameProvider()
-    Row(
-        modifier = Modifier
-            .height(IntrinsicSize.Min)
-            .clip(RoundedCornerShape(4.dp))
-            .background(color = ExtendedTheme.colors.chip)
-            .debounceClickable(onClick = onClick)
-            .padding(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        imageUri?.let {
-            Avatar(
-                data = imageUri,
-                contentDescription = stringResource(id = CoreUiR.string.forum_portrait),
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .aspectRatio(1f),
-                shape = RoundedCornerShape(4.dp)
-            )
-        }
-        Text(
-            text = stringResource(id = CoreUiR.string.title_forum_name, name),
-            style = MaterialTheme.typography.body2,
-            color = ExtendedTheme.colors.onChip,
-            fontSize = 12.sp,
-        )
-    }
-}
+) = FeedForumInfoChip(
+    imageUriProvider = imageUriProvider,
+    nameProvider = nameProvider,
+    onClick = onClick,
+)
 
 @Composable
 private fun MediaPlaceholder(
