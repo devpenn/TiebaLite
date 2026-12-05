@@ -227,8 +227,16 @@ internal fun SubPostsContent(
     val lazyListState = rememberLazyListState()
 
     viewModel.onEvent<SubPostsUiEvent.ScrollToSubPosts> {
-        delay(20)
-        lazyListState.scrollToItem(2 + subPosts.indexOfFirst { it.id == subPostId })
+        // 仅“点单条楼中楼进入”时定位到该条；查看全部时保持列表顶部。
+        if (loadFromSubPost && subPostId != 0L) {
+            delay(20)
+            // 官方“楼层消息”效果：楼层主体保持在顶部可见，目标回复定位到视口中部并高亮。
+            // 无统计头时楼层主体后紧跟第一条回复，索引少 1；scrollOffset 负值让目标条上方仍露出上一条内容。
+            lazyListState.scrollToItem(
+                index = 1 + subPosts.indexOfFirst { it.id == subPostId },
+                scrollOffset = -600,
+            )
+        }
     }
 
     val confirmDeleteDialogState = rememberDialogState()
@@ -586,20 +594,25 @@ internal fun SubPostsContent(
                             }
                         }
                     }
-                    stickyHeader(key = "SubPostsHeader") {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(ExtendedTheme.colors.background)
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    id = FeatureMiscR.string.title_sub_posts_header,
-                                    totalCount
-                                ),
-                                style = MaterialTheme.typography.subtitle1
-                            )
+                    // 点单条楼中楼进入（定位视图）不显示统计头，与官方“楼层消息”视图一致。
+                    val showSubPostsHeader = !(isSheet && loadFromSubPost && subPostId != 0L)
+                    val highlightSubPostId = if (showSubPostsHeader) 0L else subPostId
+                    if (showSubPostsHeader) {
+                        stickyHeader(key = "SubPostsHeader") {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(ExtendedTheme.colors.background)
+                                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        id = FeatureMiscR.string.title_sub_posts_header,
+                                        totalCount
+                                    ),
+                                    style = MaterialTheme.typography.subtitle1
+                                )
+                            }
                         }
                     }
                     itemsIndexed(
@@ -617,6 +630,7 @@ internal fun SubPostsContent(
                         SubPostItem(
                             item = item,
                             floorLabel = floorLabel,
+                            highlight = highlightSubPostId != 0L && item.id == highlightSubPostId,
                             postAuthorId = postAuthorId,
                             canDelete = { it.author_id == account?.uid?.toLongOrNull() || it.author?.id == account?.uid?.toLongOrNull() || thread?.get { author?.id } ==  account?.uid?.toLongOrNull() },
                             threadAuthorId = thread?.get { author?.id },
@@ -680,7 +694,7 @@ private fun getDescText(
         time?.takeIf { it > 0 }?.let {
             var ts = it.toString()
             while (ts.length < 13) ts += "0"
-            java.text.SimpleDateFormat("MM-dd", java.util.Locale.getDefault())
+            java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault())
                 .format(java.util.Date(ts.toLong()))
         },
         ipAddress?.takeIf { it.isNotBlank() }
@@ -693,6 +707,7 @@ private fun getDescText(
 private fun SubPostItem(
     item: SubPostItemData,
     floorLabel: String? = null,
+    highlight: Boolean = false,
     postAuthorId: Long? = null,
     threadAuthorId: Long? = null,
     canDelete: (SubPostList) -> Boolean = { false },
@@ -722,6 +737,14 @@ private fun SubPostItem(
         blockedTip = { BlockTip(text = { Text(text = stringResource(id = FeatureMiscR.string.tip_blocked_sub_post)) }) },
         modifier = Modifier
             .fillMaxWidth()
+            .then(
+                // 官方“楼层消息”定位效果：被点进的楼中楼回复带浅色通栏高亮。
+                if (highlight) {
+                    Modifier.background(ExtendedTheme.colors.primary.copy(alpha = 0.12f))
+                } else {
+                    Modifier
+                }
+            )
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         LongClickMenu(

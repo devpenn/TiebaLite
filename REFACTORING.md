@@ -1660,3 +1660,14 @@ thread lane 的定位日志确认 pbPage 协议已成功（`rawPosts=17, replies
 
 ### 门禁
 `assembleDebug` PASS；`assembleRelease` PASS（R8）；`testDebugUnitTest` PASS。
+
+### 楼中楼弹层两类视图与细节对齐（2026-12-05 四轮）
+
+- **两类入口两类视图（对齐官方）**：点「查看全部 N 条回复」= 列表视图（楼层主体卡 + sticky「N 条楼中楼」统计头 + 列表）；点某一条楼中楼回复 = 「楼层消息」视图（楼层主体卡保持可见、目标回复定位到视口中部并带通栏高亮 `primary 12%`、无统计头）。入口 `loadFromSubPost = subPostId != 0L`，定位滚动 `scrollToItem(index, scrollOffset=-600)` 让目标条上方仍露出上一条内容。
+- **「热门|最早」排序**：当前 `PbFloorRequestData` proto 无排序字段（仅 pbPage 有 `floor_sort_type`），盲补字段号无法保证生效，本轮不实现。
+- **身份标签颜色纠正**：楼主/层主统一蓝色描边（官方单色，`#1E88E5`），不再多彩；吧主/小吧主保留红描边（对照官方首帖）；等级徽章按等级取色（蓝/黄等）与身份标签无关。
+- **日期格式**：楼中楼时间行改 `MM-dd HH:mm`；秒级时间戳补齐毫秒（修复显示 `01-22`）。
+- **统计头文案**：`%d 条回复` → `%d 条楼中楼`（对齐官方文案）。
+
+### 门禁
+`assembleDebug` PASS；`assembleRelease` PASS（R8）；`testDebugUnitTest` PASS。真机（vivo V2548A）验证：查看全部视图（主体卡+「9 条楼中楼」+列表）、单条定位视图（主体卡可见+目标条中部高亮）、层主蓝描边、日期带时间。

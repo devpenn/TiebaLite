@@ -697,11 +697,12 @@ private fun SubPostItem(
 }
 
 /**
- * 身份标签官方风格：楼主蓝描边 / 层主橙 / 吧务红（参考贴吧官方楼层头部标签）；
+ * 身份标签官方风格：楼主/层主统一蓝描边（官方单色），吧务红描边；
+ * 等级徽章颜色由等级决定（蓝/黄等），与身份标签无关。
  * 半透明底/描边，明暗主题通用。
  */
 internal val RoleLzColor = Color(0xFF1E88E5)
-internal val RoleFloorOwnerColor = Color(0xFFED6C00)
+internal val RoleFloorOwnerColor = Color(0xFF1E88E5)
 internal val RoleBawuColor = Color(0xFFE53935)
 private val RoleChipShape = RoundedCornerShape(4.dp)
 

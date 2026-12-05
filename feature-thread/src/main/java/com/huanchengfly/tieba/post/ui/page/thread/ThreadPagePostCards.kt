@@ -113,7 +113,8 @@ onDeletePost: (ImmutableHolder<Post>) -> Unit,
                         threadId = threadId,
                         postId = item.get { id },
                         subPostId = it,
-                            loadFromSubPost = false,
+                            // 点单条楼中楼时携带定位目标，弹层打开后滚动定位并高亮该条。
+                            loadFromSubPost = it != 0L,
                             isSheet = true,
                     )
                 )
