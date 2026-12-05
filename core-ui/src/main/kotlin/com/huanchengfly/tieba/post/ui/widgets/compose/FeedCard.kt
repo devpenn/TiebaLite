@@ -166,6 +166,9 @@ fun ThreadShareBtn(
 )
 
 @Composable
+fun FeedCardPlaceholder() = FeedCardPlaceholderSkeleton()
+
+@Composable
 @JvmName("FeedCardForThreadInfo")
 fun FeedCard(
     item: ImmutableHolder<ThreadInfo>,

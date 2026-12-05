@@ -76,9 +76,8 @@ internal fun FeedThreadReplyBtn(
         },
         text = {
             Text(
-                text = if (replyNum == "0" || replyNum.isEmpty())
-                    stringResource(id = CoreUiR.string.title_reply)
-                else replyNum.toLongOrNull()?.getShortNumString() ?: replyNum
+                text = feedActionButtonCount(replyNum)
+                    ?: stringResource(id = CoreUiR.string.title_reply)
             )
         },
         modifier = modifier,
@@ -107,9 +106,8 @@ internal fun FeedThreadAgreeBtn(
         },
         text = {
             Text(
-                text = if (agreeNum == "0" || agreeNum.isEmpty())
-                    stringResource(id = CoreUiR.string.title_agree)
-                else agreeNum.toLongOrNull()?.getShortNumString() ?: agreeNum
+                text = feedActionButtonCount(agreeNum)
+                    ?: stringResource(id = CoreUiR.string.title_agree)
             )
         },
         modifier = modifier,
@@ -133,9 +131,8 @@ internal fun FeedThreadShareBtn(
         },
         text = {
             Text(
-                text = if (shareNum == "0" || shareNum.isEmpty())
-                    stringResource(id = CoreUiR.string.title_share)
-                else shareNum.toLongOrNull()?.getShortNumString() ?: shareNum
+                text = feedActionButtonCount(shareNum)
+                    ?: stringResource(id = CoreUiR.string.title_share)
             )
         },
         modifier = modifier,
