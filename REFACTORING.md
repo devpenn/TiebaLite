@@ -922,6 +922,51 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 | destination 数 | 11 个 `@Destination`，导出列表非空 |
 | MVI grep | feature-misc 无 `SharingStarted.WhileSubscribed` |
 | proto / Room schema / version.properties | 本轮无 diff |
+
+## 登录诊断日志扩展与关键路径审计（2026-12-05）
+
+### 诊断基线
+
+前序 `764365e3 chore: log login api rejection bodies` 已补两处关键诊断：
+
+1. `FailureResponseInterceptor` 在抛 `TiebaApiException` 前记录 `api error url=... code=... body=<1KB>`。
+2. `LoginPage` 的 `fetchAccountFlow.catch` 用 `Log.e("LoginPage", "login failed", it)` 输出完整异常与 cause 链。
+
+### 本轮新增日志 / 兜底
+
+提交 `b30616da fix(log): surface critical error paths`：
+
+| 位置 | 变换 | 目的 |
+|---|---|---|
+| `ConnectivityInterceptor` | timeout/socket/SSL 且 App 认为在线的包装分支补 `Log.w`，两个包装分支均保留原始 cause | 防止“在线但校验态抖动”场景再次只剩无因 `NoConnectivityException` |
+| `FailureResponseInterceptor` | API 错误响应 JSON 解析失败记录 `Log.w` | 区分“响应体可解析但服务端拒绝”与“错误响应体解析失败” |
+| `ProtoFailureResponseInterceptor` | proto CommonResponse decode 失败记录 `Log.w`，仍按原行为透传响应 | 保留防卡死兜底，但不再静默 |
+| `AccountUtil.init` | 当前账号恢复失败记录 `Log.w` | 消除启动期数据库/Preferences 异常静默 |
+| `AccountUtil.newAccount` | 数据库保存失败记录 `Log.e` 并回调 `-1` | 恢复 LoginPage 已有的数据库失败 UI 分支，同时避免协程静默死亡 |
+| `AccountUtil.switchAccount` | 账号读取失败记录账号 id 与 `Log.w` | 账号切换失败不再只剩 false |
+| `WebView.onReceivedError` | 记录 url、error code 与 description | 登录 WebView 页加载失败可从 logcat 归因 |
+| `ClientUtils.sync` | `printStackTrace` 升级为 `Log.w` | 登录参数依赖的 clientId/sampleId 同步失败保留可检索日志 |
+
+### 审计结论
+
+| 路径 | 结论 |
+|---|---|
+| 全部 Retrofit 拦截器 | 除上述三个 response/error 包装点外，`DropInterceptor`、`ForceLoginInterceptor`、`CommonParamInterceptor`、`StParamInterceptor`、cookie/header/sign 拦截器均无 catch 吞点 |
+| `AccountAuthGatewayBridge.loginFlow / initNickNameFlow / fetchAccount` | 无吞错；异常穿透到 `LoginPage` catch |
+| `AccountUtil.fetchAccountFlow / exit` | 无 catch 吞点；fetch 失败穿透到 LoginPage，exit 维持原直抛路径 |
+| `GlobalEvent / AccountSwitched` | 无 catch 吞点 |
+| `LoginPage / WebView.onPageFinished` | LoginPage 失败已有完整日志；onPageFinished 无异常分支，不需要包装 |
+| 全仓 catch/runCatching 清点 | 共 139 处；本轮只改登录/账号/网络/WebView 关键路径，未把非登录媒体、缓存、主题、历史等 UI 路径纳入行为变换 |
+| 首启参数时序 | `CuidUtils` 与 `UIDUtil.finalCUID` 同步生成；`ClientUtils.clientId/sampleId/baiduId/activeTimestamp` 在 App init 后异步加载并同步。登录页人工输入验证码的耗时通常晚于该链路，暂不改成同步阻塞；若新日志显示请求时字段缺失，再按证据修时序 |
+
+### D8：验证码输入框首字符被吞
+
+用户实测百度短信验证码输入框第一个数字丢失。已核对 `feature-misc` WebView 包装、`LoginPage` 和 `ImeInsetsConnection`：
+
+1. 包装层没有 `setOnKeyListener`、`dispatchKeyEvent`、Compose key event 拦截、手动 requestFocus/clearFocus；LoginPage 也未使用 `imeNestedScroll`。
+2. 已 fetch 上游 `HuanCheng65/TiebaLite` 当前 `4.0-dev`（`9295d1b5`）对照：`ui/widgets/compose/WebView.kt` 与本仓除本轮新增 `onReceivedError` 日志外内容一致；LoginPage 的 `WebView(...).onCreated` settings 与上游逐行相同。
+
+结论：**不是 P8/misc 迁移回归**，定性为上游/Compose `AndroidView` + WebView/ROM IME 层已知问题，本轮不做焦点猜测性修复，任务书和冒烟清单应标注“上游已知问题”。若后续真机日志确认焦点时序，再单独做最小回归实验。
 | core/feature→app | feature-misc 无 `project(":app")`；无 `App`/`BaseActivity`/app-only utils import |
 | feature→feature | 无其他 feature 源码/generated destination import |
 | typealias / compatibility grep | 无新建 typealias、Compatibility、DestinationExports |
