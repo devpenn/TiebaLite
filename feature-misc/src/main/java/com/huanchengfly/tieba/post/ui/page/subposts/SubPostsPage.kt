@@ -66,6 +66,7 @@ import com.huanchengfly.tieba.post.api.models.protos.plainText
 import com.huanchengfly.tieba.post.api.models.protos.renders
 import com.huanchengfly.tieba.post.ui.common.PbContentRender
 import com.huanchengfly.tieba.post.ui.common.TextContentRender
+import com.huanchengfly.tieba.post.ui.common.SubPostContentFontSize
 import com.huanchengfly.tieba.post.ui.models.SubPostItemData
 import com.huanchengfly.tieba.post.arch.ImmutableHolder
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
@@ -978,7 +979,7 @@ private fun SubPostsMessageRow(
                     .padding(top = 5.dp)
                     .fillMaxWidth(),
             ) {
-                styledContentRenders.fastForEach { it.Render() }
+                styledContentRenders.fastForEach { it.Render(SubPostContentFontSize) }
             }
             Text(
                 text = getDescText(time, ipAddress),

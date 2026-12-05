@@ -58,7 +58,7 @@ import com.huanchengfly.tieba.post.utils.appPreferences
 @Stable
 interface PbContentRender {
     @Composable
-    fun Render()
+    fun Render(fontSize: TextUnit = 15.sp)
 
     fun toAnnotationString(): AnnotatedString {
         return buildAnnotatedString {}
@@ -76,10 +76,10 @@ data class TextContentRender(
     }
 
     @Composable
-    override fun Render() {
+    override fun Render(fontSize: TextUnit) {
         PbContentText(
             text = text,
-            fontSize = 15.sp,
+            fontSize = fontSize,
             style = MaterialTheme.typography.body1,
             lineSpacing = 0.8.sp
         )
@@ -134,7 +134,7 @@ data class PicContentRender(
     val photoViewData: PhotoViewData? = null,
 ) : PbContentRender {
     @Composable
-    override fun Render() {
+    override fun Render(fontSize: TextUnit) {
         val widthFraction =
             if (LocalWindowSizeClass.current.widthSizeClass == WindowWidthSizeClass.Compact) 1f else 0.5f
         val context = LocalContext.current
@@ -182,7 +182,7 @@ data class VoiceContentRender(
     val duration: Int
 ) : PbContentRender {
     @Composable
-    override fun Render() {
+    override fun Render(fontSize: TextUnit) {
         val voiceUrl = remember(voiceMd5) {
             "https://tiebac.baidu.com/c/p/voice?voice_md5=$voiceMd5&play_from=pb_voice_play"
         }
@@ -203,7 +203,7 @@ data class VideoContentRender(
     val height: Int
 ) : PbContentRender {
     @Composable
-    override fun Render() {
+    override fun Render(fontSize: TextUnit) {
         val widthFraction =
             if (LocalWindowSizeClass.current.widthSizeClass == WindowWidthSizeClass.Compact) 1f else 0.5f
         val context = LocalContext.current
@@ -241,12 +241,16 @@ data class VideoContentRender(
                 )
             }
         }
+
     }
 
     override fun toString(): String {
         return "[视频]"
     }
 }
+
+/** 楼中楼列表/弹层统一使用预览态字号，避免展开后视觉跳档。 */
+val SubPostContentFontSize = 13.sp
 
 @Composable
 fun PbContentText(
