@@ -323,7 +323,6 @@ fun ThreadPage(
             )
         )
     }
-
     ThreadCollectBackDialog(
         isCollected = isCollected,
         bottomSheetVisible = bottomSheetState.isVisible,
@@ -417,8 +416,6 @@ fun ThreadPage(
             )
         }
     )
-
-
     ProvideNavigator(navigator = navigator) {
         StateScreen(
             modifier = Modifier.fillMaxSize(),
