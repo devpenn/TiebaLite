@@ -1,9 +1,20 @@
 plugins {
-    alias(libs.plugins.tieba.android.compose.library)
+    alias(libs.plugins.tieba.android.library)
+    alias(libs.plugins.wire)
 }
 
 android {
     namespace = "com.huanchengfly.tieba.post.core.proto"
+}
+
+wire {
+    sourcePath {
+        srcDir("src/main/protos")
+    }
+
+    kotlin {
+        android = true
+    }
 }
 
 dependencies {
