@@ -12,6 +12,7 @@ import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Process
 import android.webkit.WebView
+import com.huanchengfly.tieba.post.initializer.AppActivityRegistry
 import com.huanchengfly.tieba.post.initializer.AppConfig
 import com.huanchengfly.tieba.post.initializer.AppScreenInfo
 import com.huanchengfly.tieba.post.initializer.ThemeDelegate
@@ -94,7 +95,6 @@ import java.nio.ByteBuffer
 
 @HiltAndroidApp
 class App : Application(), SketchFactory {
-    private val mActivityList: MutableList<Activity> = mutableListOf()
 
     @RequiresApi(api = 28)
     private fun setWebViewPath(context: Context) {
@@ -184,36 +184,17 @@ class App : Application(), SketchFactory {
         return resources
     }
 
-    /**
-     * 添加Activity
-     */
     fun addActivity(activity: Activity) {
-        // 判断当前集合中不存在该Activity
-        if (!mActivityList.contains(activity)) {
-            mActivityList.add(activity) //把当前Activity添加到集合中
-        }
+        AppActivityRegistry.add(activity)
     }
 
-    /**
-     * 销毁单个Activity
-     */
     @JvmOverloads
     fun removeActivity(activity: Activity, finish: Boolean = false) {
-        //判断当前集合中存在该Activity
-        if (mActivityList.contains(activity)) {
-            mActivityList.remove(activity) //从集合中移除
-            if (finish) activity.finish() //销毁当前Activity
-        }
+        AppActivityRegistry.remove(activity, finish)
     }
 
-    /**
-     * 销毁所有的Activity
-     */
     fun removeAllActivity() {
-        //通过循环，把集合中的所有Activity销毁
-        for (activity in mActivityList) {
-            activity.finish()
-        }
+        AppActivityRegistry.removeAll()
     }
 
 
