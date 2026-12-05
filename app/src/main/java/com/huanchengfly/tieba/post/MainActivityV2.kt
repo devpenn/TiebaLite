@@ -79,6 +79,7 @@ import com.huanchengfly.tieba.post.components.ClipBoardLink
 import com.huanchengfly.tieba.post.components.ClipBoardLinkDetector
 import com.huanchengfly.tieba.post.components.ClipBoardThreadLink
 import com.huanchengfly.tieba.post.services.NotifyJobService
+import com.huanchengfly.tieba.post.widgets.HotTopicWidgetWorker
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.page.AggregatedNavGraphs
 import com.huanchengfly.tieba.post.ui.page.thread.ThreadPageExtra
@@ -353,6 +354,10 @@ class MainActivityV2 : BaseComposeActivity() {
             ClientUtils.setActiveTimestamp()
         }
         intent?.let { checkIntent(it) }
+        runCatching {
+            HotTopicWidgetWorker.schedule(this)
+            HotTopicWidgetWorker.refreshOnAppOpen(this)
+        }
         // 启动后台检测新版本（GitHub Release），开关见更多设置「启动时自动检查更新」
         launch {
             if (appPreferences.autoCheckUpdate) {

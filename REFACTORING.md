@@ -1553,3 +1553,14 @@ thread lane 的定位日志确认 pbPage 协议已成功（`rawPosts=17, replies
   - `TipScreen` 默认可滚动的调用点（StateScreen/Error/Home/UserPost）都在 `fillMaxSize` 或 StateScreen 有界容器内；thread 空 tip已显式关闭滚动。
   - 普通 Page 内 `verticalScroll`（Home/User/Forum/Settings/Search 等）父级均为 Scaffold/Box 有界约束，不在 sheet/dialog 无限高场景。
 - **门禁**：`assembleDebug` PASS、`assembleRelease` PASS（R8 执行）、`testDebugUnitTest` PASS。代码修复 commit：`84931dff`。
+
+### 话题榜组件重做（vivo 原子组件兼容）（2026-12-05）
+
+- **为什么重做**：旧版 `provideGlance` 在无缓存时先等 `topicListFlow` 网络返回才 `provideContent`，vivo OriginOS 的 widget 绑定窗口内迟迟收不到 RemoteViews，表现成选择器预览空白和「无法添加小部件」。旧版也没有 override Glance 1.1+ 的 `providePreview`，并且 `LazyColumn` 在 OriginOS 属于高风险第三方桌面兼容面。
+- **缓存优先**：新增 `HotTopicWidgetRepository`，协议成功结果序列化成 `HotTopicWidgetCache` 后写入 app DataStore。`provideGlance` 只先读缓存并立刻 `provideContent`；缓存损坏或缺失显示打开 app 的空态，绝不阻塞在网络。
+- **异步刷新**：首帧后由 `HotTopicWidgetRefresher` 延迟 750ms 拉一次（仍受 45 分钟时效约束），成功写缓存并通过 `GlanceAppWidgetManager.update` 刷新全部已放置实例；失败保留旧缓存。App 打开时 `MainActivityV2` 调度 `HotTopicWidgetWorker`，另有 WorkManager 45 分钟周期兜底，网络约束 + 退避重试。
+- **静态预览**：`HotTopicWidgetBase.providePreview` 用 `HotTopicWidgetPreview` 固定 5/8 条样本渲染，Android 12+ 选择器不读缓存也不联网；provider XML 继续保留 `previewLayout` 作为低版本/桌面兜底。两个 XML 同步改成新版静态外观。
+- **OriginOS 兼容**：移除旧版 `LazyColumn`、逐条点击和刷新按钮。窄版固定前 5 条单列；宽版固定前 8 条并按两列（每列 4 条）布局。整卡统一发 `tblite://hot_page`，`MainActivityV2.checkIntent` 映射到现有 `HotPageDestination`。Receiver 类名和 Manifest receiver 声明保持不变。
+- **行为等价**：数据仍来自同一 `TiebaApi.topicListFlow()`，先保留主 `topic_list`，再按 topic id/topic name 去重补齐 `topic_bang` 可跳帖条目；展示字段仍是 topic 名、讨论数短文案和排名。
+- **文件清单**：`widgets/HotTopicWidget.kt`（完全重写）、`widgets/HotTopicWidgetModels.kt`、`widgets/HotTopicWidgetRepository.kt`、`widgets/HotTopicWidgetPreview.kt`、`widgets/HotTopicWidgetWorker.kt`、`MainActivityV2.kt`、两个 provider XML、两个 preview layout、`app/src/test/.../HotTopicWidgetCacheTest.kt`。
+- **红线核对**：`initialLayout` 仍是 `glance_default_loading_layout`；未改 `version.properties`、release `shrinkResources`、proto 包路径、Room schema；无 feature→app 依赖；只复用 DataStore/WorkManager/Glance/kotlinx-serialization 既有依赖。
