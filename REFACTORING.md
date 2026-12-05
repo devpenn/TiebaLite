@@ -1200,3 +1200,78 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 2. 真机后台已有账号数据；启动包含该状态，不是空白首装。
 3. 帧窗口含输入间歇，`87.4 fps` 是吞吐而非连续满帧率；优化对比必须保持同一脚本/设备/刷新率。
 4. `NotifyJobService` 在基线期间暴露未注入 `ITiebaApi` 的崩溃，已按 `cf70855a` 修复。
+
+## P11 性能优化报告（2026-12-05）
+
+### 启动路径
+
+| 变换 | 提交 | 结果 |
+|---|---|---|
+| `AppIconUtil.setIcon()` 从 `onCreate` 主线程移到 `app-icon-init` 后台线程 | `9d23f65e` | Android 35 emulator debug 冷启动中位数 **1642ms → 1542ms（-100ms / -6.1%）**；6 次 COLD：1522/1673/1562/1514/1600/1488ms |
+| 不采纳延迟 `AppConfig.init` / `AccountUtil.init` | 无 | 两者供首批网络协议与账号态使用；提前后台化会改变首屏请求字段和登录态时序，无等价保障 |
+
+### Baseline Profile
+
+| 状态 | 冷启动中位数 | 备注 |
+|---|---|---|
+| release 无手工 profile | 526ms | 6 次 COLD：574/522/520/500/530/536ms |
+| release + `app/src/main/baseline-prof.txt` | **515ms** | 6 次 COLD：535/481/489/536/495/537ms；**-11ms / -2.1%** |
+| Profile 体积 | APK 内 `assets/dexopt/baseline.prof` 17,713 字节 | 覆盖 App / MainActivity / initializer / 启动 API 装配类 |
+
+提升幅度较小，处于同机噪声边缘；保留原因是启动类加载路径收益方向明确、体积成本可忽略。后续若引入 Macrobenchmark，应重新生成方法级 profile 并复测。
+
+### Compose 稳定性审计
+
+1. 拆分 lane 保留 `FeedCard` 原公开 facade、签名、默认值和 `@JvmName`；`ThreadPage`/`ThreadViewModel` 只下拆内部实现，不改变 MVI 语义。
+2. `media` 参数继续 `ImmutableList<ImmutableHolder<Media>>`；关键 state/list 走既有 immutable 模型，proto 包路径仍在全局 stability 配置内。
+3. 采纳的重组健康观测来自合并后真机主页滚动：1224 frames、janky 0.33%、P50/P90/P95/P99 = 5/8/9/32ms。无拆分前帧数据，因此不声称“重组优化提升”；该数据是后续回归阈值。
+
+### 未采纳 / 后续
+
+- `feedActionButtonCount` 已用 4 条单测锁定行为，无需额外 UI 重组优化。
+- Baseline Profile 现为手工类级 seed；后续可用 Macrobenchmark 生成方法级 profile。
+
+## P12 收尾报告（2026-12-05）
+
+### P9 合并与旧→新映射总表
+
+| Lane | 合并 | 源文件旧 → 新 |
+|---|---|---|
+| FEEDCARD | `a782806c` | `FeedCard.kt` 1109 → 249 行 |
+| FORUM-PAGE | `1c8b45e6` | `ForumPage.kt` 1231 → 417 行 |
+| USER-PROFILE | `130fbd2d` | `UserProfilePage.kt` 1194 → 277 行 |
+| THREAD | `a4ebfebc` | `ThreadPage.kt` 2181 → 600 行；`ThreadViewModel.kt` 1325 → 497 行 |
+| APP-INITIALIZER | 主线直接提交 | `App.kt` 937 → 311 行；`AppInitializers.kt` 142 → 11 行 |
+
+### 收口裁决
+
+1. **JUnit 依赖**：不上收 convention。当前仅 `feature-thread` / `core-ui` / `app` 有单测源码；给六域统一注入会让四个无测试 feature 携带未用 test scope。待第二个 feature 补测试后，再上收到 `tieba-android-feature`。
+2. **嵌套 PartialChange**：全仓源码 grep 无 `ThreadPartialChange` 反射、`Class.forName`、`ServiceLoader` 或旧 `ThreadPartialChange.Load` 类 qualified 调用；现为 top-level `ThreadPartialChange` + top-level `internal sealed class` 变体，同包 internal 可见性足够。
+3. **FeedCard facade**：保留。删除需批量切全部调用方 import，属于后续 API 收口，不属于本轮死代码。
+4. **死代码清理**：删除 `App` 无引用的 `PhotoViewActivity` / `RouteRuntime` import 与 `TAG`；确认 `stash list` 为空，前任 `MiscPostCard` stash 已在 `60f9fa54` 恢复后删除。
+
+### 最终门
+
+| 门 / 审计 | 结果 |
+|---|---|
+| `clean assembleDebug` | PASS（最终 2m9s 综合门内） |
+| `assembleRelease` | PASS，R8 执行，`isShrinkResources=false`，APK 含 baseline profile |
+| `testDebugUnitTest` | PASS，含 `core-ui` 4 条 feed count 测试与 thread reducer 测试 |
+| MVI grep | 无 `stateIn(...WhileSubscribed...)` |
+| proto / Room schema / version.properties | P9/P10/P11/P12 无 diff |
+| core/feature→app | 无 `project(":app")` |
+
+### 真机冒烟清单（待执行）
+
+1. 帖子详情：进入、楼内图片、点赞、回复、子帖展开、沉浸模式。
+2. 首页 Feed：刷新、图片/视频卡片、视频全屏、转帖预览。
+3. 动态主题：亮/暗、AMOLED、自定义色、半透明主题切换后重启。
+4. 小组件：热门话题窄版/宽版添加、手动刷新、点击跳转。
+5. Settings：主题、图片加载、字体缩放、通知、应用图标变更。
+6. 搜索：贴吧、帖子、用户、历史记录。
+7. Forum：进入、刷新、排序筛选、签到、关注。
+8. User：资料、关注/粉丝、拉黑、编辑入口。
+
+### 当前状态（最终）
+
+**P8、P9 完成；P10 基线、P11 可证优化、P12 收尾完成。** 本轮在 `feature/arch-refactor` 保持单一主线，四条 lane merge 均为 no-ff，最终工作区干净。
