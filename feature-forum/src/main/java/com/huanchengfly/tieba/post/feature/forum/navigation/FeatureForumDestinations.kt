@@ -1,6 +1,7 @@
 package com.huanchengfly.tieba.post.feature.forum.navigation
 
+import com.huanchengfly.tieba.post.ui.page.forum.featureForumDestinations
 import com.ramcosta.composedestinations.spec.DestinationSpec
 
-/** Lane 合并后由对应 feature 目的地列表填充；空列表保证 :app 可先预接线。 */
-val featureForumDestinations: List<DestinationSpec<*>> = emptyList()
+/** :app 聚合入口；只导出 forum 域的四个 @Destination 页面。 */
+val featureForumDestinations: List<DestinationSpec<*>> = featureForumDestinations

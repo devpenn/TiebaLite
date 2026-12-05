@@ -1,6 +1,6 @@
 package com.huanchengfly.tieba.post.repository
 
-import com.huanchengfly.tieba.post.App
+import com.huanchengfly.tieba.post.HostDisplayRuntime
 import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.api.models.protos.ThreadInfo
 import com.huanchengfly.tieba.post.api.models.protos.User
@@ -38,7 +38,7 @@ object FrsPageRepository {
                 if (response.data_ == null) throw TiebaUnknownException
                 val data = requireNotNull(response.data_)
                 val threadList = attachAuthors(data.user_list, data.thread_list)
-                    .filter { !App.INSTANCE.appPreferences.blockVideo || it.videoInfo == null }
+                    .filter { !HostDisplayRuntime.context().appPreferences.blockVideo || it.videoInfo == null }
                     .filter { it.ala_info == null } // 去他妈的直播
                 response.copy(data_ = data.copy(thread_list = threadList))
             }
@@ -58,7 +58,7 @@ object FrsPageRepository {
                 if (response.data_ == null) throw TiebaUnknownException
                 val data = requireNotNull(response.data_)
                 val threadList = attachAuthors(data.user_list, data.thread_list)
-                    .filter { !App.INSTANCE.appPreferences.blockVideo || it.videoInfo == null }
+                    .filter { !HostDisplayRuntime.context().appPreferences.blockVideo || it.videoInfo == null }
                     .filter { it.ala_info == null } // 去他妈的直播
                 response.copy(data_ = data.copy(thread_list = threadList))
             }

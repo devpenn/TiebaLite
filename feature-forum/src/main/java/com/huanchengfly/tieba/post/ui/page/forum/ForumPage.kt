@@ -83,7 +83,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import com.eygraber.compose.placeholder.PlaceholderHighlight
 import com.eygraber.compose.placeholder.material.fade
 import com.eygraber.compose.placeholder.material.placeholder
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.forum.R as FeatureForumR
 import com.huanchengfly.tieba.post.api.models.protos.frsPage.ForumInfo
 import com.huanchengfly.tieba.post.arch.GlobalEvent
 import com.huanchengfly.tieba.post.arch.ImmutableHolder
@@ -101,9 +101,8 @@ import com.huanchengfly.tieba.post.toastShort
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.ProvideNavigator
-import com.huanchengfly.tieba.post.ui.page.destinations.ForumDetailPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.ForumSearchPostPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.ReplyPageDestination
+import com.huanchengfly.tieba.post.ui.page.forum.destinations.ForumDetailPageDestination
+import com.huanchengfly.tieba.post.ui.page.forum.destinations.ForumSearchPostPageDestination
 import com.huanchengfly.tieba.post.ui.page.forum.generaltablist.GeneralTabListPage
 import com.huanchengfly.tieba.post.ui.page.forum.generaltablist.GeneralTabListUiEvent
 import com.huanchengfly.tieba.post.ui.page.forum.threadlist.ForumThreadListPage
@@ -125,6 +124,10 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.ScrollableTabRow
 import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
 import com.huanchengfly.tieba.post.ui.widgets.compose.TabClickMenu
 import com.huanchengfly.tieba.post.ui.widgets.compose.Toolbar
+import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.ReplyRouteRequest
+import com.huanchengfly.tieba.post.ui.widgets.compose.ThreadRouteRequest
+import com.huanchengfly.tieba.post.ui.widgets.compose.HostActionRuntime
 import com.huanchengfly.tieba.post.ui.widgets.compose.debounceClickable
 import com.huanchengfly.tieba.post.ui.widgets.compose.picker.ListSinglePicker
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
@@ -133,9 +136,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.states.StateScreen
 import com.huanchengfly.tieba.post.utils.AccountUtil.LocalAccount
 import com.huanchengfly.tieba.post.utils.HistoryUtil
 import com.huanchengfly.tieba.post.utils.StringUtil.getShortNumString
-import com.huanchengfly.tieba.post.utils.TiebaUtil
 import com.huanchengfly.tieba.post.utils.appPreferences
-import com.huanchengfly.tieba.post.utils.requestPinShortcut
 import com.ramcosta.composedestinations.annotation.DeepLink
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
@@ -188,7 +189,7 @@ private fun ForumHeaderPlaceholder(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = stringResource(id = R.string.title_forum, forumName),
+                    text = stringResource(id = FeatureForumR.string.title_forum, forumName),
                     style = MaterialTheme.typography.h6,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -205,7 +206,7 @@ private fun ForumHeaderPlaceholder(
                         )
                         .padding(horizontal = 18.dp, vertical = 6.dp)
                 ) {
-                    Text(text = stringResource(id = R.string.button_sign_in), fontSize = 13.sp)
+                    Text(text = stringResource(id = FeatureForumR.string.button_sign_in), fontSize = 13.sp)
                 }
             }
         }
@@ -247,7 +248,7 @@ private fun ForumHeader(
                     )
                 ) {
                     Text(
-                        text = stringResource(id = R.string.title_forum, forum.name),
+                        text = stringResource(id = FeatureForumR.string.title_forum, forum.name),
                         style = MaterialTheme.typography.h6,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -276,7 +277,7 @@ private fun ForumHeader(
                         )
                         Text(
                             text = stringResource(
-                                id = R.string.tip_forum_header_liked,
+                                id = FeatureForumR.string.tip_forum_header_liked,
                                 forum.user_level.toString(),
                                 forum.level_name
                             ),
@@ -304,13 +305,13 @@ private fun ForumHeader(
                     val signInInfo = forum.sign_in_info
                     val signInUser = signInInfo?.user_info
                     val text = when {
-                        forum.is_like != 1 -> stringResource(id = R.string.button_follow)
+                        forum.is_like != 1 -> stringResource(id = FeatureForumR.string.button_follow)
                         signInUser?.is_sign_in == 1 -> stringResource(
-                            id = R.string.button_signed_in,
+                            id = FeatureForumR.string.button_signed_in,
                             signInUser.cont_sign_num
                         )
 
-                        else -> stringResource(id = R.string.button_sign_in)
+                        else -> stringResource(id = FeatureForumR.string.button_sign_in)
                     }
                     Text(text = text, fontSize = 13.sp)
                 }
@@ -325,27 +326,27 @@ private fun ForumHeader(
 //        ) {
 //            StatCardItem(
 //                statNum = forum.member_num,
-//                statText = stringResource(id = R.string.text_stat_follow)
+//                statText = stringResource(id = FeatureForumR.string.text_stat_follow)
 //            )
 //            HorizontalDivider(color = Color(if (ExtendedTheme.colors.isNightMode) 0xFF808080 else 0xFFDEDEDE))
 //            StatCardItem(
 //                statNum = forum.thread_num,
-//                statText = stringResource(id = R.string.text_stat_threads)
+//                statText = stringResource(id = FeatureForumR.string.text_stat_threads)
 //            )
 //            HorizontalDivider(color = Color(if (ExtendedTheme.colors.isNightMode) 0xFF808080 else 0xFFDEDEDE))
 //            StatCardItem(
 //                statNum = forum.post_num,
-//                statText = stringResource(id = R.string.title_stat_posts_num)
+//                statText = stringResource(id = FeatureForumR.string.title_stat_posts_num)
 //            )
 //        }
     }
 }
 
 private fun shareForum(context: Context, forumName: String) {
-    TiebaUtil.shareText(
+    HostActionRuntime.share(
         context,
         "https://tieba.baidu.com/f?kw=$forumName",
-        context.getString(R.string.title_forum, forumName)
+        context.getString(FeatureForumR.string.title_forum, forumName)
     )
 }
 
@@ -359,7 +360,7 @@ private suspend fun sendToDesktop(
         context,
         "forum_${forum.id}",
         forum.avatar,
-        context.getString(R.string.title_forum, forum.name),
+        context.getString(FeatureForumR.string.title_forum, forum.name),
         Intent(Intent.ACTION_VIEW).setData(Uri.parse("tblite://forum/${forum.name}")),
         onSuccess = onSuccess,
         onFailure = onFailure
@@ -389,7 +390,7 @@ fun ForumPage(
     viewModel.onEvent<ForumUiEvent.SignIn.Success> {
         snackbarHostState.showSnackbar(
             message = context.getString(
-                R.string.toast_sign_success,
+                FeatureForumR.string.toast_sign_success,
                 "${it.signBonusPoint}",
                 "${it.userSignRank}"
             )
@@ -398,7 +399,7 @@ fun ForumPage(
     viewModel.onEvent<ForumUiEvent.SignIn.Failure> {
         snackbarHostState.showSnackbar(
             message = context.getString(
-                R.string.toast_sign_failed,
+                FeatureForumR.string.toast_sign_failed,
                 it.errorMsg
             )
         )
@@ -406,7 +407,7 @@ fun ForumPage(
     viewModel.onEvent<ForumUiEvent.Like.Success> {
         snackbarHostState.showSnackbar(
             message = context.getString(
-                R.string.toast_like_success,
+                FeatureForumR.string.toast_like_success,
                 it.memberSum,
             )
         )
@@ -414,7 +415,7 @@ fun ForumPage(
     viewModel.onEvent<ForumUiEvent.Like.Failure> {
         snackbarHostState.showSnackbar(
             message = context.getString(
-                R.string.toast_like_failed,
+                FeatureForumR.string.toast_like_failed,
                 it.errorMsg
             )
         )
@@ -422,14 +423,14 @@ fun ForumPage(
     viewModel.onEvent<ForumUiEvent.Unlike.Success> {
         snackbarHostState.showSnackbar(
             message = context.getString(
-                R.string.toast_unlike_success
+                FeatureForumR.string.toast_unlike_success
             )
         )
     }
     viewModel.onEvent<ForumUiEvent.Unlike.Failure> {
         snackbarHostState.showSnackbar(
             message = context.getString(
-                R.string.toast_unlike_failed,
+                FeatureForumR.string.toast_unlike_failed,
                 it.errorMsg
             )
         )
@@ -511,7 +512,7 @@ fun ForumPage(
             val (forum) = forumInfo as ImmutableHolder<ForumInfo>
             HistoryUtil.saveHistory(
                 History(
-                    title = context.getString(R.string.title_forum, forum.name),
+                    title = context.getString(FeatureForumR.string.title_forum, forum.name),
                     timestamp = System.currentTimeMillis(),
                     avatar = forum.avatar,
                     type = HistoryUtil.TYPE_FORUM,
@@ -533,7 +534,7 @@ fun ForumPage(
             title = {
                 Text(
                     text = stringResource(
-                        id = R.string.title_dialog_unfollow_forum,
+                        id = FeatureForumR.string.title_dialog_unfollow_forum,
                         forumName
                     )
                 )
@@ -571,14 +572,14 @@ fun ForumPage(
         if (account == null) {
             context.toastShort(CoreUiR.string.title_not_logged_in)
         } else if (forumInfo != null) {
-            navigator.navigate(
-                ReplyPageDestination(
+            RouteRuntime.navigateReply(
+                ReplyRouteRequest(
                     forumId = forumInfo!!.get { id },
                     forumName = forumName,
                     threadId = 0L,
                 )
             )
-        } else context.toastShort(R.string.toast_add_thread_failed)
+        } else context.toastShort(FeatureForumR.string.toast_add_thread_failed)
     }
 
     ProvideNavigator(navigator = navigator) {
@@ -614,7 +615,7 @@ fun ForumPage(
                                     dismiss()
                                 }
                             ) {
-                                Text(text = stringResource(id = R.string.title_share))
+                                Text(text = stringResource(id = FeatureForumR.string.title_share))
                             }
                             DropdownMenuItem(
                                 onClick = {
@@ -628,7 +629,7 @@ fun ForumPage(
                                                     coroutineScope.launch {
                                                         snackbarHostState.showSnackbar(
                                                             message = context.getString(
-                                                                R.string.toast_send_to_desktop_success
+                                                                FeatureForumR.string.toast_send_to_desktop_success
                                                             )
                                                         )
                                                     }
@@ -637,7 +638,7 @@ fun ForumPage(
                                                     coroutineScope.launch {
                                                         snackbarHostState.showSnackbar(
                                                             message = context.getString(
-                                                                R.string.toast_send_to_desktop_failed,
+                                                                FeatureForumR.string.toast_send_to_desktop_failed,
                                                                 it
                                                             )
                                                         )
@@ -649,7 +650,7 @@ fun ForumPage(
                                     dismiss()
                                 }
                             ) {
-                                Text(text = stringResource(id = R.string.title_send_to_desktop))
+                                Text(text = stringResource(id = FeatureForumR.string.title_send_to_desktop))
                             }
                             DropdownMenuItem(
                                 onClick = {
@@ -657,7 +658,7 @@ fun ForumPage(
                                     dismiss()
                                 }
                             ) {
-                                Text(text = stringResource(id = R.string.title_unfollow))
+                                Text(text = stringResource(id = FeatureForumR.string.title_unfollow))
                             }
                         },
                         forumId = forumInfo?.get { id }
@@ -898,15 +899,15 @@ fun ForumPage(
                                     },
                                     text = {
                                         Text(
-                                            text = stringResource(id = R.string.tab_forum_latest),
+                                            text = stringResource(id = FeatureForumR.string.tab_forum_latest),
                                             style = tabTextStyle
                                         )
                                     },
                                     menuContent = {
                                         ListSinglePicker(
                                             itemTitles = persistentListOf(
-                                                stringResource(id = R.string.title_sort_by_reply),
-                                                stringResource(id = R.string.title_sort_by_send)
+                                                stringResource(id = CoreUiR.string.title_sort_by_reply),
+                                                stringResource(id = CoreUiR.string.title_sort_by_send)
                                             ),
                                             itemValues = persistentListOf(0, 1),
                                             selectedPosition = currentSortType,
@@ -947,7 +948,7 @@ fun ForumPage(
                                             .padding(horizontal = 16.dp)
                                     ) {
                                         Text(
-                                            text = stringResource(id = R.string.tab_forum_good),
+                                            text = stringResource(id = FeatureForumR.string.tab_forum_good),
                                             style = tabTextStyle
                                         )
                                     }
@@ -1075,7 +1076,7 @@ fun LoadingPlaceholder(
                             dismiss()
                         }
                     ) {
-                        Text(text = stringResource(id = R.string.title_share))
+                        Text(text = stringResource(id = FeatureForumR.string.title_share))
                     }
                 }
             )
@@ -1090,8 +1091,8 @@ fun LoadingPlaceholder(
             )
             Row(modifier = Modifier.height(48.dp)) {
                 persistentListOf(
-                    stringResource(id = R.string.tab_forum_latest),
-                    stringResource(id = R.string.tab_forum_good),
+                    stringResource(id = FeatureForumR.string.tab_forum_latest),
+                    stringResource(id = FeatureForumR.string.tab_forum_good),
                 ).fastForEach {
                     Box(
                         modifier = Modifier
@@ -1147,7 +1148,7 @@ private fun ForumToolbar(
         title = {
             if (showTitle) Text(
                 text = stringResource(
-                    id = R.string.title_forum,
+                    id = FeatureForumR.string.title_forum,
                     forumName
                 )
             )
@@ -1173,7 +1174,7 @@ private fun ForumToolbar(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Search,
-                        contentDescription = stringResource(id = R.string.btn_search_in_forum)
+                        contentDescription = stringResource(id = FeatureForumR.string.btn_search_in_forum)
                     )
                 }
             }
@@ -1191,7 +1192,7 @@ private fun ForumToolbar(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = stringResource(id = R.string.btn_more)
+                                contentDescription = stringResource(id = FeatureForumR.string.btn_more)
                             )
                         }
                     }

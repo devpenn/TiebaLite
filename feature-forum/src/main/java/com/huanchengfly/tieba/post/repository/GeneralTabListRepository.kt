@@ -1,6 +1,6 @@
 package com.huanchengfly.tieba.post.repository
 
-import com.huanchengfly.tieba.post.App
+import com.huanchengfly.tieba.post.HostDisplayRuntime
 import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.api.models.protos.GeneralTabList.GeneralTabListResponse
 import com.huanchengfly.tieba.post.api.retrofit.exception.TiebaUnknownException
@@ -44,7 +44,7 @@ object GeneralTabListRepository {
                 .map { threadInfo ->
                     threadInfo.copy(author = userList.find { it.id == threadInfo.authorId })
                 }
-                .filter { !App.INSTANCE.appPreferences.blockVideo || it.videoInfo == null }
+                .filter { !HostDisplayRuntime.context().appPreferences.blockVideo || it.videoInfo == null }
                 .filter { it.ala_info == null }
             response.copy(data_ = data.copy(general_list = threadList))
         }.onEach { lastResponse = it }

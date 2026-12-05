@@ -46,4 +46,6 @@
     <string name="toast_sign_success">签到成功， 经验 +%1$s。你是今天第 %2$s 个签到的。</string>
     <string name="toast_unlike_failed">取消关注失败 %1$s</string>
     <string name="toast_unlike_success">取消关注成功</string>
+    <string name="launcher_not_support_pin_shortcut">启动器不支持创建快捷方式</string>
+    <string name="load_shortcut_icon_fail">加载图标失败</string>
 </resources>
