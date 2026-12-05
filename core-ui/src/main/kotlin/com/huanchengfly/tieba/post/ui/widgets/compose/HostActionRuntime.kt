@@ -15,6 +15,7 @@ object HostActionRuntime {
     fun copy(context: Context, text: String) = copyText(context, text)
     fun share(context: Context, text: String, title: String? = null) = shareText(context, text, title)
     fun sign(context: Context) = startSign(context)
+    fun report(context: Context, postId: String, onReportUrl: (String) -> Unit) = reportPost(context, postId, onReportUrl)
 
     suspend fun pin(
         context: Context,

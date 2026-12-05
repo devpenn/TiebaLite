@@ -13,6 +13,7 @@ wire = { id = "com.squareup.wire", version.ref = "wire" }
 dependency-analysis = { id = "com.autonomousapps.dependency-analysis", version = "1.29.0" }
 tieba-android-app = { id = "tieba-android-app" }
 tieba-android-compose-library = { id = "tieba-android-compose-library" }
+tieba-android-feature = { id = "tieba-android-feature" }
 tieba-android-library = { id = "tieba-android-library" }
 tieba-kotlin-jvm = { id = "tieba-kotlin-jvm" }
 tieba-room = { id = "tieba-room" }

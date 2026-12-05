@@ -82,6 +82,7 @@ import com.huanchengfly.tieba.post.services.NotifyJobService
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.page.AggregatedNavGraphs
 import com.huanchengfly.tieba.post.ui.page.thread.ThreadPageExtra
+import com.huanchengfly.tieba.post.ui.page.thread.ThreadPageFromStoreExtra
 import com.huanchengfly.tieba.post.ui.page.photoview.PhotoViewActivity
 import com.huanchengfly.tieba.post.LocalDevicePosture
 import com.huanchengfly.tieba.post.LocalNotificationCountFlow
@@ -93,7 +94,7 @@ import com.huanchengfly.tieba.post.feature.misc.destinations.WebViewPageDestinat
 import com.huanchengfly.tieba.post.ui.page.user.destinations.UserProfilePageDestination
 import com.huanchengfly.tieba.post.feature.misc.destinations.ReplyPageDestination
 import com.huanchengfly.tieba.post.feature.misc.destinations.SubPostsPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
+import com.huanchengfly.tieba.post.ui.page.thread.destinations.ThreadPageDestination
 import com.huanchengfly.tieba.post.ui.utils.DevicePosture
 import com.huanchengfly.tieba.post.ui.utils.isBookPosture
 import com.huanchengfly.tieba.post.ui.utils.isSeparating
@@ -108,6 +109,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
 import com.huanchengfly.tieba.post.ui.widgets.compose.AppUpdaterHost
 import com.huanchengfly.tieba.post.ui.widgets.compose.HostActionRuntime
 import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.ThreadStoreRouteExtra
 import com.huanchengfly.tieba.post.utils.AppUpdater
 import com.huanchengfly.tieba.post.utils.AccountUtil
 import com.huanchengfly.tieba.post.utils.ClientUtils
@@ -561,7 +563,12 @@ class MainActivityV2 : BaseComposeActivity() {
                             seeLz = request.seeLz,
                             sortType = request.sortType,
                             from = request.from,
-                            extra = request.extra as? ThreadPageExtra,
+                            extra = when (val extra = request.extra) {
+                            is ThreadPageExtra -> extra
+                            is com.huanchengfly.tieba.post.ui.widgets.compose.ThreadStoreRouteExtra ->
+                                ThreadPageFromStoreExtra(extra.maxPid, extra.maxFloor)
+                            else -> null
+                        },
                             threadInfo = request.threadInfo,
                             scrollToReply = request.scrollToReply,
                         )

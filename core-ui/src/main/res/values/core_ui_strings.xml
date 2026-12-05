@@ -107,4 +107,21 @@
 
     <string name="launcher_not_support_pin_shortcut">启动器不支持创建快捷方式</string>
     <string name="load_shortcut_icon_fail">加载图标失败</string>
+
+    <string name="tip_lz">楼主</string>
+    <string name="open_all_sub_posts">查看全部 %d 条回复</string>
+    <string name="menu_translate">翻译</string>
+    <string name="title_translate_result">翻译结果</string>
+    <string name="tip_blocked_post">由于你的屏蔽设置，第 %d 楼已被屏蔽</string>
+    <string name="menu_copy">复制</string>
+    <string name="title_report">举报</string>
+
+    <string name="toast_translate_fail">翻译失败，请检查网络或翻译接口设置</string>
+    <string name="btn_reply">回复</string>
+    <string name="title_collect_on">取消收藏</string>
+    <string name="title_collect_floor">收藏到此楼</string>
+    <string name="title_collected_floor">已收藏到本楼</string>
+    <string name="tip_blocked_sub_post">由于你的屏蔽设置，该回复已被屏蔽</string>
+    <string name="tip_post_floor">第 %d 楼</string>
+    <string name="text_ip_location">来自%s</string>
 </resources>

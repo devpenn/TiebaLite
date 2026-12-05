@@ -57,6 +57,12 @@ import com.huanchengfly.tieba.post.utils.BlockManager
 import com.huanchengfly.tieba.post.api.NetworkRuntime
 import com.huanchengfly.tieba.post.api.models.protos.ProtoTextRuntime
 import com.huanchengfly.tieba.post.api.models.protos.plainText
+import com.huanchengfly.tieba.post.ui.page.photoview.MiscHostRuntime
+import com.huanchengfly.tieba.post.ui.page.reply.MiscReplyRuntime
+import com.huanchengfly.tieba.post.ui.page.webview.MiscWebViewRuntime
+import com.huanchengfly.tieba.post.components.ImageUploader
+import com.huanchengfly.tieba.post.components.dialogs.PermissionDialog
+import com.huanchengfly.tieba.post.models.PermissionBean
 import com.huanchengfly.tieba.post.models.PhotoPathRuntime
 import com.huanchengfly.tieba.post.utils.CoreIoRuntime
 import com.huanchengfly.tieba.post.ui.widgets.compose.HostActionRuntime
@@ -64,6 +70,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.ImageRuntime
 import com.huanchengfly.tieba.post.HostDisplayRuntime
 import com.huanchengfly.tieba.post.utils.FileUtil
 import com.huanchengfly.tieba.post.utils.ImageUtil
+import com.huanchengfly.tieba.post.utils.download
 import com.huanchengfly.tieba.post.feature.main.MainFeatureRuntime
 import com.huanchengfly.tieba.post.utils.CuidUtils
 import com.huanchengfly.tieba.post.ui.page.user.edit.EditProfileHostRuntime
@@ -190,6 +197,32 @@ class App : Application(), SketchFactory {
         }
         EditProfileHostRuntime.statusBarFontDark = { ThemeUtil.isStatusBarFontDark() }
         EditProfileHostRuntime.navigationBarFontDark = { ThemeUtil.isNavigationBarFontDark() }
+        MiscHostRuntime.statusBarFontDark = { ThemeUtil.isStatusBarFontDark() }
+        MiscHostRuntime.navigationBarFontDark = { ThemeUtil.isNavigationBarFontDark() }
+        MiscHostRuntime.downloadImage = { context, url, forShare, onUri ->
+            ImageUtil.download(context, url, forShare) { uri -> onUri(uri) }
+        }
+        MiscReplyRuntime.uploadImages = { forumName, filePaths, isOriginImage ->
+            ImageUploader(forumName).uploadImages(filePaths, isOriginImage)
+        }
+        MiscWebViewRuntime.askPermission = { context, permissions, description, onGranted, onDenied ->
+            PermissionUtils.askPermission(
+                context,
+                PermissionUtils.PermissionData(permissions, description),
+                description,
+                onGranted,
+                onDenied
+            )
+        }
+        MiscWebViewRuntime.showPermissionDialog = { context, permissionId, data, title, iconRes, onGranted, onDenied ->
+            PermissionDialog(
+                context,
+                PermissionBean(permissionId, data, title, iconRes)
+            ).apply {
+                setOnGrantedCallback { remember -> onGranted(remember) }
+                setOnDeniedCallback { remember -> onDenied(remember) }
+            }.show()
+        }
         HostActionRuntime.pinShortcut = { context, id, icon, label, intent, onSuccess, onFailure ->
             requestPinShortcut(context, id, icon, label, intent, onSuccess, onFailure)
         }

@@ -57,3 +57,9 @@ data class ReplyRouteRequest(
 object HostUiRuntime {
     var statusBarColorTransformer: ((androidx.compose.ui.graphics.Color) -> androidx.compose.ui.graphics.Color) = { it }
 }
+
+/** Shared contract for ThreadPage's store-entry restore payload. */
+data class ThreadStoreRouteExtra(
+    val maxPid: Long,
+    val maxFloor: Int,
+)

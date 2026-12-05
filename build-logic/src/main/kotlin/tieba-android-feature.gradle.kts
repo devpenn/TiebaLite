@@ -8,6 +8,9 @@ plugins {
 val libs = extensions.getByType(VersionCatalogsExtension::class.java).named("libs")
 
 dependencies {
+    implementation(project(":core-ui"))
+    implementation(project(":core-api"))
+    implementation(project(":core-data"))
     implementation(libs.findLibrary("kotlinx-serialization-json").get())
     implementation(libs.findLibrary("kotlinx-collections-immutable").get())
     implementation(libs.findLibrary("compose-destinations-core").get())
@@ -19,6 +22,8 @@ dependencies {
     implementation(libs.findLibrary("compose-material-icons-core").get())
     implementation(libs.findLibrary("compose-material-icons-extended").get())
     implementation(libs.findLibrary("compose-ui").get())
+    implementation(libs.findLibrary("compose-ui-tooling-preview").get())
+    implementation(libs.findLibrary("compose-animation-graphics").get())
     implementation(libs.findLibrary("airbnb-lottie-compose").get())
     implementation(libs.findLibrary("androidx-constraintlayout-compose").get())
     implementation(libs.findLibrary("systemuibars-tweaker").get())
