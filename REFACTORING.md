@@ -1275,3 +1275,30 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 ### 当前状态（最终）
 
 **P8、P9 完成；P10 基线、P11 可证优化、P12 收尾完成。** 本轮在 `feature/arch-refactor` 保持单一主线，四条 lane merge 均为 no-ff，最终工作区干净。
+
+## API facade 绑定缺陷修复（2026-12-05）
+
+### 缺陷与根因
+
+真机冒烟出现 ForumPage 列表空白和 `TiebaApi` `lateinit delegate` 崩溃。复审代码后，根因不是“provider 中完全没有 bind”——原 provider 已有 `MixedTiebaApiImpl.also(TiebaApi::bind)`——而是该 provider 处于 Hilt lazy 语义下：`ForumThreadListViewModel` 等核心调用点是零构造依赖的 `@HiltViewModel`，首帧协程直接走 object repository / `TiebaApi.getInstance()`，没有任何早期注入强制实例化 `ITiebaApi` provider。因此绑定语句直到后续某个注入点才可能执行，启动/进吧时序下为时已晚。`NotifyJobService` 注入修复只堵住 JobScheduler 这一个入口，没有解决 App 启动期的 eager 绑定缺口。
+
+### 修复
+
+1. `TiebaApiModule.provideTiebaApi()` 改为显式 `val impl = MixedTiebaApiImpl; TiebaApi.bind(impl); return impl`，消除 `also(::bind)` 的语义歧义。
+2. `App` 注入 `@Inject lateinit var tiebaApi: ITiebaApi`，在 `super.onCreate()` 后立即 `check(::tiebaApi.isInitialized)`。Hilt Application 字段注入强制创建 singleton provider，绑定在所有启动协程、认证链路、页面 ViewModel 之前完成。
+
+### 消费点审计
+
+全仓源码 grep `TiebaApi.getInstance` 共命中 40 个消费文件（feature-forum/main/misc/search/thread/user 与 app utils/widgets）。所有路径均晚于 `App.onCreate` 的 Hilt 字段注入：
+
+| 时序敏感路径 | 审计结论 |
+|---|---|
+| `AccountAuthGatewayBridge` / core-data auth | `App.onCreate` 在 `AccountRuntime.authGateway` 赋值前先完成 provider 注入与 `check` |
+| Glance `HotTopicWidget` | receiver 唤起进程时先执行 `Application.onCreate`，Hilt App 字段注入先于 receiver 业务 |
+| forum 全部 ViewModel / repository | 首帧 MVI 协程现在可安全读 facade |
+| thread / reply / search / user / misc | 均在 Activity/ViewModel 生命周期内，晚于 App 注入 |
+| `NotifyJobService` | 既保留自身 `ITiebaApi` 注入，又受 App eager bind 兜底 |
+
+### 门
+
+`clean assembleDebug assembleRelease testDebugUnitTest` PASS，BUILD SUCCESSFUL in 2m3s；release R8 执行且资源收缩关闭。真机安装复测请求被手机端拒绝，未记为 smoke PASS；等待编排者授权/复测 forum 列表与帖子回复。
