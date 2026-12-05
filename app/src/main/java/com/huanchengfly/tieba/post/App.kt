@@ -90,6 +90,7 @@ import com.huanchengfly.tieba.post.utils.compose.calcStatusBarColor
 import com.huanchengfly.tieba.post.utils.appPreferences
 import com.huanchengfly.tieba.post.utils.applicationMetaData
 import dagger.hilt.android.HiltAndroidApp
+import kotlin.concurrent.thread
 import java.nio.ByteBuffer
 
 
@@ -131,7 +132,7 @@ class App : Application(), SketchFactory {
         AccountUtil.init(this)
         AppConfig.init(this)
         val isSelfBuild = applicationMetaData.getBoolean("is_self_build")
-        AppIconUtil.setIcon()
+        thread(name = "app-icon-init") { AppIconUtil.setIcon() }
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
         ThemeRuntime.themeSwitcher = ThemeDelegate
         ThemeRuntime.themeResolver = ThemeDelegate
