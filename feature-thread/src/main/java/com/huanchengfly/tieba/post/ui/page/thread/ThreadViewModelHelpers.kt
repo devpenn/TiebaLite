@@ -2,7 +2,7 @@ package com.huanchengfly.tieba.post.ui.page.thread
 
 import com.huanchengfly.tieba.post.api.models.protos.Post
 import com.huanchengfly.tieba.post.api.models.protos.ThreadInfo
-import com.huanchengfly.tieba.post.api.models.protos.getContentText
+import com.huanchengfly.tieba.post.api.models.protos.getContentOnlyText
 import com.huanchengfly.tieba.post.ui.models.SubPostItemData
 import com.huanchengfly.tieba.post.arch.wrapImmutable
 import kotlinx.collections.immutable.ImmutableList
@@ -17,7 +17,7 @@ internal val Post.subPosts: ImmutableList<SubPostItemData>
 get() = sub_post_list?.sub_post_list?.map {
     SubPostItemData(
         it.wrapImmutable(),
-        it.getContentText(origin_thread_info?.author?.id)
+        it.getContentOnlyText()
     )
 }?.toImmutableList() ?: persistentListOf()
 internal fun ThreadInfo.getNextPagePostId(

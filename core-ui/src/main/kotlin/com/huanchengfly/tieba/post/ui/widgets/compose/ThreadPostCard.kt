@@ -540,6 +540,7 @@ fun PostCard(
                                     SubPostItem(
                                         subPostList = item.subPost,
                                         subPostContent = item.subPostContent,
+                                        threadAuthorId = threadAuthorId,
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(horizontal = 12.dp),
@@ -586,11 +587,14 @@ private fun SubPostItem(
     onReplyClick: ((SubPostList) -> Unit)?,
     onOpenSubPosts: (Long) -> Unit,
     onMenuCopyClick: ((SubPostList) -> Unit)?,
+    threadAuthorId: Long,
 ) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
     val coroutineScope = rememberCoroutineScope()
     val menuState = rememberMenuState()
+    val author = subPostList.get { author }?.wrapImmutable()
+    val isLz = author?.get { id } == threadAuthorId
     LongClickMenu(
         menuState = menuState,
         menuContent = {
@@ -635,7 +639,33 @@ private fun SubPostItem(
             onOpenSubPosts(subPostList.get { id })
         }
     ) {
-        ProvideTextStyle(value = MaterialTheme.typography.body2.copy(color = ExtendedTheme.colors.text)) {
+        Column {
+            if (author != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(bottom = 2.dp),
+                ) {
+                    Text(
+                        text = StringUtil.getUsernameAnnotatedString(
+                            context,
+                            author.get { name },
+                            author.get { nameShow }
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.body2.copy(
+                            color = ExtendedTheme.colors.primary,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (isLz) {
+                        AuthorChip(text = stringResource(id = CoreUiR.string.tip_lz))
+                    }
+                }
+            }
+            ProvideTextStyle(value = MaterialTheme.typography.body2.copy(color = ExtendedTheme.colors.text)) {
             PbContentText(
                 text = subPostContent,
                 modifier = modifier,
@@ -644,16 +674,10 @@ private fun SubPostItem(
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 4,
                 lineSpacing = 0.4.sp,
-                inlineContent = mapOf(
-                    "Lz" to buildChipInlineContent(
-                        stringResource(id = CoreUiR.string.tip_lz),
-                        backgroundColor = ExtendedTheme.colors.textSecondary.copy(alpha = 0.1f),
-                        color = ExtendedTheme.colors.textSecondary
-                    ),
                 )
-            )
         }
     }
+}
 }
 
 @Composable
