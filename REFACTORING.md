@@ -1487,3 +1487,18 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 | MVI grep | 无 `stateIn(...WhileSubscribed...)` |
 | core/feature→app | 无 `project(":app")` |
 | proto / Room schema / version.properties | 本轮无 diff |
+
+### Lane P9 thread 真机回归修复（2026-12-05）
+
+- **定位**：对比基线发现拆分时 `ThreadLazyListItems` 丢了正序/倒序分支中的 `latestPosts(true)`；`ThreadListItems` 空 tip 在 Lazy item 中继续用 `Modifier.fillMaxSize()`，无限高约束下存在崩溃面；`ThreadViewModel` 的 `@Stable/@HiltViewModel` 在 helper 抽取时被误删，可能退化为非 Hilt 构造路径。
+- **修复**：恢复倒序最新回复分支；空 tip 改用 `LazyItemScope.fillParentMaxSize()`；`MyLazyColumn` 显式 `fillMaxSize()`；恢复 ViewModel Hilt 注解。未改 `PbPageRepository.pbPage` 请求参数和 reducer 分支。
+- **测试补充**：新增 Load 成功消费 post list、Load 失败进入 error 状态两条 reducer 断言，feature-thread 合计 10 tests / 0 failures。
+- **复验**：`assembleDebug`、`assembleRelease`（R8）、`testDebugUnitTest` 三道门全绿；修复 commit `2a450734`。
+
+### Lane P9 thread 回复列表二次修复（2026-12-05）
+
+- 审计确认：`ThreadUiState` 的回复列表字段始终是 `data`，`ThreadLazyListItems` 消费并渲染同一字段；`Load.Success` 仍写入 `data`，与分叉点 `54681afc` 的参数顺序、`post_list` 过滤、`floor != 1` 规则一致。
+- 找到的静默断点在 `PbPageRepository` 协议后处理：若 `post.author` / `subPost.author` 为空且 `user_list` 没有对应 id，原 `first { ... }` 会抛 `NoSuchElementException`。该异常在 ViewModel `catch` 中转为 `Load.Failure`，所以协议层没有 decode/FailureResponse 异常日志，UI 保持空回复态。
+- 修复：作者查找改为 `firstOrNull`，缺失时用 `User(id = authorId)` 兜底，保证响应继续进入 `Load.Success -> ThreadUiState.data`；楼中楼同样兜底。
+- 增加临时定位日志：`ThreadViewModel` 记录 pbPage 成功时的 rawPosts/replies 数量、失败时的完整异常；repository 记录 user_list 缺 author 的 post id。
+- 复验：`assembleDebug`、`assembleRelease`（R8）、`testDebugUnitTest` 全绿；feature-thread reducer 10/10 PASS。修复 commit：`d788a071`。

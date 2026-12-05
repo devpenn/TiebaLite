@@ -1,7 +1,9 @@
 package com.huanchengfly.tieba.post.ui.page.thread
 
+import com.huanchengfly.tieba.post.api.models.protos.Anti
 import com.huanchengfly.tieba.post.api.models.protos.Agree
 import com.huanchengfly.tieba.post.api.models.protos.Post
+import com.huanchengfly.tieba.post.api.models.protos.SimpleForum
 import com.huanchengfly.tieba.post.api.models.protos.ThreadInfo
 import com.huanchengfly.tieba.post.api.models.protos.updateAgreeStatus
 import com.huanchengfly.tieba.post.arch.wrapImmutable
@@ -67,6 +69,45 @@ class ThreadViewModelReducerTest {
         assertFalse(state.isError)
         assertEquals(old.error, state.error)
         assertEquals(old.data, state.data)
+    }
+
+    @Test
+    fun `load success consumes post list and clears refreshing`() {
+        val old = ThreadUiState(isRefreshing = true, firstPost = Post(id = 99L).wrapImmutable())
+        val state = Load.Success(
+            title = "loaded",
+            author = com.huanchengfly.tieba.post.api.models.protos.User(),
+            user = com.huanchengfly.tieba.post.api.models.protos.User(),
+            firstPost = null,
+            data = listOf(postItem(1), postItem(2)),
+            threadInfo = ThreadInfo(),
+            forum = SimpleForum(),
+            anti = Anti(),
+            currentPage = 1,
+            totalPage = 3,
+            hasMore = true,
+            nextPagePostId = 2L,
+            hasPrevious = false,
+            firstPostContentRenders = null,
+            postId = 0L,
+            seeLz = false,
+            sortType = ThreadSortType.SORT_TYPE_DEFAULT,
+        ).reduce(old)
+
+        assertFalse(state.isRefreshing)
+        assertFalse(state.isError)
+        assertEquals(listOf(1L, 2L), state.data.map { it.post.get { id } })
+        assertEquals(99L, state.firstPost?.get { id })
+    }
+
+    @Test
+    fun `load failure marks error and clears refreshing`() {
+        val error = IllegalStateException("load failed")
+        val state = Load.Failure(error).reduce(ThreadUiState(isRefreshing = true))
+
+        assertFalse(state.isRefreshing)
+        assertTrue(state.isError)
+        assertEquals(error, state.error?.get())
     }
 
     @Test

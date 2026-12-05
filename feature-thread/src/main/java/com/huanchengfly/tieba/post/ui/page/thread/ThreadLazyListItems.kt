@@ -137,6 +137,13 @@ threadFirstPostItem(
                                     sortType = curSortType,
                                     viewModel = viewModel,
                                 )
+                                if (curSortType == ThreadSortType.SORT_TYPE_DESC) {
+                                    threadLatestPosts(
+                                        desc = true,
+                                        latestPosts = latestPosts,
+                                        postCard = renderPostCard,
+                                    )
+                                }
                                 if (!isRefreshing && data.isEmpty()) {
                                     threadEmptyTipItem(
                                         canReload = canReload,

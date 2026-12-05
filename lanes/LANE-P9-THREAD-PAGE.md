@@ -61,3 +61,8 @@
 | `./gradlew assembleRelease` | PASS（2m10s，R8 执行） |
 | `./gradlew testDebugUnitTest` | PASS（16s；含 feature-thread 8 个测试） |
 | MVI / 重组审计 | 无 `WhileSubscribed`；公共 holder/immutable 参数未改类型 |
+
+### 真机回归修复（2026-12-05）
+
+- `ThreadLazyListItems` 恢复 `SORT_TYPE_DESC -> latestPosts(true)` 分支；空态 tip 从 Lazy item 内非法倾向的 `fillMaxSize()` 改为 `fillParentMaxSize()`；`MyLazyColumn` 显式 `fillMaxSize()`。
+- 三道门复验全绿，修复 commit：`2a450734`。

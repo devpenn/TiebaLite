@@ -1,5 +1,7 @@
 package com.huanchengfly.tieba.post.ui.page.thread
 
+import android.util.Log
+import androidx.compose.runtime.Stable
 import com.huanchengfly.tieba.post.HostDisplayRuntime
 import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
 import com.huanchengfly.tieba.post.feature.thread.R as FeatureThreadR
@@ -21,6 +23,7 @@ import com.huanchengfly.tieba.post.arch.UiEvent
 import com.huanchengfly.tieba.post.arch.wrapImmutable
 import com.huanchengfly.tieba.post.repository.EmptyDataException
 import com.huanchengfly.tieba.post.repository.PbPageRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -32,13 +35,13 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 import javax.inject.Inject
 
+@Stable
+@HiltViewModel
 class ThreadViewModel @Inject constructor() :
     BaseViewModel<ThreadUiIntent, ThreadPartialChange, ThreadUiState, ThreadUiEvent>() {
     override fun createInitialState(): ThreadUiState = ThreadUiState()
-
     override fun createPartialChangeProducer(): PartialChangeProducer<ThreadUiIntent, ThreadPartialChange, ThreadUiState> =
         ThreadPartialChangeProducer
-
     override fun dispatchEvent(partialChange: ThreadPartialChange): UiEvent? {
         return when (partialChange) {
             is Init.Success -> if (partialChange.postId != 0L) ThreadUiEvent.ScrollToFirstReply else null
@@ -140,6 +143,10 @@ class ThreadViewModel @Inject constructor() :
                     val postList = data.post_list
                     val firstPost = data.first_floor_post
                     val notFirstPosts = postList.filterNot { it.floor == 1 }
+                    Log.i(
+                        "ThreadViewModel",
+                        "pbPage load success: threadId=$threadId, page=$page, rawPosts=${postList.size}, replies=${notFirstPosts.size}, firstFloor=${firstPost != null}"
+                    )
                     Load.Success(
                         thread.title,
                         author,
@@ -164,7 +171,10 @@ class ThreadViewModel @Inject constructor() :
                     )
                 }
                 .onStart { emit(Load.Start) }
-                .catch { emit(Load.Failure(it)) }
+                .catch {
+                    Log.e("ThreadViewModel", "pbPage load failed: threadId=$threadId, page=$page, postId=$postId", it)
+                    emit(Load.Failure(it))
+                }
 
         fun ThreadUiIntent.LoadFirstPage.producePartialChange(): Flow<LoadFirstPage> =
             PbPageRepository
