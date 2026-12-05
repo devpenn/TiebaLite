@@ -1027,3 +1027,15 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 - 修复：作者查找改为 `firstOrNull`，缺失时用 `User(id = authorId)` 兜底，保证响应继续进入 `Load.Success -> ThreadUiState.data`；楼中楼同样兜底。
 - 增加临时定位日志：`ThreadViewModel` 记录 pbPage 成功时的 rawPosts/replies 数量、失败时的完整异常；repository 记录 user_list 缺 author 的 post id。
 - 复验：`assembleDebug`、`assembleRelease`（R8）、`testDebugUnitTest` 全绿；feature-thread reducer 10/10 PASS。修复 commit：`d788a071`。
+
+### 评论按钮崩溃修复（2026-12-05）
+
+- **定位链路**：`ThreadBottomBarActions.onClickReply -> RouteRuntime.navigateReply -> ReplyPageDestination -> ReplyPageContent`。底部“评论一番”打开的是 Compose Destinations bottom-sheet，回复输入区多行编辑框带 `verticalScroll`。
+- **根因**：sheet 内容父级使用 `wrapContentHeight`，输入 Box 再进入 `verticalScroll`；原 `requiredHeightIn` 的约束语义在无限高 sheet 约束下仍触发了本次真机上的 `ScrollNode.measure` 崩溃。最小修复是把输入 Box 改为普通 `heightIn(min = minResult, max = maxResult)`，让 `verticalScroll` 前拿到明确有限高度。
+- **同类模式穷举**：
+  - `ReplyPage.kt`：bottom-sheet 内 `verticalScroll`，已修复。
+  - `ThreadListItems.kt`：Lazy item 空 tip 显式 `TipScreen(scrollable = false)`，无 sheet 内滚动。
+  - `CopyDialogPage.kt`：Dialog destination 外层 `fillMaxSize`，内部滚动列使用 `weight(1f)`，父级约束有限，不修。
+  - `TipScreen` 默认可滚动的调用点（StateScreen/Error/Home/UserPost）都在 `fillMaxSize` 或 StateScreen 有界容器内；thread 空 tip已显式关闭滚动。
+  - 普通 Page 内 `verticalScroll`（Home/User/Forum/Settings/Search 等）父级均为 Scaffold/Box 有界约束，不在 sheet/dialog 无限高场景。
+- **门禁**：`assembleDebug` PASS、`assembleRelease` PASS（R8 执行）、`testDebugUnitTest` PASS。代码修复 commit：`84931dff`。
