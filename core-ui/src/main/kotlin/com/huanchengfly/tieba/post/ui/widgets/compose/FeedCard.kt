@@ -96,6 +96,7 @@ import com.huanchengfly.tieba.post.utils.EmoticonUtil.emoticonString
 import com.huanchengfly.tieba.post.ui.widgets.compose.ImageRuntime
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedBadge
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedCardContainer
+import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedThreadMedia
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedForumInfoChip
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedThreadContent
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedUserHeader
@@ -107,18 +108,6 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.max
 import kotlin.math.min
-
-private val ImmutableHolder<Media>.url: String
-    get() = ImageRuntime.mediaUrl(
-        DataRuntime.requireContext(),
-        true,
-        get { originPic },
-        listOf(
-            get { bigPic },
-            get { dynamicPic },
-            get { srcPic }
-        )
-    )
 
 @Composable
 fun UserHeader(
@@ -207,211 +196,6 @@ fun ForumInfoChip(
     onClick = onClick,
 )
 
-@Composable
-private fun MediaPlaceholder(
-    icon: @Composable () -> Unit,
-    text: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-) {
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(ExtendedTheme.colors.chip)
-            .clickable(
-                enabled = onClick != null
-            ) { onClick?.invoke() }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        ProvideContentColor(color = ExtendedTheme.colors.onChip) {
-            Box(
-                modifier = Modifier.size(16.dp),
-            ) {
-                icon()
-            }
-            ProvideTextStyle(
-                value = MaterialTheme.typography.subtitle2,
-                content = text
-            )
-        }
-    }
-}
-
-@Composable
-private fun ThreadMedia(
-    forumId: Long,
-    forumName: String,
-    threadId: Long,
-    modifier: Modifier = Modifier,
-    medias: ImmutableList<ImmutableHolder<Media>> = persistentListOf(),
-    videoInfo: ImmutableHolder<VideoInfo>? = null,
-) {
-    val context = LocalContext.current
-
-    val mediaCount = remember(medias) {
-        medias.size
-    }
-    val hasPhoto = remember(mediaCount) { mediaCount > 0 }
-    val isSinglePhoto = remember(mediaCount) { mediaCount == 1 }
-
-    val hideMedia = context.appPreferences.hideMedia
-
-    val windowWidthSizeClass = LocalWindowSizeClass.current.widthSizeClass
-    val singleMediaFraction = remember(windowWidthSizeClass) {
-        if (windowWidthSizeClass == WindowWidthSizeClass.Compact)
-            1f
-        else 0.5f
-    }
-
-    val hasMedia = remember(hasPhoto, videoInfo) {
-        hasPhoto || videoInfo != null
-    }
-
-    if (hasMedia) {
-        Box(modifier = modifier) {
-            if (videoInfo != null) {
-                if (hideMedia) {
-                    MediaPlaceholder(
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Rounded.OndemandVideo,
-                                contentDescription = stringResource(id = CoreUiR.string.desc_video)
-                            )
-                        },
-                        text = {
-                            Text(text = stringResource(id = CoreUiR.string.desc_video))
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                } else {
-                    val aspectRatio = remember(videoInfo) {
-                        max(
-                            videoInfo
-                                .get { thumbnailWidth }
-                                .toFloat() / videoInfo.get { thumbnailHeight },
-                            16f / 9
-                        )
-                    }
-                    Box(
-                        modifier = Modifier.clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {}
-                        )
-                    ) {
-                        VideoPlayer(
-                            videoUrl = videoInfo.get { videoUrl },
-                            thumbnailUrl = videoInfo.get { thumbnailUrl },
-                            modifier = Modifier
-                                .fillMaxWidth(singleMediaFraction)
-                                .aspectRatio(aspectRatio)
-                                .clip(RoundedCornerShape(8.dp))
-                        )
-                    }
-                }
-            } else if (hasPhoto) {
-                val mediaWidthFraction = remember(isSinglePhoto, singleMediaFraction) {
-                    if (isSinglePhoto) singleMediaFraction else 1f
-                }
-                val mediaAspectRatio = remember(isSinglePhoto) {
-                    if (isSinglePhoto) 2f else 3f
-                }
-                if (hideMedia) {
-                    val photoViewData = remember(
-                        medias, forumId, forumName, threadId
-                    ) {
-                        getPhotoViewData(
-                            medias = medias.map { it.get() },
-                            forumId = forumId,
-                            forumName = forumName,
-                            threadId = threadId,
-                            index = 0
-                        )
-                    }
-                    MediaPlaceholder(
-                        icon = {
-                            Icon(
-                                imageVector = if (isSinglePhoto) Icons.Rounded.Photo else Icons.Rounded.PhotoLibrary,
-                                contentDescription = stringResource(id = CoreUiR.string.desc_photo)
-                            )
-                        },
-                        text = {
-                            Text(text = stringResource(id = CoreUiR.string.btn_open_photos, mediaCount))
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = {
-                            RouteRuntime.navigatePhotoView(context, photoViewData)
-                        }
-                    )
-                } else {
-                    val showMediaCount = remember(medias) { min(medias.size, 3) }
-                    val hasMoreMedia = remember(medias) { medias.size > 3 }
-                    val showMedias = remember(medias) { medias.subList(0, showMediaCount) }
-                    Box {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth(mediaWidthFraction)
-                                .aspectRatio(mediaAspectRatio)
-                                .clip(RoundedCornerShape(8.dp)),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            showMedias.fastForEachIndexed { index, media ->
-                                val photoViewData = remember(
-                                    index, medias, forumId, forumName, threadId
-                                ) {
-                                    getPhotoViewData(
-                                        medias = medias.map { it.get() },
-                                        forumId = forumId,
-                                        forumName = forumName,
-                                        threadId = threadId,
-                                        index = index
-                                    )
-                                }
-                                NetworkImage(
-                                    imageUri = remember(media) { media.url },
-                                    contentDescription = stringResource(id = CoreUiR.string.desc_photo),
-                                    modifier = Modifier
-                                        .focusable()
-                                        .fillMaxHeight()
-                                        .weight(1f),
-                                    photoViewData = photoViewData,
-                                    contentScale = ContentScale.Crop,
-                                    enablePreview = true
-                                )
-                            }
-                        }
-                        if (hasMoreMedia) {
-                            Badge(
-                                icon = Icons.Rounded.PhotoSizeSelectActual,
-                                text = "${medias.size}",
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(8.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ThreadMedia(
-    item: ImmutableHolder<ThreadInfo>,
-    modifier: Modifier = Modifier,
-) {
-    ThreadMedia(
-        forumId = item.get { forumId },
-        forumName = item.get { forumName },
-        threadId = item.get { threadId },
-        medias = item.getImmutableList { media },
-        videoInfo = item.get { videoInfo }?.wrapImmutable(),
-        modifier = modifier,
-    )
-}
 
 @Composable
 fun OriginThreadCard(
@@ -428,7 +212,7 @@ fun OriginThreadCard(
                 it.Render()
             }
         }
-        ThreadMedia(
+        FeedThreadMedia(
             forumId = originThreadInfo.get { fid },
             forumName = originThreadInfo.get { fname },
             threadId = originThreadInfo.get { tid.toLong() },
@@ -589,7 +373,7 @@ fun FeedCard(
                 isGood = item.get { isGood == 1 },
             )
 
-            ThreadMedia(
+            FeedThreadMedia(
                 item = item,
             )
 
@@ -669,7 +453,7 @@ fun FeedCard(
                 showAbstract = item.get { threadInfo.abstractText.isNotBlank() },
             )
 
-            ThreadMedia(
+            FeedThreadMedia(
                 forumId = item.get { threadInfo.forumId },
                 forumName = item.get { threadInfo.forumName },
                 threadId = item.get { threadInfo.threadId },
@@ -738,7 +522,7 @@ fun FeedCard(
                 showAbstract = item.get { abstractText.isNotBlank() },
             )
 
-            ThreadMedia(
+            FeedThreadMedia(
                 forumId = item.get { forum_id },
                 forumName = item.get { forum_name },
                 threadId = item.get { thread_id },
