@@ -40,7 +40,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEach
 import com.huanchengfly.tieba.post.HostDisplayRuntime
 import com.huanchengfly.tieba.post.feature.misc.R as FeatureMiscR
@@ -314,6 +316,8 @@ internal fun SubPostsContent(
             modifier = Modifier.fillMaxSize(),
             topBar = {
                 TitleCentredToolbar(
+                    // 弹层顶部不存在状态栏，去掉 toolbar 的 status bar inset，避免标题上留一段空白。
+                    insets = !isSheet,
                     title = {
                         Text(text = post?.let {
                             stringResource(
@@ -445,6 +449,74 @@ internal fun SubPostsContent(
                 MyLazyColumn(state = lazyListState) {
                     item(key = "Post$postId") {
                         post?.let {
+                            if (isSheet) {
+                                // 弹层形态：楼层主体只保留紧凑头部 + 摘要，避免占掉大半个弹层。
+                                Column {
+                                    UserHeader(
+                                        avatar = {
+                                            Avatar(
+                                                data = StringUtil.getAvatarUrl(
+                                                    it.get { author?.portrait }
+                                                        .takeIf { p -> !p.isNullOrEmpty() } ?: ""
+                                                ),
+                                                size = Sizes.Small,
+                                                contentDescription = null,
+                                            )
+                                        },
+                                        name = {
+                                            UserNameText(
+                                                userName = StringUtil.getUsernameAnnotatedString(
+                                                    LocalContext.current,
+                                                    it.get { author?.name } ?: "",
+                                                    it.get { author?.nameShow }
+                                                ),
+                                                userLevel = it.get { author?.level_id } ?: 0,
+                                                isLz = thread?.get { author?.id } == it.get { author?.id },
+                                                bawuType = it.get { author?.bawuType },
+                                            )
+                                        },
+                                        desc = {
+                                            Text(
+                                                text = getDescText(
+                                                    it.get { time }.toLong(),
+                                                    it.get { author?.ip_address }
+                                                ),
+                                                fontSize = 12.sp,
+                                                color = ExtendedTheme.colors.textSecondary,
+                                            )
+                                        },
+                                        onClick = {
+                                            it.get { author }?.let { user ->
+                                                RouteRuntime.navigateUserProfile(user.id)
+                                            }
+                                        },
+                                    ) {
+                                        PostAgreeBtn(
+                                            hasAgreed = it.get { agree?.hasAgree != 0 },
+                                            agreeNum = it.get { agree?.diffAgreeNum ?: 0L },
+                                            onClick = {
+                                                val hasAgreed = it.get { agree?.hasAgree != 0 }
+                                                viewModel.send(
+                                                    SubPostsUiIntent.Agree(
+                                                        forumId,
+                                                        threadId,
+                                                        post?.get { id } ?: postId,
+                                                        agree = !hasAgreed
+                                                    )
+                                                )
+                                            },
+                                        )
+                                    }
+                                    Text(
+                                        text = it.get { content.plainText },
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        style = MaterialTheme.typography.body2
+                                            .copy(fontSize = 13.sp, color = ExtendedTheme.colors.text),
+                                        modifier = Modifier.padding(top = 4.dp),
+                                    )
+                                }
+                            } else {
                             Column {
                                 PostCard(
                                     postHolder = it,
@@ -492,6 +564,7 @@ internal fun SubPostsContent(
                                 }
                                 VerticalDivider(thickness = 2.dp)
                             }
+                            }
                         }
                     }
                     stickyHeader(key = "SubPostsHeader") {
@@ -519,9 +592,13 @@ internal fun SubPostsContent(
                             .takeIf { it > 0 }
                             ?.let { "${it}楼" }
                             ?: "${index + 1}楼"
+                        val postAuthorId = post?.get { author_id }
+                            ?.takeIf { it != 0L }
+                            ?: post?.get { author?.id }
                         SubPostItem(
                             item = item,
                             floorLabel = floorLabel,
+                            postAuthorId = postAuthorId,
                             canDelete = { it.author_id == account?.uid?.toLongOrNull() || it.author?.id == account?.uid?.toLongOrNull() || thread?.get { author?.id } ==  account?.uid?.toLongOrNull() },
                             threadAuthorId = thread?.get { author?.id },
                             onUserClick = {
@@ -591,6 +668,7 @@ private fun getDescText(
 private fun SubPostItem(
     item: SubPostItemData,
     floorLabel: String? = null,
+    postAuthorId: Long? = null,
     threadAuthorId: Long? = null,
     canDelete: (SubPostList) -> Boolean = { false },
     onUserClick: (User) -> Unit = {},
@@ -690,6 +768,7 @@ private fun SubPostItem(
                                     ),
                                     userLevel = author.get { level_id },
                                     isLz = author.get { id } == threadAuthorId,
+                                    isFloorOwner = postAuthorId != null && author.get { id } == postAuthorId,
                                     bawuType = author.get { bawuType },
                                     floorLabel = floorLabel,
                                 )

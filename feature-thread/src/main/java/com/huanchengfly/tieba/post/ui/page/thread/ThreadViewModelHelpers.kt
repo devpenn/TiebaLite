@@ -17,13 +17,15 @@ internal fun ImmutableList<PostItemData>.removeAt(index: Int): ImmutableList<Pos
 internal val Post.subPosts: ImmutableList<SubPostItemData>
 get() {
     val threadAuthorId = origin_thread_info?.author?.id
+    val floorOwnerId = author?.id
     return sub_post_list?.sub_post_list?.mapIndexed { index, subPost ->
         // 服务端未回填楼层号时，按预览顺序推导（1 起）。
         val floor = subPost.floor.takeIf { it > 0 } ?: (index + 1)
         SubPostItemData(
             subPost.wrapImmutable(),
-            subPost.getContentText(threadAuthorId, "${floor}楼"),
-            floorLabel = "${floor}楼"
+            subPost.getContentText(threadAuthorId, "${floor}楼", floorOwnerId),
+            floorLabel = "${floor}楼",
+            floorOwner = floorOwnerId != null && subPost.author?.id == floorOwnerId,
         )
     }?.toImmutableList() ?: persistentListOf()
 }

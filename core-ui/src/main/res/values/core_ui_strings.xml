@@ -109,6 +109,7 @@
     <string name="load_shortcut_icon_fail">加载图标失败</string>
 
     <string name="tip_lz">楼主</string>
+    <string name="tip_floor_owner">层主</string>
     <string name="open_all_sub_posts">查看全部 %d 条回复</string>
     <string name="menu_translate">翻译</string>
     <string name="title_translate_result">翻译结果</string>

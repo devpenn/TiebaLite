@@ -541,6 +541,7 @@ fun PostCard(
                                         subPostList = item.subPost,
                                         subPostContent = item.subPostContent,
                                         floorLabel = item.floorLabel,
+                                        floorOwner = item.floorOwner,
                                         threadAuthorId = threadAuthorId,
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -590,6 +591,7 @@ private fun SubPostItem(
     onMenuCopyClick: ((SubPostList) -> Unit)?,
     threadAuthorId: Long,
     floorLabel: String? = null,
+    floorOwner: Boolean = false,
 ) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
@@ -597,6 +599,7 @@ private fun SubPostItem(
     val menuState = rememberMenuState()
     val author = subPostList.get { author }?.wrapImmutable()
     val isLz = author?.get { id } == threadAuthorId
+    val bawuType = author?.get { bawuType }
     LongClickMenu(
         menuState = menuState,
         menuContent = {
@@ -650,11 +653,23 @@ private fun SubPostItem(
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 4,
                 lineSpacing = 0.4.sp,
+                // 标签顺序与 UserNameText 一致：[楼主|层主] [吧务] [n楼]
                 inlineContent = buildMap {
                     if (isLz) {
                         put(
                             "Lz",
                             buildChipInlineContent(stringResource(id = CoreUiR.string.tip_lz))
+                        )
+                    } else if (floorOwner) {
+                        put(
+                            "FloorOwner",
+                            buildChipInlineContent(stringResource(id = CoreUiR.string.tip_floor_owner))
+                        )
+                    }
+                    if (!bawuType.isNullOrBlank()) {
+                        put(
+                            "Bawu",
+                            buildChipInlineContent(bawuType)
                         )
                     }
                     if (floorLabel != null) {
@@ -669,12 +684,17 @@ private fun SubPostItem(
     }
 }
 
+/**
+ * 标签规范（全场景统一）：用户名 [等级] [楼主|层主] [吧主|小吧主] [n楼]。
+ * 楼主/层主互斥（整帖楼主优先），n楼永远在最后。
+ */
 @Composable
 fun UserNameText(
     userName: AnnotatedString,
     userLevel: Int,
     modifier: Modifier = Modifier,
     isLz: Boolean = false,
+    isFloorOwner: Boolean = false,
     bawuType: String? = null,
     floorLabel: String? = null,
 ) {
@@ -696,6 +716,11 @@ fun UserNameText(
                 backgroundColor = Color(getIconColorByLevel("$userLevel")).copy(alpha = 0.25f),
             )
         }
+        if (isLz) {
+            AuthorChip(text = stringResource(id = CoreUiR.string.tip_lz))
+        } else if (isFloorOwner) {
+            AuthorChip(text = stringResource(id = CoreUiR.string.tip_floor_owner))
+        }
         if (!bawuType.isNullOrBlank()) {
             AuthorChip(
                 text = bawuType,
@@ -705,9 +730,6 @@ fun UserNameText(
         }
         if (!floorLabel.isNullOrBlank()) {
             AuthorChip(text = floorLabel)
-        }
-        if (isLz) {
-            AuthorChip(text = stringResource(id = CoreUiR.string.tip_lz))
         }
     }
 }

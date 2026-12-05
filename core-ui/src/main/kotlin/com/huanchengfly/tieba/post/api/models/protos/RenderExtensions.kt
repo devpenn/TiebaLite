@@ -214,6 +214,7 @@ val Post.subPostContents: ImmutableList<AnnotatedString>
 fun SubPostList.getContentText(
     threadAuthorId: Long? = null,
     floorLabel: String? = null,
+    floorOwnerId: Long? = null,
 ): AnnotatedString {
     val context = DataRuntime.requireContext()
     val accentColor = Color(ThemeUtils.getColorByAttr(context, CoreUiR.attr.colorNewPrimary))
@@ -234,8 +235,14 @@ fun SubPostList.getContentText(
                     )
                 )
             }
+            // 标签顺序与 UserNameText 统一：[楼主|层主] [吧务] [n楼]
             if (author?.id == threadAuthorId) {
                 appendInlineContent("Lz")
+            } else if (floorOwnerId != null && author?.id == floorOwnerId) {
+                appendInlineContent("FloorOwner", alternateText = "层主")
+            }
+            author?.bawuType?.let { bawu ->
+                appendInlineContent("Bawu", alternateText = bawu)
             }
             if (floorLabel != null) {
                 appendInlineContent("Floor", alternateText = floorLabel)

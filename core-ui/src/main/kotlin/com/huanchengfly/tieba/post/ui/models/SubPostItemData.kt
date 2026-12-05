@@ -13,6 +13,7 @@ data class SubPostItemData(
     val subPost: ImmutableHolder<SubPostList>,
     val subPostContent: AnnotatedString,
     val floorLabel: String? = null,
+    val floorOwner: Boolean = false,
     val blocked: Boolean = subPost.get { shouldBlock() },
 ) {
     val id: Long

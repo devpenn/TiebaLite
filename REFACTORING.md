@@ -1636,3 +1636,13 @@ thread lane 的定位日志确认 pbPage 协议已成功（`rawPosts=17, replies
 
 ### 门禁（vivo V2548A / Android 15 真机）
 `assembleDebug` PASS；`assembleRelease` PASS（R8 执行）；`testDebugUnitTest` PASS（含 widget 分组上限新断言）。真机走查：收藏→帖子→只看楼主空态→查看全部回复→5 楼预览卡（楼主/楼层 chip 完整、内联格式）→楼中楼 80% 弹层；S16 规则帖预览「抗压吧务团队1 [楼主] [4楼]」完整显示；通知权限系统弹窗→拒绝→应用内引导→跳转系统设置全链路 PASS。
+
+### 标签规范统一 + 弹层顶部样式（2026-12-05 二轮）
+
+- **规范定版**（全场景统一）：`用户名 [等级] [楼主|层主] [吧主|小吧主] [n楼]`；楼主/层主互斥（整帖楼主优先显示楼主，否则为所在楼层作者时显示层主），n 楼永远最后。覆盖四处：帖子头部 `UserNameText`、楼中楼列表、帖子内预览卡内联、收藏/跳转入口共用组件。
+- **「层主」标签补齐**：`UserNameText` 新增 `isFloorOwner`；预览内联 `getContentText` 新增 `floorOwnerId`（楼中楼所在楼层作者，预览数据 `SubPostItemData.floorOwner`）；楼中楼列表从 `post` 取 `postAuthorId` 判定。真机验证：68 楼思哲先生在自己楼中楼回复，预览与列表均显示 `思哲先生 4 [层主] [1楼]`。
+- **预览内联补吧务 chip**：`getContentText`/预览 inlineContent 按 [楼主|层主][吧务][n楼] 顺序渲染；真机验证 `抗压吧务团队1 [楼主] [小吧主] [4楼] : 回复…`。
+- **弹层顶部两处样式**：`TitleCentredToolbar(insets = !isSheet)` 去掉 sheet 内的 status bar 空白（此前标题上方留一段白）；sheet 形态的楼层主体改紧凑头（`UserHeader` + 正文摘要 `content.plainText` 2 行 ellipsis + 点赞），不再渲染完整 `PostCard` 大白卡。真机验证：5 楼/68 楼弹层标题贴顶、楼层头一行化。
+
+### 门禁
+`assembleDebug` PASS；`assembleRelease` PASS（R8）；`testDebugUnitTest` PASS。真机（vivo V2548A）走查：S16 帖 2 楼头部 `[等级][楼主][小吧主]`、5 楼预览 `[楼主][小吧主][4楼]`、68 楼预览/列表 `[层主][n楼]`、50/68 楼弹层顶部紧凑无空白。
