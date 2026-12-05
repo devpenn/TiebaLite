@@ -97,6 +97,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.ImageRuntime
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedBadge
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedCardContainer
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedThreadMedia
+import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedCardPlaceholderSkeleton
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedForumInfoChip
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedThreadContent
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedUserHeader
@@ -338,6 +339,9 @@ fun ThreadShareBtn(
 }
 
 @Composable
+fun FeedCardPlaceholder() = FeedCardPlaceholderSkeleton()
+
+@Composable
 @JvmName("FeedCardForThreadInfo")
 fun FeedCard(
     item: ImmutableHolder<ThreadInfo>,
@@ -575,30 +579,6 @@ fun FeedCard(
         onClick = { onClick(item.get()) },
         modifier = modifier,
     )
-}
-
-@Composable
-private fun ActionBtnPlaceholder(
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = Modifier
-            .padding(vertical = 16.dp)
-            .then(modifier),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        Text(
-            text = "Button",
-            style = MaterialTheme.typography.caption,
-            modifier = Modifier
-                .placeholder(
-                    visible = true,
-                    color = MaterialTheme.colors.surface,
-                    highlight = PlaceholderHighlight.fade(),
-                ),
-        )
-    }
 }
 
 @Composable
