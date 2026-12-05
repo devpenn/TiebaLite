@@ -451,56 +451,15 @@ fun ThreadPage(
         )
     }
 
-    val updateCollectMarkDialogState = rememberDialogState()
-    var collectPromptHandled by remember { mutableStateOf(false) }
-    var readFloorBeforeBack by remember {
-        mutableIntStateOf(1)
-    }
-    ConfirmDialog(
-        dialogState = updateCollectMarkDialogState,
-        onConfirm = {
-            collectPromptHandled = true
-            coroutineScope.launch {
-                navigator.navigateUp()
-                if (lastVisibilityPostId != 0L) {
-                    TiebaApi.getInstance()
-                        .addStoreFlow(threadId, lastVisibilityPostId)
-                        .catch {
-                            context.toastShort(
-                                FeatureThreadR.string.message_update_collect_mark_failed,
-                                it.getErrorMessage()
-                            )
-                        }
-                        .collect {
-                            context.toastShort(FeatureThreadR.string.message_update_collect_mark_success)
-                        }
-                }
-            }
-        },
-        onCancel = {
-            collectPromptHandled = true
-            navigator.navigateUp()
-        },
-        onDismiss = {
-            if (!collectPromptHandled) {
-                collectPromptHandled = true
-                navigator.navigateUp()
-            }
-        }
-    ) {
-        Text(text = stringResource(FeatureThreadR.string.message_update_collect_mark, readFloorBeforeBack))
-    }
-    MyBackHandler(
-        enabled = isCollected && !bottomSheetState.isVisible && !updateCollectMarkDialogState.show,
-        currentScreen = ThreadPageDestination
-    ) {
-        readFloorBeforeBack = lastVisibilityPost?.get { floor } ?: 0
-        if (readFloorBeforeBack != 0) {
-            updateCollectMarkDialogState.show()
-        } else {
-            navigator.navigateUp()
-        }
-    }
+    ThreadCollectBackDialog(
+        isCollected = isCollected,
+        bottomSheetVisible = bottomSheetState.isVisible,
+        lastVisibilityPost = lastVisibilityPost,
+        threadId = threadId,
+        context = context,
+        coroutineScope = coroutineScope,
+        navigator = navigator,
+    )
 
     val confirmDeleteDialogState = rememberDialogState()
     var deletePost by remember { mutableStateOf<ImmutableHolder<Post>?>(null) }
@@ -528,120 +487,51 @@ fun ThreadPage(
             )
         }
     }
-    ConfirmDialog(
+    ThreadDeleteDialog(
         dialogState = confirmDeleteDialogState,
-        onConfirm = {
-            curForumId ?: return@ConfirmDialog
-            if (deletePost == null) {
-                val isSelfThread = author?.get { id } == user.get { id }
-                viewModel.send(
-                    ThreadUiIntent.DeleteThread(
-                        forumId = curForumId,
-                        forumName = curForumName.orEmpty(),
-                        threadId = threadId,
-                        deleteMyThread = isSelfThread,
-                        tbs = curTbs
-                    )
-                )
-            } else {
-                val isSelfPost = deletePost!!.get { author_id } == user.get { id }
-                viewModel.send(
-                    ThreadUiIntent.DeletePost(
-                        forumId = curForumId,
-                        forumName = curForumName.orEmpty(),
-                        threadId = threadId,
-                        postId = deletePost!!.get { id },
-                        deleteMyPost = isSelfPost,
-                        tbs = curTbs
-                    )
-                )
-            }
-        }
-    ) {
-        Text(
-            text = stringResource(
-                id = FeatureThreadR.string.message_confirm_delete,
-                if (deletePost == null) stringResource(id = FeatureThreadR.string.this_thread)
-                else stringResource(id = FeatureThreadR.string.tip_post_floor, deletePost!!.get { floor })
-            )
-        )
-    }
-
-    val jumpToPageDialogState = rememberDialogState()
-    PromptDialog(
-        onConfirm = {
-            viewModel.send(
-                ThreadUiIntent.Load(
-                    threadId = threadId,
-                    forumId = forum?.get { id } ?: forumId,
-                    page = it.toInt(),
-                    seeLz = isSeeLz,
-                    sortType = curSortType
-                )
-            )
-        },
-        dialogState = jumpToPageDialogState,
-        onValueChange = { newVal, _ -> "^[0-9]*$".toRegex().matches(newVal) },
-        title = { Text(text = stringResource(id = FeatureThreadR.string.title_jump_page)) },
-        content = {
-            Text(
-                text = stringResource(
-                    id = FeatureThreadR.string.tip_jump_page,
-                    currentPageMax,
-                    totalPage
-                )
-            )
-        }
+        deletePost = deletePost,
+        author = author,
+        curForumId = curForumId,
+        curForumName = curForumName,
+        threadId = threadId,
+        curTbs = curTbs,
+        user = user,
+        viewModel = viewModel,
     )
-
-    LaunchedEffect(Unit) {
-        if (from == ThreadPageFrom.FROM_STORE && extra is ThreadPageFromStoreExtra && extra.maxPid != postId) {
-            val result = scaffoldState.snackbarHostState.showSnackbar(
-                context.getString(FeatureThreadR.string.message_store_thread_update, extra.maxFloor),
-                context.getString(FeatureThreadR.string.button_load_new),
-                SnackbarDuration.Long
-            )
-            if (result == SnackbarResult.ActionPerformed) {
-                viewModel.send(
-                    ThreadUiIntent.Load(
-                        threadId,
-                        page = 0,
-                        postId = extra.maxPid,
-                        forumId = forumId,
-                        seeLz = seeLz,
-                        sortType = sortType
-                    )
-                )
-            }
-        }
-    }
-
-    var savedHistory by remember { mutableStateOf(false) }
-    LaunchedEffect(threadId, threadTitle, author, lastVisibilityPostId) {
-        if ((!savedHistory || lastVisibilityPostId != 0L) && !context.appPreferences.incognitoMode) {
-            runCatching {
-                if (threadTitle.isNotBlank()) {
-                    HistoryUtil.saveHistory(
-                        History(
-                            title = threadTitle,
-                            data = threadId.toString(),
-                            type = HistoryUtil.TYPE_THREAD,
-                            extras = ThreadHistoryInfoBean(
-                                isSeeLz = isSeeLz,
-                                pid = lastVisibilityPostId.toString(),
-                                forumName = forum?.get { name },
-                                floor = lastVisibilityPost?.get { floor }?.toString()
-                            ).toJson(),
-                            avatar = StringUtil.getAvatarUrl(author?.get { portrait }),
-                            username = author?.get { nameShow }
-                        )
-                    )
-                    savedHistory = true
-                    Log.i("ThreadPage", "saveHistory $lastVisibilityPostId")
-                }
-            }
-        }
-    }
+    val jumpToPageDialogState = rememberDialogState()
+    ThreadJumpPageDialog(
+        dialogState = jumpToPageDialogState,
+        forum = forum,
+        forumId = forumId,
+        threadId = threadId,
+        isSeeLz = isSeeLz,
+        curSortType = curSortType,
+        currentPageMax = currentPageMax,
+        totalPage = totalPage,
+        viewModel = viewModel,
+    )
+    ThreadStoreUpdateEffect(
+        from = from,
+        extra = extra,
+        initialPostId = postId,
+        scaffoldState = scaffoldState,
+        context = context,
+        threadId = threadId,
+        forumId = forumId,
+        seeLz = seeLz,
+        sortType = sortType,
+        viewModel = viewModel,
+    )
+    ThreadHistoryEffect(
+        threadId = threadId,
+        threadTitle = threadTitle,
+        author = author,
+        isSeeLz = isSeeLz,
+        forum = forum,
+        lastVisibilityPost = lastVisibilityPost,
+        lastVisibilityPostId = lastVisibilityPostId,
+        context = context,
+    )
 
     val pullRefreshState = rememberPullRefreshState(
         refreshing = isRefreshing,
