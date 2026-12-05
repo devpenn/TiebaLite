@@ -11,6 +11,6 @@ internal fun feedActionButtonCount(rawCount: String): String? {
     return if (rawCount == "0" || rawCount.isEmpty()) {
         null
     } else {
-        rawCount.toLongOrNull()?.getShortNumString()
+        rawCount.toLongOrNull()?.getShortNumString() ?: rawCount
     }
 }
