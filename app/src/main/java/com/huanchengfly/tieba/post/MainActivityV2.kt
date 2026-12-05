@@ -89,6 +89,7 @@ import com.huanchengfly.tieba.post.LocalNotificationCountFlow
 import com.huanchengfly.tieba.post.LocalDestination
 import com.huanchengfly.tieba.post.ui.page.NavGraphs
 import com.huanchengfly.tieba.post.ui.page.forum.destinations.ForumPageDestination
+import com.huanchengfly.tieba.post.ui.page.main.destinations.HotPageDestination
 import com.huanchengfly.tieba.post.feature.misc.destinations.LoginPageDestination
 import com.huanchengfly.tieba.post.feature.misc.destinations.WebViewPageDestination
 import com.huanchengfly.tieba.post.ui.page.user.destinations.UserProfilePageDestination
@@ -242,7 +243,10 @@ class MainActivityV2 : BaseComposeActivity() {
     }
 
     private fun checkIntent(intent: Intent): Boolean {
-        return if (intent.data?.scheme == "com.baidu.tieba" && intent.data?.host == "unidispatch") {
+        return if (intent.data?.scheme == "tblite" && intent.data?.host == "hot_page") {
+            navigate(HotPageDestination)
+            true
+        } else if (intent.data?.scheme == "com.baidu.tieba" && intent.data?.host == "unidispatch") {
             val uri = intent.data!!
             when (uri.path.orEmpty().lowercase()) {
                 "/frs" -> {
