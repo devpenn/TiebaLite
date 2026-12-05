@@ -27,17 +27,12 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
-import com.huanchengfly.tieba.post.feature.forum.R as FeatureForumR
 import com.huanchengfly.tieba.post.api.models.protos.FrsTabInfo
 import com.huanchengfly.tieba.post.api.models.protos.frsPage.ForumInfo
 import com.huanchengfly.tieba.post.arch.emitGlobalEvent
 import com.huanchengfly.tieba.post.arch.ImmutableHolder
-import com.huanchengfly.tieba.post.ui.page.LocalNavigator
-import com.huanchengfly.tieba.post.ui.page.ProvideNavigator
 import com.huanchengfly.tieba.post.ui.page.forum.destinations.ForumDetailPageDestination
 import com.huanchengfly.tieba.post.ui.page.forum.generaltablist.GeneralTabListPage
 import com.huanchengfly.tieba.post.ui.page.forum.threadlist.ForumThreadListUiEvent
@@ -221,8 +216,8 @@ internal fun ForumContent(
                                 ) { pageIndex ->
                                     when (pageIndex) {
                                         0, 1 -> ForumThreadListPage(
-                                            forumId = forumInfo!!.get { id },
-                                            forumName = forumInfo!!.get { name },
+                                            forumId = forumInfo.get { id },
+                                            forumName = forumInfo.get { name },
                                             isGood = pageIndex == 1,
                                             lazyListState = if (pageIndex == 0) latestListState else goodListState
                                         )
@@ -230,8 +225,8 @@ internal fun ForumContent(
                                             val tabIndex = pageIndex - 2
                                             if (tabIndex < generalTabs.size) {
                                                 GeneralTabListPage(
-                                                    forumId = forumInfo!!.get { id },
-                                                    forumName = forumInfo!!.get { name },
+                                                    forumId = forumInfo.get { id },
+                                                    forumName = forumInfo.get { name },
                                                     navTabInfo = generalTabs[tabIndex],
                                                     viewModel = pageViewModel(key = "general_tab_$tabIndex"),
                                                 )
