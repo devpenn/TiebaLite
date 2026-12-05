@@ -1,8 +1,8 @@
 package com.huanchengfly.tieba.post.ui.page.user.followlist
 
 import androidx.compose.runtime.Immutable
-import com.huanchengfly.tieba.post.App
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.HostDisplayRuntime
+import com.huanchengfly.tieba.post.feature.user.R as FeatureUserR
 import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.api.models.CommonResponse
 import com.huanchengfly.tieba.post.api.models.FollowBean
@@ -42,16 +42,16 @@ class FollowListViewModel @Inject constructor() :
     override fun dispatchEvent(partialChange: FollowListPartialChange): UiEvent? =
         when (partialChange) {
             is FollowListPartialChange.Unfollow.Success -> CommonUiEvent.Toast(
-                App.INSTANCE.getString(R.string.toast_follow_list_unfollow_success)
+                HostDisplayRuntime.context().getString(FeatureUserR.string.toast_follow_list_unfollow_success)
             )
 
             is FollowListPartialChange.Follow.Success -> CommonUiEvent.Toast(
-                App.INSTANCE.getString(R.string.toast_follow_list_follow_success)
+                HostDisplayRuntime.context().getString(FeatureUserR.string.toast_follow_list_follow_success)
             )
 
             is FollowListPartialChange.Unfollow.Failure -> CommonUiEvent.Toast(
-                App.INSTANCE.getString(
-                    R.string.toast_unlike_failed,
+                HostDisplayRuntime.context().getString(
+                    FeatureUserR.string.toast_unlike_failed,
                     partialChange.error.getErrorMessage()
                 )
             )

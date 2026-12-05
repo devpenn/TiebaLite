@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="ban_interact">拉黑</string>
     <string name="btn_block">屏蔽选项</string>
     <string name="button_follow">关注</string>
@@ -13,6 +13,7 @@
     <string name="profile_sex">性别</string>
     <string name="profile_sex_female">女</string>
     <string name="profile_sex_male">男</string>
+       <string name="profile_sex_unset" tools:ignore="EmptyString" />
     <string name="text_ban_interaction_chat">禁止TA私信</string>
     <string name="text_ban_interaction_follow">禁止TA关注我</string>
     <string name="text_ban_interaction_interact">禁止TA互动</string>

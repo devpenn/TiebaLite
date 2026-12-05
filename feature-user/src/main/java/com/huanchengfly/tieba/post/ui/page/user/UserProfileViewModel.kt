@@ -1,7 +1,7 @@
 package com.huanchengfly.tieba.post.ui.page.user
 
-import com.huanchengfly.tieba.post.App
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.HostDisplayRuntime
+import com.huanchengfly.tieba.post.feature.user.R as FeatureUserR
 import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.api.models.CommonResponse
 import com.huanchengfly.tieba.post.api.models.FollowBean
@@ -42,22 +42,22 @@ class UserProfileViewModel @Inject constructor() :
     override fun dispatchEvent(partialChange: UserProfilePartialChange): UiEvent? =
         when (partialChange) {
             is UserProfilePartialChange.Follow.Failure -> CommonUiEvent.Toast(
-                App.INSTANCE.getString(
-                    R.string.toast_like_failed,
+                HostDisplayRuntime.context().getString(
+                    FeatureUserR.string.toast_like_failed,
                     partialChange.error.getErrorMessage()
                 )
             )
 
             is UserProfilePartialChange.Unfollow.Failure -> CommonUiEvent.Toast(
-                App.INSTANCE.getString(
-                    R.string.toast_unlike_failed,
+                HostDisplayRuntime.context().getString(
+                    FeatureUserR.string.toast_unlike_failed,
                     partialChange.error.getErrorMessage()
                 )
             )
 
             is UserProfilePartialChange.PermListChange.Failure -> CommonUiEvent.Toast(
-                App.INSTANCE.getString(
-                    R.string.toast_ban_interact_failed,
+                HostDisplayRuntime.context().getString(
+                    FeatureUserR.string.toast_ban_interact_failed,
                     partialChange.error.getErrorMessage()
                 )
             )
@@ -66,8 +66,8 @@ class UserProfileViewModel @Inject constructor() :
                 UserProfileUiEvent.ShowPermissionSettingDialog(partialChange.permList)
 
             is UserProfilePartialChange.GetUserBlackInfoChange.Failure -> CommonUiEvent.Toast(
-                App.INSTANCE.getString(
-                    R.string.toast_ban_interact_failed,
+                HostDisplayRuntime.context().getString(
+                    FeatureUserR.string.toast_ban_interact_failed,
                     partialChange.error.getErrorMessage()
                 )
             )

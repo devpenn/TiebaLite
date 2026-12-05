@@ -73,10 +73,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEachIndexed
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
+import com.huanchengfly.tieba.post.feature.user.R as FeatureUserR
 import com.huanchengfly.tieba.post.api.models.PermissionListBean
 import com.huanchengfly.tieba.post.api.models.protos.User
-import com.huanchengfly.tieba.post.arch.BaseComposeActivity.Companion.LocalWindowSizeClass
+import com.huanchengfly.tieba.post.ui.common.windowsizeclass.LocalWindowSizeClass
 import com.huanchengfly.tieba.post.arch.GlobalEvent
 import com.huanchengfly.tieba.post.arch.ImmutableHolder
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
@@ -91,6 +92,7 @@ import com.huanchengfly.tieba.post.models.database.Block
 import com.huanchengfly.tieba.post.toastShort
 import com.huanchengfly.tieba.post.ui.common.prefs.widgets.TextPref
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
+import com.huanchengfly.tieba.post.ui.widgets.compose.HostActionRuntime
 import com.huanchengfly.tieba.post.ui.common.theme.compose.TiebaLiteTheme
 import com.huanchengfly.tieba.post.ui.common.windowsizeclass.WindowWidthSizeClass
 import com.huanchengfly.tieba.post.ui.page.ProvideNavigator
@@ -125,10 +127,9 @@ import com.huanchengfly.tieba.post.utils.AccountUtil.LocalAccount
 import com.huanchengfly.tieba.post.utils.BlockManager
 import com.huanchengfly.tieba.post.utils.StringUtil
 import com.huanchengfly.tieba.post.utils.StringUtil.getShortNumString
-import com.huanchengfly.tieba.post.utils.TiebaUtil
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
-import com.huanchengfly.tieba.post.ui.page.destinations.FollowListPageDestination
 import com.ramcosta.composedestinations.annotation.Destination
+import com.huanchengfly.tieba.post.ui.page.user.destinations.FollowListPageDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -268,7 +269,7 @@ fun PermissionSettingDialogM2(
         onDismiss = onDismissRequest,
         title = {
             Text(
-                stringResource(id = R.string.title_ban_interaction)
+                stringResource(id = FeatureUserR.string.title_ban_interaction)
             )
         }
     ) {
@@ -276,7 +277,7 @@ fun PermissionSettingDialogM2(
             // 1. 禁止关注
             val followChecked = currentBean.follow == 1
             TextPref(
-                title = stringResource(id = R.string.text_ban_interaction_follow),
+                title = stringResource(id = FeatureUserR.string.text_ban_interaction_follow),
                 leadingIcon = {
                     LeadingIcon {
                         AvatarIcon(
@@ -303,7 +304,7 @@ fun PermissionSettingDialogM2(
             // 2. 禁止互动
             val interactChecked = currentBean.interact == 1
             TextPref(
-                title = stringResource(id = R.string.text_ban_interaction_interact),
+                title = stringResource(id = FeatureUserR.string.text_ban_interaction_interact),
                 leadingIcon = {
                     LeadingIcon {
                         AvatarIcon(
@@ -314,7 +315,7 @@ fun PermissionSettingDialogM2(
                     }
                 },
                 textColor = MaterialTheme.colors.onBackground,
-                summary = stringResource(id = R.string.tip_ban_interaction_interact),
+                summary = stringResource(id = FeatureUserR.string.tip_ban_interaction_interact),
                 onClick = {
                     val next = !interactChecked
                     currentBean = currentBean.copy(interact = if (next) 1 else 0)
@@ -331,7 +332,7 @@ fun PermissionSettingDialogM2(
             // 3. 禁止私信
             val chatChecked = currentBean.chat == 1
             TextPref(
-                title = stringResource(id = R.string.text_ban_interaction_chat),
+                title = stringResource(id = FeatureUserR.string.text_ban_interaction_chat),
                 leadingIcon = {
                     LeadingIcon {
                         AvatarIcon(
@@ -436,11 +437,11 @@ private fun UserProfileToolbar(
                                         uid = it.get { id }.toString()
                                     )
                                 ) {
-                                    if (it) context.toastShort(R.string.toast_add_success)
+                                    if (it) context.toastShort(CoreUiR.string.toast_add_success)
                                 }
                             }
                         ) {
-                            Text(text = stringResource(id = R.string.menu_add_user_to_black_list))
+                            Text(text = stringResource(id = FeatureUserR.string.menu_add_user_to_black_list))
                         }
                         DropdownMenuItem(
                             onClick = {
@@ -452,17 +453,17 @@ private fun UserProfileToolbar(
                                         uid = it.get { id }.toString()
                                     )
                                 ) {
-                                    if (it) context.toastShort(R.string.toast_add_success)
+                                    if (it) context.toastShort(CoreUiR.string.toast_add_success)
                                 }
                             }
                         ) {
-                            Text(text = stringResource(id = R.string.menu_add_user_to_white_list))
+                            Text(text = stringResource(id = FeatureUserR.string.menu_add_user_to_white_list))
                         }
                         if (account != null) {
                             DropdownMenuItem(
                                 onClick = onSetUserBlack
                             ) {
-                                Text(text = stringResource(id = R.string.ban_interact))
+                                Text(text = stringResource(id = FeatureUserR.string.ban_interact))
                             }
                         }
                     },
@@ -474,7 +475,7 @@ private fun UserProfileToolbar(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.NoAccounts,
-                            contentDescription = stringResource(id = R.string.btn_block)
+                            contentDescription = stringResource(id = FeatureUserR.string.btn_block)
                         )
                     }
                 }
@@ -591,7 +592,7 @@ private fun UserProfileContentNormal(
                                 id = "threads",
                                 title = {
                                     stringResource(
-                                        id = R.string.title_profile_threads_tab,
+                                        id = FeatureUserR.string.title_profile_threads_tab,
                                         it.get { thread_num }.getShortNumString()
                                     )
                                 },
@@ -607,7 +608,7 @@ private fun UserProfileContentNormal(
                                 id = "posts",
                                 title = {
                                     stringResource(
-                                        id = R.string.title_profile_posts_tab,
+                                        id = FeatureUserR.string.title_profile_posts_tab,
                                         it.get { post_num }.getShortNumString()
                                     )
                                 },
@@ -623,7 +624,7 @@ private fun UserProfileContentNormal(
                                 id = "concern_forums",
                                 title = {
                                     stringResource(
-                                        id = R.string.title_profile_concern_forums_tab,
+                                        id = FeatureUserR.string.title_profile_concern_forums_tab,
                                         it.get { my_like_num }.toString()
                                     )
                                 },
@@ -681,7 +682,7 @@ private fun UserProfileContentNormal(
                                     }
                                 },
                                 onCopyIdClick = {
-                                    TiebaUtil.copyText(
+                                    HostActionRuntime.copy(
                                         context,
                                         user.get { id }.toString()
                                     )
@@ -754,7 +755,7 @@ private fun UserProfileContentExpanded(
                                 id = "threads",
                                 title = {
                                     stringResource(
-                                        id = R.string.title_profile_threads_tab,
+                                        id = FeatureUserR.string.title_profile_threads_tab,
                                         it.get { thread_num }.getShortNumString()
                                     )
                                 },
@@ -771,7 +772,7 @@ private fun UserProfileContentExpanded(
                                 id = "posts",
                                 title = {
                                     stringResource(
-                                        id = R.string.title_profile_posts_tab,
+                                        id = FeatureUserR.string.title_profile_posts_tab,
                                         it.get { post_num }.getShortNumString()
                                     )
                                 },
@@ -788,7 +789,7 @@ private fun UserProfileContentExpanded(
                                 id = "concern_forums",
                                 title = {
                                     stringResource(
-                                        id = R.string.title_profile_concern_forums_tab,
+                                        id = FeatureUserR.string.title_profile_concern_forums_tab,
                                         it.get { my_like_num }.toString()
                                     )
                                 },
@@ -824,7 +825,7 @@ private fun UserProfileContentExpanded(
                             }
                         },
                         onCopyIdClick = {
-                            TiebaUtil.copyText(
+                            HostActionRuntime.copy(
                                 context,
                                 user.get { id }.toString()
                             )
@@ -976,7 +977,7 @@ private fun UserProfileDetail(
                 val imageUri = StringUtil.getBigAvatarUrl(user.get { portrait })
                 NetworkImage(
                     imageUri = imageUri,
-                    contentDescription = stringResource(id = R.string.user_portrait),
+                    contentDescription = stringResource(id = FeatureUserR.string.user_portrait),
                     modifier = Modifier
                         .fillMaxSize()
                         .focusable(),
@@ -1018,12 +1019,12 @@ private fun UserProfileDetail(
                     ) {
                         if (isSelf) {
                             Icon(imageVector = Icons.Rounded.Edit, contentDescription = null)
-                            Text(text = stringResource(id = R.string.menu_edit_info))
+                            Text(text = stringResource(id = FeatureUserR.string.menu_edit_info))
                         } else if (user.get { has_concerned } == 0) {
                             Icon(imageVector = Icons.Rounded.Add, contentDescription = null)
-                            Text(text = stringResource(id = R.string.button_follow))
+                            Text(text = stringResource(id = FeatureUserR.string.button_follow))
                         } else {
-                            Text(text = stringResource(id = R.string.button_unfollow))
+                            Text(text = stringResource(id = FeatureUserR.string.button_unfollow))
                         }
                     }
                 }
@@ -1055,7 +1056,7 @@ private fun UserProfileDetail(
                     }
                 ) {
                     Text(
-                        text = stringResource(id = R.string.text_stat_follow),
+                        text = stringResource(id = FeatureUserR.string.text_stat_follow),
                         color = ExtendedTheme.colors.textSecondary
                     )
                     Text(
@@ -1070,7 +1071,7 @@ private fun UserProfileDetail(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = stringResource(id = R.string.text_stat_fans),
+                        text = stringResource(id = FeatureUserR.string.text_stat_fans),
                         color = ExtendedTheme.colors.textSecondary
                     )
                     Text(
@@ -1085,7 +1086,7 @@ private fun UserProfileDetail(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = stringResource(id = R.string.text_stat_agrees),
+                        text = stringResource(id = FeatureUserR.string.text_stat_agrees),
                         color = ExtendedTheme.colors.textSecondary
                     )
                     Text(
@@ -1098,7 +1099,7 @@ private fun UserProfileDetail(
         }
         Text(
             text = user.get { intro }.takeIf { it.isNotEmpty() }
-                ?: stringResource(id = R.string.tip_no_intro),
+                ?: stringResource(id = FeatureUserR.string.tip_no_intro),
             style = MaterialTheme.typography.body2,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -1136,7 +1137,7 @@ private fun UserProfileDetail(
                         tint = ExtendedTheme.colors.primary,
                     )
                     Text(
-                        text = stringResource(id = R.string.text_god_verify, it.get { field_name }),
+                        text = stringResource(id = FeatureUserR.string.text_god_verify, it.get { field_name }),
                         style = MaterialTheme.typography.body2,
                         color = ExtendedTheme.colors.primary,
                     )
@@ -1154,7 +1155,7 @@ private fun UserProfileDetail(
             Chip(text = sexEmoji, invertColor = true)
             Chip(
                 text = stringResource(
-                    id = R.string.text_profile_user_id,
+                    id = FeatureUserR.string.text_profile_user_id,
                     user.get { tieba_uid }
                 ),
                 appendIcon = {
@@ -1168,14 +1169,14 @@ private fun UserProfileDetail(
             if (user.get { ip_address }.isNotEmpty()) {
                 Chip(
                     text = stringResource(
-                        id = R.string.text_profile_ip_location,
+                        id = FeatureUserR.string.text_profile_ip_location,
                         user.get { ip_address }
                     ),
                 )
             }
             Chip(
                 text = stringResource(
-                    id = R.string.text_profile_tb_age,
+                    id = FeatureUserR.string.text_profile_tb_age,
                     user.get { tb_age }
                 )
             )
