@@ -1502,3 +1502,7 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 - 修复：作者查找改为 `firstOrNull`，缺失时用 `User(id = authorId)` 兜底，保证响应继续进入 `Load.Success -> ThreadUiState.data`；楼中楼同样兜底。
 - 增加临时定位日志：`ThreadViewModel` 记录 pbPage 成功时的 rawPosts/replies 数量、失败时的完整异常；repository 记录 user_list 缺 author 的 post id。
 - 复验：`assembleDebug`、`assembleRelease`（R8）、`testDebugUnitTest` 全绿；feature-thread reducer 10/10 PASS。修复 commit：`d788a071`。
+
+### 总控合并（2026-12-05）
+
+`feature/refactor-lane-p9-thread` 的 4 个收尾 commit 已合入 `feature/arch-refactor`，合并 commit `efe50beb merge: integrate p9 thread list fix`。仅 `REFACTORING.md` 文末发生同位追加冲突，已按两侧历史完整保留；thread 代码无冲突。合并后以主仓统一三道门为准。
