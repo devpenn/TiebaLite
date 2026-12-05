@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,12 +71,14 @@ abstract class HotTopicWidgetBase internal constructor(
             ?: HotTopicWidgetCache(topics = emptyList(), updatedAt = 0L)
         val updatedAtLabel = cache.topics.takeIf { it.isNotEmpty() }
             ?.let { formatUpdatedAt(cache.updatedAt) }
+        // Glance composition 不提供 Compose UI 的 LocalOwner/LocalDensity；
+        // 字体缩放必须在 provideContent 外从 Android resources 读取。
+        val fontScale = appContext.resources.configuration.fontScale
         // 启动异步刷新但不等待：为 launcher 绑定保留首帧时间；刷新成功后另发 update。
         HotTopicWidgetRefresher.refreshAfterFirstFrame(appContext)
 
         provideContent {
             val widthClass = HotTopicWidthSizeClass.fromWidth(LocalSize.current.width)
-            val fontScale = LocalDensity.current.fontScale
             val textLineHeight = (16.dp * fontScale) + 1.dp
             val headerHeight = maxOf(18.dp, (18.dp * fontScale) + 1.dp)
             val rowCount = hotTopicRowCount(

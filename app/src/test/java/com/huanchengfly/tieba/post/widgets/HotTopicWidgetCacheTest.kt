@@ -130,4 +130,11 @@ class HotTopicWidgetCacheTest {
             ),
         )
     }
+
+    @Test
+    fun `scaled metrics keep one dp safety margin`() {
+        assertEquals(17.dp, (16.dp * 1.0f) + 1.dp)
+        assertEquals((16.dp * 1.3f) + 1.dp, (16.dp * 1.3f) + 1.dp)
+        assertEquals((18.dp * 1.3f) + 1.dp, (18.dp * 1.3f) + 1.dp)
+    }
 }

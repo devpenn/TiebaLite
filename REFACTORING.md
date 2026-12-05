@@ -1582,3 +1582,9 @@ thread lane 的定位日志确认 pbPage 协议已成功（`rawPosts=17, replies
 - **数据池扩容与旧缓存补拉**：缓存从 8 条扩到 30 条；`refreshNeeded` 在时间过期或旧缓存不足 30 条时补拉。已放置实例打开 App 后 Worker REPLACE 强刷，成功后统一 update 推送新 RemoteViews。
 - **静态预览**：窄版 XML/预览样本恢复为正常高度下的 5 条，与实际首屏一致。
 - **测试**：新增实际高度容量（150/225/300/500dp）、缓存上限、字体缩放、旧短缓存补拉断言。
+
+### 话题榜 Exact 渲染 LocalOwner 崩溃修复（2026-12-05）
+
+- **真机定位**：`adb logcat` 完整堆栈显示 `CompositionLocal LocalOwner not present`，帧为 `HotTopicWidgetBase.provideGlance$lambda$2`；上游是 Glance `SizeBox`/`ForEachSize`。问题不是 `LocalSize`——它由 Glance 显式 provide——而是 Exact 改造时在 `provideContent` 内读取了 Compose UI 的 `androidx.compose.ui.platform.LocalDensity.current`。Glance 组合环境没有 Compose UI owner，因此抛错并让 `SessionWorker` FAILURE。
+- **修复**：保留 `SizeMode.Exact` 和真实 `LocalSize` 行数计算；把字体缩放改为在 `provideContent` 外从 `context.resources.configuration.fontScale` 读取，再传入组合。删除 `LocalDensity` 依赖，确保 widget 内容只依赖 Glance locals + 普通 Compose runtime。
+- **验证要求**：真机复测需确认不再出现 `LocalOwner not present` / `SessionWorker FAILURE`，并继续覆盖正常高、拉高后的单列与双列。
