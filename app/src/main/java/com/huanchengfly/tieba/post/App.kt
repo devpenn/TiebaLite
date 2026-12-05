@@ -7,18 +7,21 @@ import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
-import android.graphics.Color
 import android.graphics.ImageDecoder
 import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Process
-import android.webkit.WebSettings
 import android.webkit.WebView
+import com.huanchengfly.tieba.post.initializer.AppActivityRegistry
+import com.huanchengfly.tieba.post.initializer.AppConfig
+import com.huanchengfly.tieba.post.initializer.AppScreenInfo
+import com.huanchengfly.tieba.post.initializer.ThemeDelegate
+import com.huanchengfly.tieba.post.initializer.startBackgroundInitialization
 import androidx.annotation.Keep
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.runtime.State
 import androidx.compose.ui.graphics.toArgb
-import com.github.gzuliyujiang.oaid.DeviceID
 import com.github.panpf.sketch.Sketch
 import com.github.panpf.sketch.SketchFactory
 import com.github.panpf.sketch.datasource.AssetDataSource
@@ -39,30 +42,63 @@ import com.github.panpf.sketch.request.internal.RequestContext
 import com.huanchengfly.tieba.post.components.ClipBoardLinkDetector
 import com.huanchengfly.tieba.post.components.OAIDGetter
 
-import com.huanchengfly.tieba.post.ui.common.theme.compose.dynamicTonalPalette
-import com.huanchengfly.tieba.post.ui.common.theme.interfaces.ThemeSwitcher
+import com.huanchengfly.tieba.post.ui.common.theme.compose.ThemeClassifier
+import com.huanchengfly.tieba.post.ui.common.theme.compose.ThemeRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.HostUiRuntime
 import com.huanchengfly.tieba.post.ui.common.theme.utils.ThemeUtils
 import com.huanchengfly.tieba.post.utils.AccountUtil
+import com.huanchengfly.tieba.post.utils.AccountAuthGatewayBridge
+import com.huanchengfly.tieba.post.utils.AccountRuntime
 import com.huanchengfly.tieba.post.utils.AppIconUtil
-import com.huanchengfly.tieba.post.utils.BlockManager
+import com.huanchengfly.tieba.post.api.NetworkRuntime
+import com.huanchengfly.tieba.post.api.interfaces.ITiebaApi
+import com.huanchengfly.tieba.post.api.models.protos.ProtoTextRuntime
+import com.huanchengfly.tieba.post.api.models.protos.plainText
+import com.huanchengfly.tieba.post.ui.page.photoview.MiscHostRuntime
+import com.huanchengfly.tieba.post.ui.page.reply.MiscReplyRuntime
+import com.huanchengfly.tieba.post.ui.page.webview.MiscWebViewRuntime
+import com.huanchengfly.tieba.post.components.ImageUploader
+import com.huanchengfly.tieba.post.components.dialogs.PermissionDialog
+import com.huanchengfly.tieba.post.models.PermissionBean
+import com.huanchengfly.tieba.post.models.PhotoPathRuntime
+import com.huanchengfly.tieba.post.utils.CoreIoRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.HostActionRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.ImageRuntime
+import com.huanchengfly.tieba.post.HostDisplayRuntime
+import com.huanchengfly.tieba.post.utils.FileUtil
+import com.huanchengfly.tieba.post.utils.ImageUtil
+import com.huanchengfly.tieba.post.utils.download
+import com.huanchengfly.tieba.post.feature.main.MainFeatureRuntime
+import com.huanchengfly.tieba.post.utils.CuidUtils
+import com.huanchengfly.tieba.post.ui.page.user.edit.EditProfileHostRuntime
+import com.huanchengfly.tieba.post.utils.PickMediasContract
+import com.huanchengfly.tieba.post.utils.PickMediasRequest
+import com.huanchengfly.tieba.post.ui.widgets.compose.requestPinShortcut
+import com.huanchengfly.tieba.post.utils.PermissionUtils
+import com.huanchengfly.tieba.post.utils.shouldUsePhotoPicker
+import com.huanchengfly.tieba.post.utils.NetworkUtil
+import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
+import com.huanchengfly.tieba.post.utils.isNetworkConnected
+import com.huanchengfly.tieba.post.toMD5
 import com.huanchengfly.tieba.post.utils.ClientUtils
+import com.huanchengfly.tieba.post.utils.DataRuntime
 import com.huanchengfly.tieba.post.utils.CrashUtil
-import com.huanchengfly.tieba.post.utils.EmoticonManager
 import com.huanchengfly.tieba.post.utils.SharedPreferencesUtil
 import com.huanchengfly.tieba.post.utils.ThemeUtil
-import com.huanchengfly.tieba.post.utils.Util
+import com.huanchengfly.tieba.post.utils.compose.calcStatusBarColor
 import com.huanchengfly.tieba.post.utils.appPreferences
 import com.huanchengfly.tieba.post.utils.applicationMetaData
-import com.huanchengfly.tieba.post.utils.packageInfo
 import dagger.hilt.android.HiltAndroidApp
-import java.nio.ByteBuffer
+import javax.inject.Inject
 import kotlin.concurrent.thread
-import kotlinx.coroutines.runBlocking
+import java.nio.ByteBuffer
 
 
 @HiltAndroidApp
 class App : Application(), SketchFactory {
-    private val mActivityList: MutableList<Activity> = mutableListOf()
+
+    @Inject
+    lateinit var tiebaApi: ITiebaApi
 
     @RequiresApi(api = 28)
     private fun setWebViewPath(context: Context) {
@@ -87,6 +123,10 @@ class App : Application(), SketchFactory {
     override fun onCreate() {
         INSTANCE = this
         super.onCreate()
+        check(::tiebaApi.isInitialized)
+        DataRuntime.init(this)
+        bindAppRuntime()
+        AccountRuntime.authGateway = AccountAuthGatewayBridge()
         CrashUtil.CrashHandler.getInstance().init(this)
         warmUpDataStore()
         ClientUtils.init(this)
@@ -94,19 +134,42 @@ class App : Application(), SketchFactory {
             setWebViewPath(this)
         }
         AccountUtil.init(this)
-        Config.init(this)
+        AppConfig.init(this)
         val isSelfBuild = applicationMetaData.getBoolean("is_self_build")
-        AppIconUtil.setIcon()
+        thread(name = "app-icon-init") { AppIconUtil.setIcon() }
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+        ThemeRuntime.themeSwitcher = ThemeDelegate
+        ThemeRuntime.themeResolver = ThemeDelegate
+        HostUiRuntime.statusBarColorTransformer = { it.calcStatusBarColor() }
+        ThemeRuntime.classifier = object : ThemeClassifier {
+            override val themeState: State<String>
+                get() = ThemeUtil.themeState
+
+            override val defaultTheme: String
+                get() = ThemeUtil.THEME_DEFAULT
+
+            override val translucentLightTheme: String
+                get() = ThemeUtil.THEME_TRANSLUCENT_LIGHT
+
+            override val translucentLightThemeValue: Int
+                get() = ThemeUtil.TRANSLUCENT_THEME_LIGHT
+
+            override val amoledDarkTheme: String
+                get() = ThemeUtil.THEME_AMOLED_DARK
+
+            override fun getCurrentTheme(theme: String): String =
+                ThemeUtil.getCurrentTheme(theme)
+
+            override fun isNightMode(theme: String): Boolean =
+                ThemeUtil.isNightMode(theme)
+
+            override fun isTranslucentTheme(theme: String): Boolean =
+                ThemeUtil.isTranslucentTheme(theme)
+        }
         ThemeUtils.init(ThemeDelegate)
         registerActivityLifecycleCallbacks(ClipBoardLinkDetector)
         registerActivityLifecycleCallbacks(OAIDGetter)
-        thread {
-            // 导出上次崩溃留档到 Download/TiebaLiteCrash（取证用，无日志则跳过）
-            runCatching { CrashUtil.exportLastCrash(this@App) }
-            runBlocking { BlockManager.init() }
-            EmoticonManager.init(this@App)
-        }
+        startBackgroundInitialization()
     }
 
     //解决魅族 Flyme 系统夜间模式强制反色
@@ -126,87 +189,21 @@ class App : Application(), SketchFactory {
         return resources
     }
 
-    /**
-     * 添加Activity
-     */
     fun addActivity(activity: Activity) {
-        // 判断当前集合中不存在该Activity
-        if (!mActivityList.contains(activity)) {
-            mActivityList.add(activity) //把当前Activity添加到集合中
-        }
+        AppActivityRegistry.add(activity)
     }
 
-    /**
-     * 销毁单个Activity
-     */
     @JvmOverloads
     fun removeActivity(activity: Activity, finish: Boolean = false) {
-        //判断当前集合中存在该Activity
-        if (mActivityList.contains(activity)) {
-            mActivityList.remove(activity) //从集合中移除
-            if (finish) activity.finish() //销毁当前Activity
-        }
+        AppActivityRegistry.remove(activity, finish)
     }
 
-    /**
-     * 销毁所有的Activity
-     */
     fun removeAllActivity() {
-        //通过循环，把集合中的所有Activity销毁
-        for (activity in mActivityList) {
-            activity.finish()
-        }
+        AppActivityRegistry.removeAll()
     }
 
-    object Config {
-        var inited: Boolean = false
-
-        var isOAIDSupported: Boolean = false
-        var statusCode: Int = -200
-        var oaid: String = ""
-        var encodedOAID: String = ""
-        var isTrackLimited: Boolean = false
-        var userAgent: String? = null
-        var appFirstInstallTime: Long = 0L
-        var appLastUpdateTime: Long = 0L
-
-        fun init(context: Context) {
-            if (!inited) {
-                isOAIDSupported = DeviceID.supportedOAID(context)
-                if (isOAIDSupported) {
-                    DeviceID.getOAID(context, OAIDGetter)
-                } else {
-                    statusCode = -200
-                    isTrackLimited = false
-                }
-                userAgent = WebSettings.getDefaultUserAgent(context)
-                appFirstInstallTime = context.packageInfo.firstInstallTime
-                appLastUpdateTime = context.packageInfo.lastUpdateTime
-                inited = true
-            }
-        }
-    }
-
-    object ScreenInfo {
-        @JvmField
-        var EXACT_SCREEN_HEIGHT = 0
-
-        @JvmField
-        var EXACT_SCREEN_WIDTH = 0
-
-        @JvmField
-        var SCREEN_HEIGHT = 0
-
-        @JvmField
-        var SCREEN_WIDTH = 0
-
-        @JvmField
-        var DENSITY = 0f
-    }
 
     companion object {
-        const val TAG = "App"
-
         @JvmStatic
         var translucentBackground: Drawable? = null
 
@@ -231,552 +228,6 @@ class App : Application(), SketchFactory {
             get() = INSTANCE.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
     }
 
-    object ThemeDelegate : ThemeSwitcher {
-        private fun getDefaultColorResId(attrId: Int): Int {
-            return when (attrId) {
-                R.attr.colorPrimary -> R.color.default_color_primary
-                R.attr.colorNewPrimary -> R.color.default_color_primary
-                R.attr.colorAccent -> R.color.default_color_accent
-                R.attr.colorOnAccent -> R.color.default_color_on_accent
-                R.attr.colorToolbar -> R.color.default_color_toolbar
-                R.attr.colorToolbarItem -> R.color.default_color_toolbar_item
-                R.attr.colorToolbarItemSecondary -> R.color.default_color_toolbar_item_secondary
-                R.attr.colorToolbarItemActive -> R.color.default_color_toolbar_item_active
-                R.attr.colorToolbarSurface -> R.color.default_color_toolbar_bar
-                R.attr.colorOnToolbarSurface -> R.color.default_color_on_toolbar_bar
-                R.attr.colorText -> R.color.default_color_text
-                R.attr.colorTextSecondary -> R.color.default_color_text_secondary
-                R.attr.colorTextOnPrimary -> R.color.default_color_text_on_primary
-                R.attr.color_text_disabled -> R.color.default_color_text_disabled
-                R.attr.colorBackground -> R.color.default_color_background
-                R.attr.colorWindowBackground -> R.color.default_color_window_background
-                R.attr.colorChip -> R.color.default_color_chip
-                R.attr.colorOnChip -> R.color.default_color_on_chip
-                R.attr.colorUnselected -> R.color.default_color_unselected
-                R.attr.colorNavBar -> R.color.default_color_nav
-                R.attr.colorNavBarSurface -> R.color.default_color_nav_bar_surface
-                R.attr.colorOnNavBarSurface -> R.color.default_color_on_nav_bar_surface
-                R.attr.colorCard -> R.color.default_color_card
-                R.attr.colorFloorCard -> R.color.default_color_floor_card
-                R.attr.colorDivider -> R.color.default_color_divider
-                R.attr.shadow_color -> R.color.default_color_shadow
-                R.attr.colorIndicator -> R.color.default_color_swipe_refresh_view_background
-                R.attr.colorPlaceholder -> R.color.default_color_placeholder
-                else -> R.color.transparent
-            }
-        }
-
-        @SuppressLint("DiscouragedApi")
-        fun getColorByAttr(context: Context, attrId: Int, theme: String): Int {
-            if (!isInitialized) return context.getColorCompat(getDefaultColorResId(attrId))
-            val resources = context.resources
-            when (attrId) {
-                R.attr.colorPrimary -> {
-                    if (ThemeUtil.isDynamicTheme(theme) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        val dynamicTonalPalette = dynamicTonalPalette(context)
-                        return if (ThemeUtil.isNightMode(theme)) {
-                            dynamicTonalPalette.primary80.toArgb()
-                        } else {
-                            dynamicTonalPalette.primary40.toArgb()
-                        }
-                    } else if (ThemeUtil.THEME_CUSTOM == theme) {
-                        val customPrimaryColorStr = context.appPreferences.customPrimaryColor
-                        return if (customPrimaryColorStr != null) {
-                            Color.parseColor(customPrimaryColorStr)
-                        } else getColorByAttr(context, attrId, ThemeUtil.THEME_DEFAULT)
-                    } else if (ThemeUtil.isTranslucentTheme(theme)) {
-                        val primaryColorStr = context.appPreferences.translucentPrimaryColor
-                        return if (primaryColorStr != null) {
-                            Color.parseColor(primaryColorStr)
-                        } else getColorByAttr(context, attrId, ThemeUtil.THEME_DEFAULT)
-                    }
-                    return context.getColorCompat(
-                        resources.getIdentifier(
-                            "theme_color_primary_$theme",
-                            "color",
-                            packageName
-                        )
-                    )
-                }
-
-                R.attr.colorNewPrimary -> {
-                    return if (ThemeUtil.isDynamicTheme(theme) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        val dynamicTonalPalette = dynamicTonalPalette(context)
-                        if (ThemeUtil.isNightMode(theme)) {
-                            dynamicTonalPalette.primary80.toArgb()
-                        } else {
-                            dynamicTonalPalette.primary40.toArgb()
-                        }
-                    } else if (ThemeUtil.isNightMode(theme)) {
-                        context.getColorCompat(R.color.theme_color_new_primary_night)
-                    } else if (theme == ThemeUtil.THEME_DEFAULT) {
-                        context.getColorCompat(
-                            R.color.theme_color_new_primary_light
-                        )
-                    } else {
-                        getColorByAttr(context, R.attr.colorPrimary, theme)
-                    }
-                }
-
-                R.attr.colorAccent -> {
-                    return if (ThemeUtil.isDynamicTheme(theme) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        val dynamicTonalPalette = dynamicTonalPalette(context)
-                        if (ThemeUtil.isNightMode(theme)) {
-                            dynamicTonalPalette.secondary80.toArgb()
-                        } else {
-                            dynamicTonalPalette.secondary40.toArgb()
-                        }
-                    } else if (ThemeUtil.THEME_CUSTOM == theme || ThemeUtil.isTranslucentTheme(theme)) {
-                        getColorByAttr(context, R.attr.colorPrimary, theme)
-                    } else {
-                        context.getColorCompat(
-                            resources.getIdentifier(
-                                "theme_color_accent_$theme",
-                                "color",
-                                packageName
-                            )
-                        )
-                    }
-                }
-
-                R.attr.colorOnAccent -> {
-                    return if (ThemeUtil.isNightMode(theme) || ThemeUtil.isTranslucentTheme(theme)) {
-                        context.getColorCompat(
-                            resources.getIdentifier(
-                                "theme_color_on_accent_$theme",
-                                "color",
-                                packageName
-                            )
-                        )
-                    } else context.getColorCompat(R.color.theme_color_on_accent_light)
-                }
-
-                R.attr.colorToolbar -> {
-                    return if (ThemeUtil.isNightMode(theme) || ThemeUtil.isTranslucentTheme(theme)) {
-                        context.getColorCompat(
-                            resources.getIdentifier(
-                                "theme_color_toolbar_$theme",
-                                "color",
-                                packageName
-                            )
-                        )
-                    } else {
-                        val isPrimaryColor = context.appPreferences.toolbarPrimaryColor
-                        if (isPrimaryColor) {
-                            getColorByAttr(context, R.attr.colorPrimary, theme)
-                        } else {
-                            context.getColorCompat(R.color.white)
-                        }
-                    }
-                }
-
-                R.attr.colorText -> {
-                    return if (ThemeUtil.isTranslucentTheme(theme)) {
-                        context.getColorCompat(
-                            resources.getIdentifier(
-                                "color_text_$theme",
-                                "color",
-                                packageName
-                            )
-                        )
-                    } else context.getColorCompat(if (ThemeUtil.isNightMode(theme)) R.color.color_text_night else R.color.color_text)
-                }
-
-                R.attr.color_text_disabled -> {
-                    return if (ThemeUtil.isTranslucentTheme(theme)) {
-                        context.getColorCompat(
-                            resources.getIdentifier(
-                                "color_text_disabled_$theme",
-                                "color",
-                                packageName
-                            )
-                        )
-                    } else context.getColorCompat(if (ThemeUtil.isNightMode(theme)) R.color.color_text_disabled_night else R.color.color_text_disabled)
-                }
-
-                R.attr.colorTextSecondary -> {
-                    return if (ThemeUtil.isTranslucentTheme(theme)) {
-                        context.getColorCompat(
-                            resources.getIdentifier(
-                                "color_text_secondary_$theme",
-                                "color",
-                                packageName
-                            )
-                        )
-                    } else context.getColorCompat(if (ThemeUtil.isNightMode(theme)) R.color.color_text_secondary_night else R.color.color_text_secondary)
-                }
-
-                R.attr.colorTextOnPrimary -> {
-                    return if (ThemeUtil.isTranslucentTheme(theme)) {
-                        context.getColorCompat(R.color.white)
-                    } else getColorByAttr(context, R.attr.colorBackground, theme)
-                }
-
-                R.attr.colorBackground -> {
-                    if (ThemeUtil.isTranslucentTheme(theme)) {
-                        return context.getColorCompat(R.color.transparent)
-                    }
-                    return if (ThemeUtil.isNightMode(theme)) {
-                        context.getColorCompat(
-                            resources.getIdentifier(
-                                "theme_color_background_$theme",
-                                "color",
-                                packageName
-                            )
-                        )
-                    } else context.getColorCompat(R.color.theme_color_background_light)
-                }
-
-                R.attr.colorWindowBackground -> {
-                    return if (ThemeUtil.isTranslucentTheme(theme)) {
-                        context.getColorCompat(
-                            resources.getIdentifier(
-                                "theme_color_window_background_$theme",
-                                "color",
-                                packageName
-                            )
-                        )
-                    } else if (ThemeUtil.isNightMode()) {
-                        context.getColorCompat(
-                            resources.getIdentifier(
-                                "theme_color_background_$theme",
-                                "color",
-                                packageName
-                            )
-                        )
-                    } else {
-                        context.getColorCompat(R.color.theme_color_background_light)
-                    }
-                }
-
-                R.attr.colorChip -> {
-                    return if (ThemeUtil.isNightMode(theme) || ThemeUtil.isTranslucentTheme(theme)) {
-                        context.getColorCompat(
-                            resources.getIdentifier(
-                                "theme_color_chip_$theme",
-                                "color",
-                                packageName
-                            )
-                        )
-                    } else context.getColorCompat(R.color.theme_color_chip_light)
-                }
-
-                R.attr.colorOnChip -> {
-                    return if (ThemeUtil.isNightMode(theme) || ThemeUtil.isTranslucentTheme(theme)) {
-                        context.getColorCompat(
-                            resources.getIdentifier(
-                                "theme_color_on_chip_$theme",
-                                "color",
-                                packageName
-                            )
-                        )
-                    } else context.getColorCompat(R.color.theme_color_on_chip_light)
-                }
-
-                R.attr.colorUnselected -> {
-                    return context.getColorCompat(
-                        if (ThemeUtil.isNightMode(theme)) resources.getIdentifier(
-                            "theme_color_unselected_$theme",
-                            "color",
-                            packageName
-                        ) else R.color.theme_color_unselected_day
-                    )
-                }
-
-                R.attr.colorNavBar -> {
-                    if (ThemeUtil.isTranslucentTheme(theme)) {
-                        return context.getColorCompat(R.color.transparent)
-                    }
-                    return if (ThemeUtil.isNightMode(theme)) {
-                        context.getColorCompat(
-                            resources.getIdentifier(
-                                "theme_color_nav_$theme",
-                                "color",
-                                packageName
-                            )
-                        )
-                    } else {
-                        context.getColorCompat(R.color.theme_color_nav_light)
-                    }
-                }
-
-                R.attr.colorFloorCard -> {
-                    return if (ThemeUtil.isNightMode(theme) || ThemeUtil.isTranslucentTheme(theme)) {
-                        context.getColorCompat(
-                            resources.getIdentifier(
-                                "theme_color_floor_card_$theme",
-                                "color",
-                                packageName
-                            )
-                        )
-                    } else context.getColorCompat(R.color.theme_color_floor_card_light)
-                }
-
-                R.attr.colorCard -> {
-                    return if (ThemeUtil.isNightMode(theme) || ThemeUtil.isTranslucentTheme(theme)) {
-                        context.getColorCompat(
-                            resources.getIdentifier(
-                                "theme_color_card_$theme",
-                                "color",
-                                packageName
-                            )
-                        )
-                    } else context.getColorCompat(R.color.theme_color_card_light)
-                }
-
-                R.attr.colorDivider -> {
-                    return if (ThemeUtil.isNightMode(theme) || ThemeUtil.isTranslucentTheme(theme)) {
-                        context.getColorCompat(
-                            resources.getIdentifier(
-                                "theme_color_divider_$theme",
-                                "color",
-                                packageName
-                            )
-                        )
-                    } else context.getColorCompat(R.color.theme_color_divider_light)
-                }
-
-                R.attr.shadow_color -> {
-                    return if (ThemeUtil.isTranslucentTheme(theme)) {
-                        context.getColorCompat(R.color.transparent)
-                    } else context.getColorCompat(if (ThemeUtil.isNightMode(theme)) R.color.theme_color_shadow_night else R.color.theme_color_shadow_day)
-                }
-
-                R.attr.colorToolbarItem -> {
-                    if (ThemeUtil.isTranslucentTheme(theme)) {
-                        return context.getColorCompat(
-                            resources.getIdentifier(
-                                "theme_color_toolbar_item_$theme",
-                                "color",
-                                packageName
-                            )
-                        )
-                    }
-                    return if (ThemeUtil.isNightMode(theme)) {
-                        context.getColorCompat(R.color.theme_color_toolbar_item_night)
-                    } else context.getColorCompat(if (ThemeUtil.isStatusBarFontDark()) R.color.theme_color_toolbar_item_light else R.color.theme_color_toolbar_item_dark)
-                }
-
-                R.attr.colorToolbarItemActive -> {
-                    if (ThemeUtil.isTranslucentTheme(theme)) {
-                        return context.getColorCompat(
-                            resources.getIdentifier(
-                                "theme_color_toolbar_item_active_$theme",
-                                "color",
-                                packageName
-                            )
-                        )
-                    } else if (ThemeUtil.isNightMode(theme)) {
-                        return getColorByAttr(context, R.attr.colorAccent, theme)
-                    }
-                    return context.getColorCompat(if (ThemeUtil.isStatusBarFontDark()) R.color.theme_color_toolbar_item_light else R.color.theme_color_toolbar_item_dark)
-                }
-
-                R.attr.colorToolbarItemSecondary -> {
-                    return if (
-                        ThemeUtil.isNightMode(theme) ||
-                        ThemeUtil.isTranslucentTheme(theme)
-                    ) {
-                        context.getColorCompat(
-                            resources.getIdentifier(
-                                "theme_color_toolbar_item_secondary_$theme",
-                                "color",
-                                packageName
-                            )
-                        )
-                    } else context.getColorCompat(if (ThemeUtil.isStatusBarFontDark()) R.color.theme_color_toolbar_item_secondary_white else R.color.theme_color_toolbar_item_secondary_light)
-                }
-
-                R.attr.colorIndicator -> {
-                    return if (ThemeUtil.isNightMode(theme) || ThemeUtil.isTranslucentTheme(theme)) {
-                        context.getColorCompat(
-                            resources.getIdentifier(
-                                "theme_color_indicator_$theme",
-                                "color",
-                                packageName
-                            )
-                        )
-                    } else context.getColorCompat(R.color.theme_color_indicator_light)
-                }
-
-                R.attr.colorToolbarSurface -> {
-                    return if (ThemeUtil.isTranslucentTheme(theme) || ThemeUtil.isNightMode(theme)) {
-                        context.getColorCompat(
-                            resources.getIdentifier(
-                                "theme_color_toolbar_surface_$theme",
-                                "color",
-                                packageName
-                            )
-                        )
-                    } else {
-                        context.getColorCompat(R.color.theme_color_toolbar_surface_light)
-                    }
-                }
-
-                R.attr.colorOnToolbarSurface -> {
-                    return if (ThemeUtil.isTranslucentTheme(theme) || ThemeUtil.isNightMode(theme)) {
-                        context.getColorCompat(
-                            resources.getIdentifier(
-                                "theme_color_on_toolbar_surface_$theme",
-                                "color",
-                                packageName
-                            )
-                        )
-                    } else {
-                        context.getColorCompat(R.color.theme_color_on_toolbar_surface_light)
-                    }
-                }
-
-                R.attr.colorNavBarSurface -> {
-                    return if (ThemeUtil.isNightMode(theme)) {
-                        context.getColorCompat(
-                            resources.getIdentifier(
-                                "theme_color_nav_bar_surface_$theme",
-                                "color",
-                                packageName
-                            )
-                        )
-                    } else {
-                        context.getColorCompat(R.color.theme_color_nav_bar_surface_light)
-                    }
-                }
-
-                R.attr.colorOnNavBarSurface -> {
-                    return if (ThemeUtil.isNightMode(theme)) {
-                        context.getColorCompat(R.color.theme_color_on_nav_bar_surface_dark)
-                    } else {
-                        context.getColorCompat(R.color.theme_color_on_nav_bar_surface_light)
-                    }
-                }
-
-                R.attr.colorPlaceholder -> {
-                    return if (ThemeUtil.isTranslucentTheme(theme) || ThemeUtil.isNightMode(theme)) {
-                        context.getColorCompat(
-                            resources.getIdentifier(
-                                "theme_color_placeholder_$theme",
-                                "color",
-                                packageName
-                            )
-                        )
-                    } else {
-                        context.getColorCompat(R.color.theme_color_placeholder_light)
-                    }
-                }
-            }
-            return Util.getColorByAttr(context, attrId, R.color.transparent)
-        }
-
-        override fun getColorByAttr(context: Context, attrId: Int): Int {
-            return when (attrId) {
-                R.attr.colorPrimary, R.attr.colorNewPrimary, R.attr.colorAccent -> {
-                    getColorByAttr(context, attrId, ThemeUtil.getCurrentTheme(checkDynamic = true))
-                }
-
-                else -> getColorByAttr(context, attrId, ThemeUtil.getCurrentTheme())
-            }
-        }
-
-        override fun getColorById(context: Context, colorId: Int): Int {
-//            if (!isInitialized) {
-//                return context.getColorCompat(colorId)
-//            }
-            when (colorId) {
-                R.color.default_color_primary -> return getColorByAttr(context, R.attr.colorPrimary)
-                R.color.default_color_accent -> return getColorByAttr(context, R.attr.colorAccent)
-                R.color.default_color_on_accent -> return getColorByAttr(
-                    context,
-                    R.attr.colorOnAccent
-                )
-
-                R.color.default_color_chip -> return getColorByAttr(
-                    context,
-                    R.attr.colorChip
-                )
-
-                R.color.default_color_background -> return getColorByAttr(
-                    context,
-                    R.attr.colorBackground
-                )
-
-                R.color.default_color_window_background -> return getColorByAttr(
-                    context,
-                    R.attr.colorWindowBackground
-                )
-
-                R.color.default_color_toolbar -> return getColorByAttr(context, R.attr.colorToolbar)
-                R.color.default_color_toolbar_item -> return getColorByAttr(
-                    context,
-                    R.attr.colorToolbarItem
-                )
-
-                R.color.default_color_toolbar_item_active -> return getColorByAttr(
-                    context,
-                    R.attr.colorToolbarItemActive
-                )
-
-                R.color.default_color_toolbar_item_secondary -> return getColorByAttr(
-                    context,
-                    R.attr.colorToolbarItemSecondary
-                )
-
-                R.color.default_color_toolbar_bar -> return getColorByAttr(
-                    context,
-                    R.attr.colorToolbarSurface
-                )
-
-                R.color.default_color_on_toolbar_bar -> return getColorByAttr(
-                    context,
-                    R.attr.colorOnToolbarSurface
-                )
-
-                R.color.default_color_nav_bar_surface -> return getColorByAttr(
-                    context,
-                    R.attr.colorNavBarSurface
-                )
-
-                R.color.default_color_on_nav_bar_surface -> return getColorByAttr(
-                    context,
-                    R.attr.colorOnNavBarSurface
-                )
-
-                R.color.default_color_card -> return getColorByAttr(context, R.attr.colorCard)
-                R.color.default_color_floor_card -> return getColorByAttr(
-                    context,
-                    R.attr.colorFloorCard
-                )
-
-                R.color.default_color_nav -> return getColorByAttr(context, R.attr.colorNavBar)
-                R.color.default_color_shadow -> return getColorByAttr(context, R.attr.shadow_color)
-                R.color.default_color_unselected -> return getColorByAttr(
-                    context,
-                    R.attr.colorUnselected
-                )
-
-                R.color.default_color_text -> return getColorByAttr(context, R.attr.colorText)
-                R.color.default_color_text_on_primary -> return getColorByAttr(
-                    context,
-                    R.attr.colorTextOnPrimary
-                )
-
-                R.color.default_color_text_secondary -> return getColorByAttr(
-                    context,
-                    R.attr.colorTextSecondary
-                )
-
-                R.color.default_color_text_disabled -> return getColorByAttr(
-                    context,
-                    R.attr.color_text_disabled
-                )
-
-                R.color.default_color_divider -> return getColorByAttr(context, R.attr.colorDivider)
-                R.color.default_color_swipe_refresh_view_background -> return getColorByAttr(
-                    context,
-                    R.attr.colorIndicator
-                )
-            }
-            return context.getColorCompat(colorId)
-        }
-    }
 
     @SuppressLint("NewApi")
     override fun createSketch(): Sketch = Sketch.Builder(this).apply {

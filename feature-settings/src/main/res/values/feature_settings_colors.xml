@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- dialog_custom_theme 的布局局部默认色；保持字面量与 :app 既有资源一致 -->
+    <color name="white">#FFF</color>
+    <color name="default_color_primary">#FF4477E0</color>
+    <color name="default_color_text">#FF31343C</color>
+    <color name="default_color_text_secondary">#FF545967</color>
+    <color name="default_color_text_disabled">#FF696969</color>
+    <color name="default_color_background">#FFFFFFFF</color>
+</resources>

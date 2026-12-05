@@ -1,8 +1,8 @@
 package com.huanchengfly.tieba.post.api.retrofit.interfaces
 
+import com.huanchengfly.tieba.post.initializer.AppScreenInfo
 import android.os.Build
 import com.huanchengfly.tieba.post.App
-import com.huanchengfly.tieba.post.App.ScreenInfo
 import com.huanchengfly.tieba.post.api.ClientVersion
 import com.huanchengfly.tieba.post.api.Header
 import com.huanchengfly.tieba.post.api.Param
@@ -38,7 +38,7 @@ interface OfficialTiebaApi {
         @Field("mark") mark: String = "0",
         @Field("rn") rn: String = "30",
         @Field("with_floor") with_floor: String = "1",
-        @Field("scr_dip") scr_dip: String = ScreenInfo.DENSITY.toString(),
+        @Field("scr_dip") scr_dip: String = AppScreenInfo.DENSITY.toString(),
         @Field("scr_h") scr_h: String = getScreenHeight().toString(),
         @Field("scr_w") scr_w: String = getScreenWidth().toString(),
         @retrofit2.http.Header("thread_id") threadIdHeader: String = threadId,
@@ -58,7 +58,7 @@ interface OfficialTiebaApi {
         @Field("mark") mark: String = "0",
         @Field("rn") rn: String = "30",
         @Field("with_floor") with_floor: String = "1",
-        @Field("scr_dip") scr_dip: String = ScreenInfo.DENSITY.toString(),
+        @Field("scr_dip") scr_dip: String = AppScreenInfo.DENSITY.toString(),
         @Field("scr_h") scr_h: String = getScreenHeight().toString(),
         @Field("scr_w") scr_w: String = getScreenWidth().toString(),
         @retrofit2.http.Header("thread_id") threadIdHeader: String = threadId,
@@ -78,7 +78,7 @@ interface OfficialTiebaApi {
         @Field("mark") mark: String = "0",
         @Field("rn") rn: String = "30",
         @Field("with_floor") with_floor: String = "1",
-        @Field("scr_dip") scr_dip: String = ScreenInfo.DENSITY.toString(),
+        @Field("scr_dip") scr_dip: String = AppScreenInfo.DENSITY.toString(),
         @Field("scr_h") scr_h: String = getScreenHeight().toString(),
         @Field("scr_w") scr_w: String = getScreenWidth().toString(),
         @retrofit2.http.Header("thread_id") threadIdHeader: String = threadId,
@@ -98,7 +98,7 @@ interface OfficialTiebaApi {
         @Field("mark") mark: String = "0",
         @Field("rn") rn: String = "30",
         @Field("with_floor") with_floor: String = "1",
-        @Field("scr_dip") scr_dip: String = ScreenInfo.DENSITY.toString(),
+        @Field("scr_dip") scr_dip: String = AppScreenInfo.DENSITY.toString(),
         @Field("scr_h") scr_h: String = getScreenHeight().toString(),
         @Field("scr_w") scr_w: String = getScreenWidth().toString(),
         @retrofit2.http.Header("thread_id") threadIdHeader: String = threadId,
@@ -286,7 +286,7 @@ interface OfficialTiebaApi {
         @Field("new_install") new_install: Int = 0,
         @Field("request_time") request_time: Long = System.currentTimeMillis(),
         @Field("invoke_source") invoke_source: String = "",
-        @Field("scr_dip") scr_dip: String = ScreenInfo.DENSITY.toString(),
+        @Field("scr_dip") scr_dip: String = AppScreenInfo.DENSITY.toString(),
         @Field("scr_h") scr_h: String = getScreenHeight().toString(),
         @Field("scr_w") scr_w: String = getScreenWidth().toString()
     ): Flow<PersonalizedBean>
@@ -367,7 +367,7 @@ interface OfficialTiebaApi {
         @Field("versioncode") versionCode: String = "202965248",
         @Field("running_abi") runningAbi: Int = 64,
         @Field("support_abi") supportAbi: Int = 64,
-        @Field("scr_dip") scr_dip: String = ScreenInfo.DENSITY.toString(),
+        @Field("scr_dip") scr_dip: String = AppScreenInfo.DENSITY.toString(),
         @Field("scr_h") scr_h: String = getScreenHeight().toString(),
         @Field("scr_w") scr_w: String = getScreenWidth().toString(),
         @Field("stoken") sToken: String? = AccountUtil.getSToken(),

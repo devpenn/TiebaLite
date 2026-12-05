@@ -79,10 +79,25 @@ import com.huanchengfly.tieba.post.components.ClipBoardLink
 import com.huanchengfly.tieba.post.components.ClipBoardLinkDetector
 import com.huanchengfly.tieba.post.components.ClipBoardThreadLink
 import com.huanchengfly.tieba.post.services.NotifyJobService
+import com.huanchengfly.tieba.post.widgets.HotTopicWidgetWorker
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
+import com.huanchengfly.tieba.post.ui.page.AggregatedNavGraphs
+import com.huanchengfly.tieba.post.ui.page.thread.ThreadPageExtra
+import com.huanchengfly.tieba.post.ui.page.thread.ThreadPageFromStoreExtra
+import com.huanchengfly.tieba.post.ui.page.photoview.PhotoViewActivity
+import com.huanchengfly.tieba.post.LocalDevicePosture
+import com.huanchengfly.tieba.post.LocalNotificationCountFlow
+import com.huanchengfly.tieba.post.LocalDestination
 import com.huanchengfly.tieba.post.ui.page.NavGraphs
-import com.huanchengfly.tieba.post.ui.page.destinations.ForumPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
+import com.huanchengfly.tieba.post.ui.page.forum.destinations.ForumPageDestination
+import com.huanchengfly.tieba.post.ui.page.main.destinations.HotPageDestination
+import com.huanchengfly.tieba.post.feature.misc.destinations.LoginPageDestination
+import com.huanchengfly.tieba.post.feature.misc.destinations.WebViewPageDestination
+import com.huanchengfly.tieba.post.ui.page.user.destinations.UserProfilePageDestination
+import com.huanchengfly.tieba.post.feature.misc.destinations.ReplyPageDestination
+import com.huanchengfly.tieba.post.feature.misc.destinations.SubPostsPageDestination
+import com.huanchengfly.tieba.post.feature.misc.destinations.SubPostsSheetPageDestination
+import com.huanchengfly.tieba.post.ui.page.thread.destinations.ThreadPageDestination
 import com.huanchengfly.tieba.post.ui.utils.DevicePosture
 import com.huanchengfly.tieba.post.ui.utils.isBookPosture
 import com.huanchengfly.tieba.post.ui.utils.isSeparating
@@ -95,6 +110,9 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.DialogPositiveButton
 import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
 import com.huanchengfly.tieba.post.ui.widgets.compose.AppUpdaterHost
+import com.huanchengfly.tieba.post.ui.widgets.compose.HostActionRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.ThreadStoreRouteExtra
 import com.huanchengfly.tieba.post.utils.AppUpdater
 import com.huanchengfly.tieba.post.utils.AccountUtil
 import com.huanchengfly.tieba.post.utils.ClientUtils
@@ -106,10 +124,8 @@ import com.huanchengfly.tieba.post.utils.ThemeUtil
 import com.huanchengfly.tieba.post.utils.TiebaUtil
 import com.huanchengfly.tieba.post.utils.compose.LaunchActivityForResult
 import com.huanchengfly.tieba.post.utils.compose.LaunchActivityRequest
-import com.huanchengfly.tieba.post.utils.isIgnoringBatteryOptimizations
 import com.huanchengfly.tieba.post.utils.newIntentFilter
 import com.huanchengfly.tieba.post.utils.registerPickMediasLauncher
-import com.huanchengfly.tieba.post.utils.requestIgnoreBatteryOptimizations
 import com.huanchengfly.tieba.post.utils.requestPermission
 import com.huanchengfly.tieba.post.utils.shouldUsePhotoPicker
 import com.ramcosta.composedestinations.DestinationsNavHost
@@ -137,13 +153,8 @@ import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 
-val LocalNotificationCountFlow =
-    staticCompositionLocalOf<Flow<Int>> { throw IllegalStateException("not allowed here!") }
-val LocalDevicePosture =
-    staticCompositionLocalOf<State<DevicePosture>> { throw IllegalStateException("not allowed here!") }
 val LocalNavController =
     staticCompositionLocalOf<NavHostController> { throw IllegalStateException("not allowed here!") }
-val LocalDestination = compositionLocalOf<DestinationSpec<*>?> { null }
 
 @OptIn(ExperimentalMaterialApi::class)
 @Composable
@@ -234,7 +245,10 @@ class MainActivityV2 : BaseComposeActivity() {
     }
 
     private fun checkIntent(intent: Intent): Boolean {
-        return if (intent.data?.scheme == "com.baidu.tieba" && intent.data?.host == "unidispatch") {
+        return if (intent.data?.scheme == "tblite" && intent.data?.host == "hot_page") {
+            navigate(HotPageDestination)
+            true
+        } else if (intent.data?.scheme == "com.baidu.tieba" && intent.data?.host == "unidispatch") {
             val uri = intent.data!!
             when (uri.path.orEmpty().lowercase()) {
                 "/frs" -> {
@@ -341,6 +355,10 @@ class MainActivityV2 : BaseComposeActivity() {
             ClientUtils.setActiveTimestamp()
         }
         intent?.let { checkIntent(it) }
+        runCatching {
+            HotTopicWidgetWorker.schedule(this)
+            HotTopicWidgetWorker.refreshOnAppOpen(this)
+        }
         // 启动后台检测新版本（GitHub Release），开关见更多设置「启动时自动检查更新」
         launch {
             if (appPreferences.autoCheckUpdate) {
@@ -519,6 +537,89 @@ class MainActivityV2 : BaseComposeActivity() {
                 val currentDestination by navController.currentDestinationAsState()
 
                 navController.navigatorProvider += navigator
+                RouteRuntime.onNavigateLogin = {
+                    navController.toDestinationsNavigator().navigate(LoginPageDestination)
+                }
+                RouteRuntime.onNavigateWeb = { url, title ->
+                    navController.toDestinationsNavigator().navigate(WebViewPageDestination(url))
+                }
+                HostActionRuntime.copyText = { context, text -> TiebaUtil.copyText(context, text) }
+                HostActionRuntime.shareText = { context, text, title -> TiebaUtil.shareText(context, text, title) }
+                HostActionRuntime.startSign = { context -> TiebaUtil.startSign(context) }
+                HostActionRuntime.reportPost = { context, postId, onUrl ->
+                    lifecycleScope.launch {
+                        val destinationsNavigator = navController.toDestinationsNavigator()
+                        TiebaUtil.reportPost(context, destinationsNavigator, postId)
+                        onUrl("")
+                    }
+                }
+                RouteRuntime.onNavigateUserProfile = { uid ->
+                    navController.toDestinationsNavigator().navigate(UserProfilePageDestination(uid))
+                }
+                RouteRuntime.onNavigatePhotoView = { _, data ->
+                    data.data?.let { photoView ->
+                        val intent = Intent(this@MainActivityV2, PhotoViewActivity::class.java).apply {
+                            putExtra(PhotoViewActivity.EXTRA_PHOTO_VIEW_DATA, data)
+                        }
+                        startActivity(intent)
+                    }
+                }
+                RouteRuntime.onNavigateThread = { request ->
+                    navController.toDestinationsNavigator().navigate(
+                        ThreadPageDestination(
+                            threadId = request.threadId,
+                            forumId = request.forumId,
+                            postId = request.postId,
+                            seeLz = request.seeLz,
+                            sortType = request.sortType,
+                            from = request.from,
+                            extra = when (val extra = request.extra) {
+                            is ThreadPageExtra -> extra
+                            is com.huanchengfly.tieba.post.ui.widgets.compose.ThreadStoreRouteExtra ->
+                                ThreadPageFromStoreExtra(extra.maxPid, extra.maxFloor)
+                            else -> null
+                        },
+                            threadInfo = request.threadInfo,
+                            scrollToReply = request.scrollToReply,
+                        )
+                    )
+                }
+                RouteRuntime.onNavigateSubPosts = { request ->
+                    navController.toDestinationsNavigator().navigate(
+                        if (request.isSheet) {
+                            SubPostsSheetPageDestination(
+                                threadId = request.threadId,
+                                forumId = request.forumId,
+                                postId = request.postId,
+                                subPostId = request.subPostId,
+                                loadFromSubPost = request.loadFromSubPost,
+                            )
+                        } else {
+                            SubPostsPageDestination(
+                                threadId = request.threadId,
+                                forumId = request.forumId,
+                                postId = request.postId,
+                                subPostId = request.subPostId,
+                                loadFromSubPost = request.loadFromSubPost,
+                            )
+                        }
+                    )
+                }
+                RouteRuntime.onNavigateReply = { request ->
+                    navController.toDestinationsNavigator().navigate(
+                        ReplyPageDestination(
+                            forumId = request.forumId,
+                            forumName = request.forumName,
+                            threadId = request.threadId,
+                            postId = request.postId,
+                            subPostId = request.subPostId,
+                            replyUserId = request.replyUserId,
+                            replyUserName = request.replyUserName,
+                            replyUserPortrait = request.replyUserPortrait,
+                            tbs = request.tbs,
+                        )
+                    )
+                }
 
                 CompositionLocalProvider(
                     LocalNavController provides navController,
@@ -532,7 +633,7 @@ class MainActivityV2 : BaseComposeActivity() {
                     ) {
                         DestinationsNavHost(
                             navController = navController,
-                            navGraph = NavGraphs.root,
+                            navGraph = AggregatedNavGraphs.root,
                             engine = engine,
                         )
                     }

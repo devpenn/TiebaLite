@@ -1,0 +1,600 @@
+package com.huanchengfly.tieba.post.ui.page.thread
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.ExperimentalMaterialApi
+import androidx.compose.material.ModalBottomSheetLayout
+import androidx.compose.material.ModalBottomSheetValue
+import androidx.compose.material.pullrefresh.PullRefreshIndicator
+import androidx.compose.material.pullrefresh.pullRefresh
+import androidx.compose.material.pullrefresh.rememberPullRefreshState
+import androidx.compose.material.rememberModalBottomSheetState
+import androidx.compose.material.rememberScaffoldState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.huanchengfly.tieba.post.api.booleanToString
+import com.huanchengfly.tieba.post.api.models.protos.Post
+import com.huanchengfly.tieba.post.api.models.protos.ThreadInfo
+import com.huanchengfly.tieba.post.api.models.protos.User
+import com.huanchengfly.tieba.post.arch.GlobalEvent
+import com.huanchengfly.tieba.post.arch.ImmutableHolder
+import com.huanchengfly.tieba.post.arch.collectPartialAsState
+import com.huanchengfly.tieba.post.arch.onEvent
+import com.huanchengfly.tieba.post.arch.onGlobalEvent
+import com.huanchengfly.tieba.post.arch.pageViewModel
+import com.huanchengfly.tieba.post.arch.wrapImmutable
+import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
+import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
+import com.huanchengfly.tieba.post.ui.page.ProvideNavigator
+import com.huanchengfly.tieba.post.feature.thread.R as FeatureThreadR
+import com.huanchengfly.tieba.post.ui.page.thread.destinations.ThreadPageDestination
+import com.huanchengfly.tieba.post.ui.widgets.compose.FeatureRoutes
+import com.huanchengfly.tieba.post.ui.widgets.compose.ReplyRouteRequest
+import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.routeDirection
+import com.huanchengfly.tieba.post.ui.widgets.compose.HostActionRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.Container
+import com.huanchengfly.tieba.post.ui.widgets.compose.ErrorScreen
+import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
+import com.huanchengfly.tieba.post.ui.widgets.compose.LoadMoreLayout
+import com.huanchengfly.tieba.post.ui.widgets.compose.MyBackHandler
+import com.huanchengfly.tieba.post.ui.widgets.compose.MyLazyColumn
+import com.huanchengfly.tieba.post.ui.widgets.compose.MyScaffold
+import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
+import com.huanchengfly.tieba.post.ui.widgets.compose.states.StateScreen
+import com.ramcosta.composedestinations.annotation.DeepLink
+import com.ramcosta.composedestinations.annotation.Destination
+import com.ramcosta.composedestinations.navigation.DestinationsNavigator
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.launch
+import kotlin.concurrent.thread
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterialApi::class)
+@Destination(
+    deepLinks = [
+        DeepLink(uriPattern = "tblite://thread/{threadId}"),
+    ]
+)
+@Composable
+fun ThreadPage(
+    threadId: Long,
+    navigator: DestinationsNavigator,
+    forumId: Long? = null,
+    postId: Long = 0,
+    seeLz: Boolean = false,
+    sortType: Int = 0,
+    from: String = "",
+    extra: ThreadPageExtra? = null,
+    threadInfo: ThreadInfo? = null,
+    scrollToReply: Boolean = false,
+    viewModel: ThreadViewModel = pageViewModel(),
+) {
+    LazyLoad(loaded = viewModel.initialized) {
+        viewModel.send(
+            ThreadUiIntent.Init(
+                threadId,
+                forumId,
+                postId,
+                threadInfo,
+                seeLz,
+                sortType
+            )
+        )
+        viewModel.send(
+            ThreadUiIntent.Load(
+                threadId,
+                page = 0,
+                postId = postId,
+                forumId = forumId,
+                seeLz = seeLz,
+                sortType = sortType,
+                from = from
+            )
+        )
+        viewModel.initialized = true
+    }
+    val scaffoldState = rememberScaffoldState()
+    val data by viewModel.uiState.collectPartialAsState(
+        prop1 = ThreadUiState::data,
+        initial = persistentListOf()
+    )
+    val author by viewModel.uiState.collectPartialAsState(
+        prop1 = ThreadUiState::author,
+        initial = null
+    )
+    val thread by viewModel.uiState.collectPartialAsState(
+        prop1 = ThreadUiState::threadInfo,
+        initial = null
+    )
+    val firstPost by viewModel.uiState.collectPartialAsState(
+        prop1 = ThreadUiState::firstPost,
+        initial = null
+    )
+    val forum by viewModel.uiState.collectPartialAsState(
+        prop1 = ThreadUiState::forum,
+        initial = null
+    )
+    val user by viewModel.uiState.collectPartialAsState(
+        prop1 = ThreadUiState::user,
+        initial = wrapImmutable(User())
+    )
+    val anti by viewModel.uiState.collectPartialAsState(
+        prop1 = ThreadUiState::anti,
+        initial = null
+    )
+    val firstPostContentRenders by viewModel.uiState.collectPartialAsState(
+        prop1 = ThreadUiState::firstPostContentRenders,
+        initial = persistentListOf()
+    )
+    val isRefreshing by viewModel.uiState.collectPartialAsState(
+        prop1 = ThreadUiState::isRefreshing,
+        initial = false
+    )
+    val isLoadingMore by viewModel.uiState.collectPartialAsState(
+        prop1 = ThreadUiState::isLoadingMore,
+        initial = false
+    )
+    val isError by viewModel.uiState.collectPartialAsState(
+        prop1 = ThreadUiState::isError,
+        initial = false
+    )
+    val error by viewModel.uiState.collectPartialAsState(
+        prop1 = ThreadUiState::error,
+        initial = null
+    )
+    val hasMore by viewModel.uiState.collectPartialAsState(
+        prop1 = ThreadUiState::hasMore,
+        initial = true
+    )
+    val nextPagePostId by viewModel.uiState.collectPartialAsState(
+        prop1 = ThreadUiState::nextPagePostId,
+        initial = 0L
+    )
+    val hasPrevious by viewModel.uiState.collectPartialAsState(
+        prop1 = ThreadUiState::hasPrevious,
+        initial = true
+    )
+    val currentPageMax by viewModel.uiState.collectPartialAsState(
+        prop1 = ThreadUiState::currentPageMax,
+        initial = 0
+    )
+    val totalPage by viewModel.uiState.collectPartialAsState(
+        prop1 = ThreadUiState::totalPage,
+        initial = 0
+    )
+    val isSeeLz by viewModel.uiState.collectPartialAsState(
+        prop1 = ThreadUiState::seeLz,
+        initial = seeLz
+    )
+    val curSortType by viewModel.uiState.collectPartialAsState(
+        prop1 = ThreadUiState::sortType,
+        initial = sortType
+    )
+    val isImmersiveMode by viewModel.uiState.collectPartialAsState(
+        prop1 = ThreadUiState::isImmersiveMode,
+        initial = false
+    )
+    val latestPosts by viewModel.uiState.collectPartialAsState(
+        prop1 = ThreadUiState::latestPosts,
+        initial = persistentListOf()
+    )
+
+    val isEmpty by remember {
+        derivedStateOf { data.isEmpty() && firstPost == null }
+    }
+    val enablePullRefresh by remember {
+        derivedStateOf {
+            hasPrevious || curSortType == ThreadSortType.SORT_TYPE_DESC
+        }
+    }
+    val loadMoreEnd by remember {
+        derivedStateOf {
+            !hasMore && curSortType == ThreadSortType.SORT_TYPE_DESC
+        }
+    }
+    val loadMorePreloadCount by remember {
+        derivedStateOf {
+            if (hasMore) {
+                3
+            } else {
+                0
+            }
+        }
+    }
+    val isCollected = remember(thread) {
+        thread?.get { collectStatus != 0 } == true
+    }
+    val hasThreadAgreed = remember(thread) {
+        thread?.get { agree?.hasAgree == 1 } == true
+    }
+    val threadAgreeNum = remember(thread) {
+        thread?.get { agree?.diffAgreeNum } ?: 0L
+    }
+    val threadTitle = remember(thread) {
+        thread?.get { title } ?: ""
+    }
+    val curForumId = remember(forumId, forum) {
+        forumId ?: forum?.get { id }
+    }
+    val curForumName = remember(forum) { forum?.get { name } }
+    val curTbs = remember(anti) { anti?.get { tbs } }
+    var waitLoadSuccessAndScrollToFirstReply by remember { mutableStateOf(scrollToReply) }
+
+    val lazyListState = rememberLazyListState()
+    val bottomSheetState = rememberModalBottomSheetState(
+        initialValue = ModalBottomSheetValue.Hidden,
+        skipHalfExpanded = true
+    )
+    val lastVisibilityPost by remember {
+        derivedStateOf {
+            data.firstOrNull { (post) ->
+                val lastPostKey = lazyListState.layoutInfo.visibleItemsInfo.lastOrNull { info ->
+                    info.key is String && (info.key as String).startsWith("Post_")
+                }?.key as String?
+                lastPostKey?.endsWith(post.get { id }.toString()) == true
+            }?.post ?: firstPost
+        }
+    }
+    val lastVisibilityPostId by remember {
+        derivedStateOf { lastVisibilityPost?.get { id } ?: 0L }
+    }
+    val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val openBottomSheet = {
+        coroutineScope.launch {
+            bottomSheetState.show()
+        }
+    }
+    val closeBottomSheet = {
+        coroutineScope.launch {
+            bottomSheetState.hide()
+        }
+    }
+
+    MyBackHandler(
+        enabled = bottomSheetState.isVisible,
+        currentScreen = ThreadPageDestination
+    ) {
+        closeBottomSheet()
+    }
+
+    viewModel.onEvent<ThreadUiEvent.ScrollToFirstReply> {
+        lazyListState.animateScrollToItem(1)
+    }
+    viewModel.onEvent<ThreadUiEvent.ScrollToLatestReply> {
+        if (curSortType != ThreadSortType.SORT_TYPE_DESC) {
+            lazyListState.animateScrollToItem(2 + data.size)
+        } else {
+            lazyListState.animateScrollToItem(1)
+        }
+    }
+    viewModel.onEvent<ThreadUiEvent.LoadSuccess> {
+        if (it.page > 1 || waitLoadSuccessAndScrollToFirstReply) {
+            waitLoadSuccessAndScrollToFirstReply = false
+            lazyListState.animateScrollToItem(1)
+        }
+    }
+    viewModel.onEvent<ThreadUiEvent.AddFavoriteSuccess> {
+        scaffoldState.snackbarHostState.showSnackbar(
+            context.getString(FeatureThreadR.string.message_add_favorite_success, it.floor)
+        )
+    }
+    viewModel.onEvent<ThreadUiEvent.RemoveFavoriteSuccess> {
+        scaffoldState.snackbarHostState.showSnackbar(
+            context.getString(FeatureThreadR.string.message_remove_favorite_success)
+        )
+    }
+
+    onGlobalEvent<GlobalEvent.ReplySuccess>(
+        filter = { it.threadId == threadId }
+    ) { event ->
+        viewModel.send(
+            ThreadUiIntent.LoadMyLatestReply(
+                threadId = threadId,
+                postId = event.newPostId,
+                forumId = curForumId,
+                isDesc = curSortType == ThreadSortType.SORT_TYPE_DESC,
+                curLatestPostFloor = if (curSortType == ThreadSortType.SORT_TYPE_DESC) {
+                    data.firstOrNull()?.post?.get { floor } ?: 1
+                } else {
+                    data.lastOrNull()?.post?.get { floor } ?: 1
+                },
+                curPostIds = data.map { it.post.get { id } },
+            )
+        )
+    }
+    ThreadCollectBackDialog(
+        isCollected = isCollected,
+        bottomSheetVisible = bottomSheetState.isVisible,
+        lastVisibilityPost = lastVisibilityPost,
+        threadId = threadId,
+        context = context,
+        coroutineScope = coroutineScope,
+        navigator = navigator,
+    )
+    val confirmDeleteDialogState = rememberDialogState()
+    val deletePostState = remember { mutableStateOf<ImmutableHolder<Post>?>(null) }
+    val renderPostCard: @Composable (PostItemData) -> Unit = { (item, blocked, renders, subPosts) ->
+        Container {
+            ThreadPagePostCard(
+                item = item,
+                contentRenders = renders,
+                subPosts = subPosts,
+                blocked = blocked,
+                curForumId = curForumId,
+                threadId = threadId,
+                author = author,
+                user = user,
+                thread = thread,
+                forum = forum,
+                anti = anti,
+                isImmersiveMode = isImmersiveMode,
+                viewModel = viewModel,
+                context = context,
+                onDeletePost = {
+                    deletePostState.value = it
+                    confirmDeleteDialogState.show()
+                },
+            )
+        }
+    }
+    ThreadDeleteDialog(
+        dialogState = confirmDeleteDialogState,
+        deletePost = deletePostState.value,
+        author = author,
+        curForumId = curForumId,
+        curForumName = curForumName,
+        threadId = threadId,
+        curTbs = curTbs,
+        user = user,
+        viewModel = viewModel,
+    )
+    val jumpToPageDialogState = rememberDialogState()
+    ThreadJumpPageDialog(
+        dialogState = jumpToPageDialogState,
+        forum = forum,
+        forumId = forumId,
+        threadId = threadId,
+        isSeeLz = isSeeLz,
+        curSortType = curSortType,
+        currentPageMax = currentPageMax,
+        totalPage = totalPage,
+        viewModel = viewModel,
+    )
+    ThreadStoreUpdateEffect(
+        from = from,
+        extra = extra,
+        initialPostId = postId,
+        scaffoldState = scaffoldState,
+        context = context,
+        threadId = threadId,
+        forumId = forumId,
+        seeLz = seeLz,
+        sortType = sortType,
+        viewModel = viewModel,
+    )
+    ThreadHistoryEffect(
+        threadId = threadId,
+        threadTitle = threadTitle,
+        author = author,
+        isSeeLz = isSeeLz,
+        forum = forum,
+        lastVisibilityPost = lastVisibilityPost,
+        lastVisibilityPostId = lastVisibilityPostId,
+        context = context,
+    )
+    val pullRefreshState = rememberPullRefreshState(
+        refreshing = isRefreshing,
+        onRefresh = {
+            viewModel.send(
+                ThreadUiIntent.LoadFirstPage(
+                    threadId,
+                    forumId,
+                    isSeeLz,
+                    curSortType
+                )
+            )
+        }
+    )
+    ProvideNavigator(navigator = navigator) {
+        StateScreen(
+            modifier = Modifier.fillMaxSize(),
+            isEmpty = isEmpty,
+            isError = isError,
+            isLoading = isRefreshing,
+            errorScreen = {
+                error?.let {
+                    val (e) = it
+                    ErrorScreen(error = e)
+                }
+            },
+            onReload = {
+                viewModel.send(
+                    ThreadUiIntent.Load(
+                        threadId,
+                        page = 0,
+                        postId = postId,
+                        forumId = forumId,
+                        seeLz = seeLz,
+                        sortType = sortType
+                    )
+                )
+            }
+        ) {
+            MyScaffold(
+                scaffoldState = scaffoldState,
+                topBar = {
+                    TopBar(
+                        forum = forum,
+                        onBack = { navigator.navigateUp() },
+                        onForumClick = {
+                            val forumName = forum?.get { name }
+                            if (forumName != null) {
+                                navigator.navigate(FeatureRoutes.forum(forumName).routeDirection())
+                            }
+                        }
+                    )
+                },
+                bottomBar = {
+                    ThreadBottomBarActions(
+                        user = user,
+                        curForumId = curForumId,
+                        forum = forum,
+                        threadId = threadId,
+                        thread = thread,
+                        firstPost = firstPost,
+                        hasThreadAgreed = hasThreadAgreed,
+                        threadAgreeNum = threadAgreeNum,
+                        bottomSheetState = bottomSheetState,
+                        openBottomSheet = { openBottomSheet() },
+                        closeBottomSheet = { closeBottomSheet() },
+                        viewModel = viewModel,
+                    )
+                },
+            ) { paddingValues ->
+                ModalBottomSheetLayout(
+                    sheetState = bottomSheetState,
+                    sheetShape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
+                    sheetBackgroundColor = ExtendedTheme.colors.windowBackground,
+                    sheetContent = {
+                        ThreadMenuActions(
+                            isSeeLz = isSeeLz,
+                            isCollected = isCollected,
+                            isImmersiveMode = isImmersiveMode,
+                            curSortType = curSortType,
+                            author = author,
+                            user = user,
+                            bottomSheetState = bottomSheetState,
+                            viewModel = viewModel,
+                            forumId = forumId,
+                            forum = forum,
+                            anti = anti,
+                            threadId = threadId,
+                            thread = thread,
+                            firstPost = firstPost,
+                            lastVisibilityPost = lastVisibilityPost,
+                            closeBottomSheet = { closeBottomSheet() },
+                            jumpToPageDialogState = jumpToPageDialogState,
+                            context = context,
+                            coroutineScope = coroutineScope,
+                            threadTitle = threadTitle,
+                            deletePost = deletePostState,
+                            confirmDeleteDialogState = confirmDeleteDialogState,
+                        )
+                    },
+                    scrimColor = Color.Transparent,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .pullRefresh(state = pullRefreshState, enabled = enablePullRefresh)
+                    ) {
+                        LoadMoreLayout(
+                            isLoading = isLoadingMore,
+                            onLoadMore = {
+                                if (hasMore) {
+                                    viewModel.send(
+                                        ThreadUiIntent.LoadMore(
+                                            threadId = threadId,
+                                            page = if (curSortType == ThreadSortType.SORT_TYPE_DESC) totalPage - currentPageMax
+                                            else currentPageMax + 1,
+                                            forumId = forumId,
+                                            postId = nextPagePostId,
+                                            seeLz = isSeeLz,
+                                            sortType = curSortType,
+                                            postIds = data.map { it.post.get { id } }
+                                        )
+                                    )
+                                } else if (data.isNotEmpty() && curSortType != ThreadSortType.SORT_TYPE_DESC) {
+                                    viewModel.send(
+                                        ThreadUiIntent.LoadLatestPosts(
+                                            threadId = threadId,
+                                            curLatestPostId = data.last().post.get { id },
+                                            forumId = curForumId,
+                                            seeLz = isSeeLz,
+                                            sortType = curSortType
+                                        )
+                                    )
+                                }
+                            },
+                            loadEnd = loadMoreEnd,
+                            indicator = { isLoading, loadMoreEnd, willLoad ->
+                                ThreadLoadMoreIndicator(
+                                    isLoading,
+                                    loadMoreEnd,
+                                    willLoad,
+                                    hasMore
+                                )
+                            },
+                            lazyListState = lazyListState,
+                            isEmpty = data.isEmpty(),
+                            preloadCount = loadMorePreloadCount,
+                        ) {
+                            MyLazyColumn(
+                                state = lazyListState,
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+threadLazyListItems(
+                                firstPost = firstPost,
+                                firstPostContentRenders = firstPostContentRenders,
+                                user = user,
+                                isImmersiveMode = isImmersiveMode,
+                                thread = thread,
+                                curForumId = curForumId,
+                                forum = forum,
+                                threadId = threadId,
+                                context = context,
+                                viewModel = viewModel,
+                                navigator = navigator,
+                                deletePostState = deletePostState,
+                                confirmDeleteDialogState = confirmDeleteDialogState,
+                                renderPostCard = renderPostCard,
+                                latestPosts = latestPosts,
+                                isRefreshing = isRefreshing,
+                                isSeeLz = isSeeLz,
+                                curSortType = curSortType,
+                                canReload = canReload,
+                                onReload = { reload() },
+                                forumId = forumId,
+                                hasPrevious = hasPrevious,
+                                currentPageMax = currentPageMax,
+                                data = data,
+                            )
+                            }
+                        }
+
+                        PullRefreshIndicator(
+                            refreshing = isRefreshing,
+                            state = pullRefreshState,
+                            modifier = Modifier.align(Alignment.TopCenter),
+                            backgroundColor = ExtendedTheme.colors.pullRefreshIndicator,
+                            contentColor = ExtendedTheme.colors.primary,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

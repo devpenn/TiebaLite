@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.activities
 
+import com.huanchengfly.tieba.post.initializer.AppScreenInfo
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.app.Activity
@@ -224,12 +225,12 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity(), ExtraRefres
         windowManager.defaultDisplay.getMetrics(metrics)
         val width = metrics.widthPixels
         val height = metrics.heightPixels
-        App.ScreenInfo.EXACT_SCREEN_HEIGHT = height
-        App.ScreenInfo.EXACT_SCREEN_WIDTH = width
+        AppScreenInfo.EXACT_SCREEN_HEIGHT = height
+        AppScreenInfo.EXACT_SCREEN_WIDTH = width
         val density = metrics.density
-        App.ScreenInfo.DENSITY = metrics.density
-        App.ScreenInfo.SCREEN_HEIGHT = (height / density).toInt()
-        App.ScreenInfo.SCREEN_WIDTH = (width / density).toInt()
+        AppScreenInfo.DENSITY = metrics.density
+        AppScreenInfo.SCREEN_HEIGHT = (height / density).toInt()
+        AppScreenInfo.SCREEN_WIDTH = (width / density).toInt()
     }
 
     protected fun colorAnim(view: ImageView, vararg value: Int): ValueAnimator {

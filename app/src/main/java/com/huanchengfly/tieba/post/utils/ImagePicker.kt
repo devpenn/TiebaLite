@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import com.huanchengfly.tieba.post.isPhotoPickerAvailable
 import android.os.ext.SdkExtensions.getExtensionVersion
 import android.provider.MediaStore
 import androidx.activity.result.ActivityResultLauncher
@@ -23,16 +24,6 @@ fun AppCompatActivity.registerPickMediasLauncher(callback: (PickMediasResult) ->
         PickMediasContract
     ) {
         callback(it)
-    }
-}
-
-fun isPhotoPickerAvailable(): Boolean {
-    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        true
-    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-        getExtensionVersion(Build.VERSION_CODES.R) >= 2
-    } else {
-        false
     }
 }
 
@@ -68,33 +59,6 @@ private fun getMaxItems() = if (shouldUsePhotoPicker()) {
     Integer.MAX_VALUE
 }
 
-data class PickMediasRequest(
-    val id: String = "",
-    val maxItems: Int = 1,
-    val mediaType: MediaType = ImageAndVideo
-) {
-    sealed interface MediaType
-
-    data object ImageOnly : MediaType
-
-    data object VideoOnly : MediaType
-
-    data object ImageAndVideo : MediaType
-
-    data class SingleMimeType(val mimeType: String) : MediaType
-
-    companion object {
-        internal fun getMimeType(input: MediaType): String? {
-            return when (input) {
-                is ImageOnly -> "image/*"
-                is VideoOnly -> "video/*"
-                is SingleMimeType -> input.mimeType
-                is ImageAndVideo -> null
-            }
-        }
-    }
-}
-
 data class PickMediasResult(
     val id: String,
     val uris: List<Uri>
@@ -110,7 +74,7 @@ object PickMediasContract : ActivityResultContract<PickMediasRequest, PickMedias
         curRequestId = input.id
         if (shouldUsePhotoPicker()) {
             return Intent(MediaStore.ACTION_PICK_IMAGES).apply {
-                type = PickMediasRequest.getMimeType(input.mediaType)
+                type = PickMediasRequest.Companion.getMimeType(input.mediaType)
                 if (input.maxItems > 1) {
                     putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, input.maxItems)
                 }

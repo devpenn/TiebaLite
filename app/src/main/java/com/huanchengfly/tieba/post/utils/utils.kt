@@ -33,8 +33,8 @@ import com.huanchengfly.tieba.post.getBoolean
 import com.huanchengfly.tieba.post.toastShort
 import com.huanchengfly.tieba.post.ui.common.theme.utils.ColorStateListUtils
 import com.huanchengfly.tieba.post.ui.common.theme.utils.ThemeUtils
-import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.WebViewPageDestination
+import com.huanchengfly.tieba.post.ui.page.thread.destinations.ThreadPageDestination
+import com.huanchengfly.tieba.post.feature.misc.destinations.WebViewPageDestination
 import com.huanchengfly.tieba.post.utils.Util.createSnackbar
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 
@@ -260,27 +260,6 @@ fun calcStatusBarColorInt(context: Context, @ColorInt originColor: Int): Int {
     }
     return if (darkerStatusBar) ColorUtils.getDarkerColor(originColor) else originColor
 }
-
-val Context.powerManager: PowerManager
-    get() = getSystemService(Context.POWER_SERVICE) as PowerManager
-
-@SuppressLint("BatteryLife")
-fun Context.requestIgnoreBatteryOptimizations() {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-        if (!powerManager.isIgnoringBatteryOptimizations(packageName)) {
-            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-            intent.data = Uri.parse("package:${packageName}")
-            startActivity(intent)
-        }
-    }
-}
-
-fun Context.isIgnoringBatteryOptimizations(): Boolean =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-        powerManager.isIgnoringBatteryOptimizations(packageName)
-    } else {
-        true
-    }
 
 suspend fun requestPinShortcut(
     context: Context,

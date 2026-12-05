@@ -1,0 +1,417 @@
+package com.huanchengfly.tieba.post.ui.page.forum
+
+import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
+import android.content.Context
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.DropdownMenuItem
+import androidx.compose.material.ExperimentalMaterialApi
+import androidx.compose.material.Text
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.rememberScaffoldState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import com.huanchengfly.tieba.post.feature.forum.R as FeatureForumR
+import com.huanchengfly.tieba.post.api.models.protos.frsPage.ForumInfo
+import com.huanchengfly.tieba.post.arch.GlobalEvent
+import com.huanchengfly.tieba.post.arch.ImmutableHolder
+import com.huanchengfly.tieba.post.arch.collectPartialAsState
+import com.huanchengfly.tieba.post.arch.emitGlobalEvent
+import com.huanchengfly.tieba.post.arch.emitGlobalEventSuspend
+import com.huanchengfly.tieba.post.arch.onEvent
+import com.huanchengfly.tieba.post.arch.onGlobalEvent
+import com.huanchengfly.tieba.post.arch.pageViewModel
+import com.huanchengfly.tieba.post.dataStore
+import com.huanchengfly.tieba.post.getInt
+import com.huanchengfly.tieba.post.models.ForumHistoryExtra
+import com.huanchengfly.tieba.post.models.database.History
+import com.huanchengfly.tieba.post.toastShort
+import com.huanchengfly.tieba.post.ui.page.ProvideNavigator
+import com.huanchengfly.tieba.post.ui.page.forum.generaltablist.GeneralTabListUiEvent
+import com.huanchengfly.tieba.post.ui.page.forum.threadlist.ForumThreadListUiEvent
+import com.huanchengfly.tieba.post.ui.widgets.compose.ConfirmDialog
+import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
+import com.huanchengfly.tieba.post.ui.widgets.compose.MyScaffold
+import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
+import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.ReplyRouteRequest
+import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
+import com.huanchengfly.tieba.post.ui.widgets.compose.states.StateScreen
+import com.huanchengfly.tieba.post.utils.AccountUtil.LocalAccount
+import com.huanchengfly.tieba.post.utils.HistoryUtil
+import com.huanchengfly.tieba.post.utils.appPreferences
+import com.ramcosta.composedestinations.annotation.DeepLink
+import com.ramcosta.composedestinations.annotation.Destination
+import com.ramcosta.composedestinations.navigation.DestinationsNavigator
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlin.math.absoluteValue
+
+private val LoadDistance = 70.dp
+
+fun getSortType(
+    context: Context,
+    forumName: String,
+): Int {
+    val defaultSortType = context.appPreferences.defaultSortType?.toIntOrNull() ?: 0
+    return context.dataStore.getInt("${forumName}_sort_type", defaultSortType)
+}
+
+suspend fun setSortType(
+    context: Context,
+    forumName: String,
+    sortType: Int,
+) {
+    context.dataStore.edit {
+        it[intPreferencesKey("${forumName}_sort_type")] = sortType
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterialApi::class)
+@Destination(
+    deepLinks = [
+        DeepLink(uriPattern = "tblite://forum/{forumName}")
+    ]
+)
+@Composable
+fun ForumPage(
+    forumName: String,
+    viewModel: ForumViewModel = pageViewModel(),
+    navigator: DestinationsNavigator
+) {
+    val context = LocalContext.current
+    LazyLoad(loaded = viewModel.initialized) {
+        viewModel.send(ForumUiIntent.Load(forumName, getSortType(context, forumName)))
+        viewModel.initialized = true
+    }
+
+    val scaffoldState = rememberScaffoldState()
+    val snackbarHostState = scaffoldState.snackbarHostState
+    viewModel.onEvent<ForumUiEvent.SignIn.Success> {
+        snackbarHostState.showSnackbar(
+            message = context.getString(
+                FeatureForumR.string.toast_sign_success,
+                "${it.signBonusPoint}",
+                "${it.userSignRank}"
+            )
+        )
+    }
+    viewModel.onEvent<ForumUiEvent.SignIn.Failure> {
+        snackbarHostState.showSnackbar(
+            message = context.getString(
+                FeatureForumR.string.toast_sign_failed,
+                it.errorMsg
+            )
+        )
+    }
+    viewModel.onEvent<ForumUiEvent.Like.Success> {
+        snackbarHostState.showSnackbar(
+            message = context.getString(
+                FeatureForumR.string.toast_like_success,
+                it.memberSum,
+            )
+        )
+    }
+    viewModel.onEvent<ForumUiEvent.Like.Failure> {
+        snackbarHostState.showSnackbar(
+            message = context.getString(
+                FeatureForumR.string.toast_like_failed,
+                it.errorMsg
+            )
+        )
+    }
+    viewModel.onEvent<ForumUiEvent.Unlike.Success> {
+        snackbarHostState.showSnackbar(
+            message = context.getString(
+                FeatureForumR.string.toast_unlike_success
+            )
+        )
+    }
+    viewModel.onEvent<ForumUiEvent.Unlike.Failure> {
+        snackbarHostState.showSnackbar(
+            message = context.getString(
+                FeatureForumR.string.toast_unlike_failed,
+                it.errorMsg
+            )
+        )
+    }
+
+    val isLoading by viewModel.uiState.collectPartialAsState(
+        prop1 = ForumUiState::isLoading,
+        initial = false
+    )
+    val isError by viewModel.uiState.collectPartialAsState(
+        prop1 = ForumUiState::isError,
+        initial = false
+    )
+    val forumInfo by viewModel.uiState.collectPartialAsState(
+        prop1 = ForumUiState::forum,
+        initial = null
+    )
+    val tbs by viewModel.uiState.collectPartialAsState(prop1 = ForumUiState::tbs, initial = null)
+    val navTabInfo by viewModel.uiState.collectPartialAsState(
+        prop1 = ForumUiState::navTabInfo,
+        initial = null
+    )
+    val generalTabs by remember {
+        derivedStateOf {
+            navTabInfo?.tab?.filter { it.isGeneralTab == 1 }?.filter { it.tabType == 15 } ?: emptyList()
+        }
+    }
+
+    val account = LocalAccount.current
+    val pagerState = rememberPagerState(pageCount = { 2 + generalTabs.size })
+    val latestListState = rememberLazyListState()
+    val goodListState = rememberLazyListState()
+
+    val currentPage by remember {
+        derivedStateOf {
+            pagerState.currentPage
+        }
+    }
+
+    val currentListState = if (currentPage == 0) latestListState else goodListState
+
+    val coroutineScope = rememberCoroutineScope()
+
+    val density = LocalDensity.current
+
+    val heightOffsetState = rememberSaveable { mutableFloatStateOf(0f) }
+    var heightOffset by heightOffsetState
+    val headerHeightState = rememberSaveable {
+        mutableFloatStateOf(
+            with(density) {
+                (Sizes.Large + 16.dp * 2).toPx()
+            }
+        )
+    }
+    var headerHeight by headerHeightState
+
+    val isListAtTop by remember {
+        derivedStateOf {
+            currentListState.firstVisibleItemIndex == 0 && currentListState.firstVisibleItemScrollOffset == 0
+        }
+    }
+
+    val isHeaderExpanded by remember {
+        derivedStateOf { heightOffset == 0f }
+    }
+
+    val enablePullToRefresh by remember {
+        derivedStateOf { currentPage < 2 && isListAtTop && isHeaderExpanded }
+    }
+
+    val isShowTopBarArea by remember {
+        derivedStateOf {
+            heightOffset.absoluteValue < headerHeight
+        }
+    }
+
+    val unlikeDialogState = rememberDialogState()
+
+    LaunchedEffect(forumInfo) {
+        if (forumInfo != null && !context.appPreferences.incognitoMode) {
+            val (forum) = forumInfo as ImmutableHolder<ForumInfo>
+            HistoryUtil.saveHistory(
+                History(
+                    title = context.getString(FeatureForumR.string.title_forum, forum.name),
+                    timestamp = System.currentTimeMillis(),
+                    avatar = forum.avatar,
+                    type = HistoryUtil.TYPE_FORUM,
+                    data = forum.name,
+                    extras = Json.encodeToString(ForumHistoryExtra(forum.id))
+                )
+            )
+        }
+    }
+
+    if (account != null && forumInfo != null) {
+        ConfirmDialog(
+            dialogState = unlikeDialogState,
+            onConfirm = {
+                viewModel.send(
+                    ForumUiIntent.Unlike(forumInfo!!.get { id }, forumName, tbs ?: account.tbs)
+                )
+            },
+            title = {
+                Text(
+                    text = stringResource(
+                        id = FeatureForumR.string.title_dialog_unfollow_forum,
+                        forumName
+                    )
+                )
+            }
+        )
+    }
+
+    onGlobalEvent<GlobalEvent.AddThreadSuccess>() {
+        coroutineScope.launch {
+            if (currentPage >= 2) {
+                emitGlobalEvent(GeneralTabListUiEvent.BackToTop)
+                emitGlobalEvent(GeneralTabListUiEvent.Refresh())
+            } else {
+                emitGlobalEventSuspend(
+                    ForumThreadListUiEvent.BackToTop(
+                        currentPage == 1
+                    )
+                )
+                emitGlobalEventSuspend(
+                    ForumThreadListUiEvent.Refresh(
+                        currentPage == 1,
+                        getSortType(
+                            context,
+                            forumName
+                        )
+                    )
+                )
+            }
+        }
+    }
+
+    onGlobalEvent<ForumThreadListUiEvent.AddThread>(
+        filter = { it.forumName == forumName },
+    ) {
+        if (account == null) {
+            context.toastShort(CoreUiR.string.title_not_logged_in)
+        } else if (forumInfo != null) {
+            RouteRuntime.navigateReply(
+                ReplyRouteRequest(
+                    forumId = forumInfo!!.get { id },
+                    forumName = forumName,
+                    threadId = 0L,
+                )
+            )
+        } else context.toastShort(FeatureForumR.string.toast_add_thread_failed)
+    }
+
+    ProvideNavigator(navigator = navigator) {
+        StateScreen(
+            modifier = Modifier.fillMaxSize(),
+            isEmpty = forumInfo == null,
+            isError = isError,
+            isLoading = isLoading,
+            onReload = {
+                viewModel.send(
+                    ForumUiIntent.Load(
+                        forumName,
+                        getSortType(context, forumName)
+                    )
+                )
+            },
+            loadingScreen = {
+                LoadingPlaceholder(forumName)
+            }
+        ) {
+            MyScaffold(
+                scaffoldState = scaffoldState,
+                backgroundColor = Color.Transparent,
+                modifier = Modifier.fillMaxSize(),
+                topBar = {
+                    ForumToolbar(
+                        forumName = forumName,
+                        showTitle = !isShowTopBarArea,
+                        menuContent = {
+                            DropdownMenuItem(
+                                onClick = {
+                                    shareForum(context, forumName)
+                                    dismiss()
+                                }
+                            ) {
+                                Text(text = stringResource(id = FeatureForumR.string.title_share))
+                            }
+                            DropdownMenuItem(
+                                onClick = {
+                                    if (forumInfo != null) {
+                                        val (forum) = forumInfo!!
+                                        coroutineScope.launch {
+                                            sendToDesktop(
+                                                context,
+                                                forum,
+                                                onSuccess = {
+                                                    coroutineScope.launch {
+                                                        snackbarHostState.showSnackbar(
+                                                            message = context.getString(
+                                                                FeatureForumR.string.toast_send_to_desktop_success
+                                                            )
+                                                        )
+                                                    }
+                                                },
+                                                onFailure = {
+                                                    coroutineScope.launch {
+                                                        snackbarHostState.showSnackbar(
+                                                            message = context.getString(
+                                                                FeatureForumR.string.toast_send_to_desktop_failed,
+                                                                it
+                                                            )
+                                                        )
+                                                    }
+                                                }
+                                            )
+                                        }
+                                    }
+                                    dismiss()
+                                }
+                            ) {
+                                Text(text = stringResource(id = FeatureForumR.string.title_send_to_desktop))
+                            }
+                            DropdownMenuItem(
+                                onClick = {
+                                    unlikeDialogState.show()
+                                    dismiss()
+                                }
+                            ) {
+                                Text(text = stringResource(id = FeatureForumR.string.title_unfollow))
+                            }
+                        },
+                        forumId = forumInfo?.get { id }
+                    )
+                },
+                floatingActionButton = {
+                    ForumFloatingActionButton(
+                        currentPage = currentPage,
+                        coroutineScope = coroutineScope,
+                        forumName = forumName
+                    )
+                }
+            ) { contentPadding ->
+                ForumContent(
+                    contentPadding = contentPadding,
+                    viewModel = viewModel,
+                    forumName = forumName,
+                    forumInfo = forumInfo,
+                    tbs = tbs,
+                    accountTbs = account?.tbs,
+                    navigator = navigator,
+                    pagerState = pagerState,
+                    latestListState = latestListState,
+                    goodListState = goodListState,
+                    currentPage = currentPage,
+                    coroutineScope = coroutineScope,
+                    density = density,
+                    heightOffsetState = heightOffsetState,
+                    headerHeightState = headerHeightState,
+                    enablePullToRefresh = enablePullToRefresh,
+                    generalTabs = generalTabs
+                )
+            }
+        }
+    }
+}

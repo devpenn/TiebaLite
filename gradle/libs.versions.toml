@@ -11,6 +11,12 @@ kotlin-compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.
 hilt-android = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 wire = { id = "com.squareup.wire", version.ref = "wire" }
 dependency-analysis = { id = "com.autonomousapps.dependency-analysis", version = "1.29.0" }
+tieba-android-app = { id = "tieba-android-app" }
+tieba-android-compose-library = { id = "tieba-android-compose-library" }
+tieba-android-feature = { id = "tieba-android-feature" }
+tieba-android-library = { id = "tieba-android-library" }
+tieba-kotlin-jvm = { id = "tieba-kotlin-jvm" }
+tieba-room = { id = "tieba-room" }
 
 [versions]
 
@@ -33,6 +39,8 @@ androidx-media3 = "1.11.1"
 androidx-core = "1.19.1"
 androidx-work-runtime = "2.12.0"
 androidx-glance = "1.2.0"
+androidx-recyclerview = "1.4.0"
+robolectric = "4.18.1"
 
 # 2026.12.00 引用未发布的 material-navigation 1.13.1 且镜像未同步，退而用 2026.11.01
 compose-bom = "2026.11.01"
@@ -48,6 +56,11 @@ retrofit2 = "3.0.0"
 
 [libraries]
 
+logic-android-gradle-plugin = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }
+logic-compose-compiler-gradle-plugin = { group = "org.jetbrains.kotlin", name = "compose-compiler-gradle-plugin", version.ref = "kotlin" }
+logic-kotlin-gradle-plugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
+logic-ksp-gradle-plugin = { group = "com.google.devtools.ksp", name = "symbol-processing-gradle-plugin", version.ref = "ksp" }
+
 # Compose BOM
 compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "compose-bom" }
 compose-ui-util = { group = "androidx.compose.ui", name = "ui-util" }
@@ -58,6 +71,8 @@ compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-mani
 
 compose-animation = { group = "androidx.compose.animation", name = "animation" }
 compose-animation-graphics = { group = "androidx.compose.animation", name = "animation-graphics" }
+compose-runtime = { group = "androidx.compose.runtime", name = "runtime" }
+compose-ui = { group = "androidx.compose.ui", name = "ui" }
 compose-material = { group = "androidx.compose.material", name = "material" }
 # BOM 2026.12.00 引用的 material-navigation 1.13.1 未发布（最新为 1.13.0），显式钉住
 compose-material-navigation = { group = "androidx.compose.material", name = "material-navigation" }
@@ -85,6 +100,7 @@ kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 kotlinx-collections-immutable = { group = "org.jetbrains.kotlinx", name = "kotlinx-collections-immutable", version.ref = "kotlinx-collections-immutable" }
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "kotlinx-coroutines" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 
 # Media3
 androidx-media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", version.ref = "androidx-media3" }
@@ -156,9 +172,11 @@ androidx-palette = { group = "androidx.palette", name = "palette-ktx", version =
 androidx-window = { group = "androidx.window", name = "window", version = "1.5.1" }
 androidx-startup-runtime = { group = "androidx.startup", name = "startup-runtime", version = "1.2.0" }
 androidx-swiperefreshlayout = { group = "androidx.swiperefreshlayout", name = "swiperefreshlayout", version = "1.2.0" }
+androidx-recyclerview = { group = "androidx.recyclerview", name = "recyclerview", version.ref = "androidx-recyclerview" }
 
 # Test
 junit-junit = { group = "junit", name = "junit", version = "4.13.2" }
+robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 androidx-test-core = { group = "androidx.test", name = "core", version = "1.7.0" }
 androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version = "1.3.0" }
 androidx-test-rules = { group = "androidx.test", name = "rules", version = "1.7.0" }
@@ -182,6 +200,7 @@ google-gson = { group = "com.google.code.gson", name = "gson", version = "2.14.0
 androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
+androidx-room-testing = { group = "androidx.room", name = "room-testing", version.ref = "room" }
 
 # ColorPicker
 com-jaredrummler-colorpicker = { group = "com.jaredrummler", name = "colorpicker", version = "1.1.0" }

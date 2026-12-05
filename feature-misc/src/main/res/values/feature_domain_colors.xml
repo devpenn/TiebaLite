@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="transparent">#00000000</color>
+    <color name="default_color_text">#FF31343C</color>
+    <color name="default_color_text_secondary">#FF545967</color>
+    <color name="default_color_accent">#FF4477E0</color>
+</resources>

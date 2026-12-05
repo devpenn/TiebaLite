@@ -80,6 +80,7 @@
             android:label="@string/hot_topic_rank">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE_OPTIONS" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -92,6 +93,7 @@
             android:label="@string/hot_topic_rank">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE_OPTIONS" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

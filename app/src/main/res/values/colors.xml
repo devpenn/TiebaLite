@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_new_background">#FF5588D7</color>
     <color name="ic_launcher_new_invert_background">#FFFFFFFF</color>
     <color name="ic_launcher_background">#FF2E60B0</color>
 
@@ -13,8 +12,6 @@
     <color name="colorUnselected">#FFCCCCCC</color>
     <color name="colorToolbarText">#FF474b54</color>
     <color name="transparent">#00000000</color>
-    <color name="color_place_holder">#FFF0F0F0</color>
-    <color name="color_place_holder_night">#99000000</color>
     <color name="color_shadow">#FEE9E9E9</color>
 
     <color name="color_switch_track_bg">#C4C4C4</color>

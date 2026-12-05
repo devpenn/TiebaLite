@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="button_clear_all">清除全部</string>
+    <string name="button_expand_less_history">收起历史</string>
+    <string name="button_expand_more_history">展开历史</string>
+    <string name="desc_search_sug">搜索联想：%s</string>
+    <string name="forum_concern_num">关注数 %1$s</string>
+    <string name="hint_search">发现更多</string>
+    <string name="tip_empty">这里什么都没有</string>
+    <string name="title_exact_match">推荐</string>
+    <string name="title_forum">%1$s吧</string>
+    <string name="title_fuzzy_match">相关吧</string>
+    <string name="title_fuzzy_match_user">相关用户</string>
+    <string name="title_search_forum">搜吧</string>
+    <string name="title_search_history">搜索历史</string>
+    <string name="title_search_order_new">新贴在前</string>
+    <string name="title_search_order_old">旧贴在前</string>
+    <string name="title_search_order_relevant">相关度</string>
+    <string name="title_search_thread">搜贴</string>
+    <string name="title_search_user">搜人</string>
+    <string name="toast_clear_failure">清除失败 %s</string>
+    <string name="toast_clear_success">清除成功啦( •̀ ω •́ )✧</string>
+    <string name="toast_delete_failure">删除失败 %s</string>
+</resources>
