@@ -3,8 +3,9 @@ package com.huanchengfly.tieba.post.ui.page.thread
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.text.AnnotatedString
-import com.huanchengfly.tieba.post.App
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.HostDisplayRuntime
+import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
+import com.huanchengfly.tieba.post.feature.thread.R as FeatureThreadR
 import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.api.models.AgreeBean
 import com.huanchengfly.tieba.post.api.models.CommonResponse
@@ -16,9 +17,9 @@ import com.huanchengfly.tieba.post.api.models.protos.ThreadInfo
 import com.huanchengfly.tieba.post.api.models.protos.User
 import com.huanchengfly.tieba.post.api.models.protos.addPollPost.AddPollPostReponse
 import com.huanchengfly.tieba.post.api.models.protos.contentRenders
+import com.huanchengfly.tieba.post.api.models.protos.getContentText
 import com.huanchengfly.tieba.post.api.models.protos.pbPage.PbPageResponse
 import com.huanchengfly.tieba.post.api.models.protos.renders
-import com.huanchengfly.tieba.post.api.models.protos.subPosts
 import com.huanchengfly.tieba.post.api.models.protos.updateAgreeStatus
 import com.huanchengfly.tieba.post.api.models.protos.updateCollectStatus
 import com.huanchengfly.tieba.post.api.retrofit.exception.TiebaUnknownException
@@ -33,7 +34,6 @@ import com.huanchengfly.tieba.post.arch.UiEvent
 import com.huanchengfly.tieba.post.arch.UiIntent
 import com.huanchengfly.tieba.post.arch.UiState
 import com.huanchengfly.tieba.post.arch.wrapImmutable
-import com.huanchengfly.tieba.post.removeAt
 import com.huanchengfly.tieba.post.repository.EmptyDataException
 import com.huanchengfly.tieba.post.repository.PbPageRepository
 import com.huanchengfly.tieba.post.ui.common.PbContentRender
@@ -52,6 +52,17 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 import javax.inject.Inject
+
+private fun ImmutableList<PostItemData>.removeAt(index: Int): ImmutableList<PostItemData> =
+    toMutableList().apply { removeAt(index) }.toImmutableList()
+
+private val Post.subPosts: ImmutableList<SubPostItemData>
+    get() = sub_post_list?.sub_post_list?.map {
+        SubPostItemData(
+            it.wrapImmutable(),
+            it.getContentText(origin_thread_info?.author?.id)
+        )
+    }?.toImmutableList() ?: persistentListOf()
 
 private fun ThreadInfo.getNextPagePostId(
     postIds: List<Long> = emptyList(),
@@ -92,16 +103,16 @@ class ThreadViewModel @Inject constructor() :
             }
 
             is ThreadPartialChange.DeletePost.Success -> CommonUiEvent.Toast(
-                App.INSTANCE.getString(R.string.toast_delete_success)
+                HostDisplayRuntime.context().getString(CoreUiR.string.toast_delete_success)
             )
 
             is ThreadPartialChange.DeletePost.Failure -> CommonUiEvent.Toast(
-                App.INSTANCE.getString(R.string.toast_delete_failure, partialChange.errorMessage)
+                HostDisplayRuntime.context().getString(FeatureThreadR.string.toast_delete_failure, partialChange.errorMessage)
             )
 
             is ThreadPartialChange.DeleteThread.Success -> CommonUiEvent.NavigateUp
             is ThreadPartialChange.DeleteThread.Failure -> CommonUiEvent.Toast(
-                App.INSTANCE.getString(R.string.toast_delete_failure, partialChange.errorMessage)
+                HostDisplayRuntime.context().getString(FeatureThreadR.string.toast_delete_failure, partialChange.errorMessage)
             )
 
             else -> null

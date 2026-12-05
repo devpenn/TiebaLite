@@ -99,8 +99,6 @@ import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.LottieConstants
 import com.airbnb.lottie.compose.rememberLottieComposition
-import com.huanchengfly.tieba.post.App
-import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.api.booleanToString
 import com.huanchengfly.tieba.post.api.models.protos.PollInfo
@@ -128,6 +126,7 @@ import com.huanchengfly.tieba.post.ui.common.PicContentRender
 import com.huanchengfly.tieba.post.ui.common.PbContentText
 import com.huanchengfly.tieba.post.ui.common.PicWaterfallContentRender
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
+import com.huanchengfly.tieba.post.utils.ColorUtils
 import com.huanchengfly.tieba.post.ui.common.theme.compose.invertChipBackground
 import com.huanchengfly.tieba.post.ui.common.theme.compose.invertChipContent
 import com.huanchengfly.tieba.post.ui.common.theme.compose.loadMoreIndicator
@@ -135,12 +134,15 @@ import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
 import com.huanchengfly.tieba.post.ui.common.theme.compose.threadBottomBar
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.ProvideNavigator
-import com.huanchengfly.tieba.post.ui.page.destinations.CopyTextDialogPageDestination
-import com.huanchengfly.tieba.post.ui.page.forum.destinations.ForumPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.ReplyPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.SubPostsSheetPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
+import com.huanchengfly.tieba.post.HostDisplayRuntime
+import com.huanchengfly.tieba.post.feature.thread.R as FeatureThreadR
+import com.huanchengfly.tieba.post.ui.page.thread.destinations.ThreadPageDestination
+import com.huanchengfly.tieba.post.ui.widgets.compose.FeatureRoutes
+import com.huanchengfly.tieba.post.ui.widgets.compose.ReplyRouteRequest
 import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.routeDirection
+import com.huanchengfly.tieba.post.ui.widgets.compose.SubPostsRouteRequest
+import com.huanchengfly.tieba.post.ui.widgets.compose.HostActionRuntime
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
 import com.huanchengfly.tieba.post.ui.widgets.compose.BackNavigationIcon
 import com.huanchengfly.tieba.post.ui.widgets.compose.BlockTip
@@ -178,9 +180,7 @@ import com.huanchengfly.tieba.post.utils.DateTimeUtils.getRelativeTimeString
 import com.huanchengfly.tieba.post.utils.HistoryUtil
 import com.huanchengfly.tieba.post.utils.StringUtil
 import com.huanchengfly.tieba.post.utils.StringUtil.getShortNumString
-import com.huanchengfly.tieba.post.utils.TiebaUtil
 import com.huanchengfly.tieba.post.utils.TranslationUtil
-import com.huanchengfly.tieba.post.utils.Util.getIconColorByLevel
 import com.huanchengfly.tieba.post.utils.appPreferences
 import com.ramcosta.composedestinations.annotation.DeepLink
 import com.ramcosta.composedestinations.annotation.Destination
@@ -199,10 +199,10 @@ private fun getDescText(
     ipAddress: String?
 ): String {
     val texts = listOfNotNull(
-        time?.let { getRelativeTimeString(App.INSTANCE, it) },
-        if (floor > 1) App.INSTANCE.getString(R.string.tip_post_floor, floor) else null,
-        if (ipAddress.isNullOrEmpty()) null else App.INSTANCE.getString(
-            R.string.text_ip_location,
+        time?.let { getRelativeTimeString(HostDisplayRuntime.context(), it) },
+        if (floor > 1) HostDisplayRuntime.context().getString(FeatureThreadR.string.tip_post_floor, floor) else null,
+        if (ipAddress.isNullOrEmpty()) null else HostDisplayRuntime.context().getString(
+            FeatureThreadR.string.text_ip_location,
             ipAddress
         )
     )
@@ -210,6 +210,17 @@ private fun getDescText(
         return ""
     }
     return texts.joinToString(" · ")
+}
+
+private fun getIconColorByLevel(level: String): Int {
+    var color = 0xFFB7BCB6.toInt()
+    when (level) {
+        "1", "2", "3" -> color = 0xFF2FBEAB.toInt()
+        "4", "5", "6", "7", "8", "9" -> color = 0xFF3AA7E9.toInt()
+        "10", "11", "12", "13", "14", "15" -> color = 0xFFFFA126.toInt()
+        "16", "17", "18" -> color = 0xFFFF9C19.toInt()
+    }
+    return ColorUtils.greifyColor(color, 0.2f)
 }
 
 @Composable
@@ -239,7 +250,7 @@ fun PostAgreeBtn(
         ) {
             Icon(
                 imageVector = if (hasAgreed) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                contentDescription = stringResource(id = R.string.title_agree),
+                contentDescription = stringResource(id = FeatureThreadR.string.title_agree),
                 tint = animatedColor,
                 modifier = Modifier.size(16.dp)
             )
@@ -281,7 +292,7 @@ private fun BottomBarAgreeBtn(
         ) {
             Icon(
                 imageVector = if (hasAgreed) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                contentDescription = stringResource(id = R.string.title_agree),
+                contentDescription = stringResource(id = FeatureThreadR.string.title_agree),
                 tint = animatedColor
             )
             if (agreeNum > 0) {
@@ -321,7 +332,7 @@ private fun BottomBarPlaceholder() {
                 .padding(8.dp),
         ) {
             Text(
-                text = stringResource(id = R.string.tip_reply_thread),
+                text = stringResource(id = FeatureThreadR.string.tip_reply_thread),
                 style = MaterialTheme.typography.caption,
                 color = ExtendedTheme.colors.onBottomBarSurface,
             )
@@ -340,7 +351,7 @@ private fun BottomBarPlaceholder() {
         ) {
             Icon(
                 imageVector = Icons.Rounded.MoreVert,
-                contentDescription = stringResource(id = R.string.btn_more),
+                contentDescription = stringResource(id = FeatureThreadR.string.btn_more),
                 tint = ExtendedTheme.colors.textSecondary,
             )
         }
@@ -449,22 +460,22 @@ private fun ThreadLoadMoreIndicator(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = stringResource(id = R.string.text_loading),
+                            text = stringResource(id = FeatureThreadR.string.text_loading),
                             modifier = Modifier.padding(horizontal = 8.dp)
                         )
                     }
 
                     loadMoreEnd -> {
                         Text(
-                            text = stringResource(id = R.string.no_more),
+                            text = stringResource(id = FeatureThreadR.string.no_more),
                             modifier = Modifier.padding(horizontal = 8.dp)
                         )
                     }
 
                     hasMore -> {
                         Text(
-                            text = if (willLoad) stringResource(id = R.string.release_to_load) else stringResource(
-                                id = R.string.pull_to_load
+                            text = if (willLoad) stringResource(id = FeatureThreadR.string.release_to_load) else stringResource(
+                                id = FeatureThreadR.string.pull_to_load
                             ),
                             modifier = Modifier.padding(horizontal = 8.dp)
                         )
@@ -472,8 +483,8 @@ private fun ThreadLoadMoreIndicator(
 
                     else -> {
                         Text(
-                            text = if (willLoad) stringResource(id = R.string.release_to_load_latest_posts) else stringResource(
-                                id = R.string.pull_to_load_latest_posts
+                            text = if (willLoad) stringResource(id = FeatureThreadR.string.release_to_load_latest_posts) else stringResource(
+                                id = FeatureThreadR.string.pull_to_load_latest_posts
                             ),
                             modifier = Modifier.padding(horizontal = 8.dp)
                         )
@@ -711,12 +722,12 @@ fun ThreadPage(
     }
     viewModel.onEvent<ThreadUiEvent.AddFavoriteSuccess> {
         scaffoldState.snackbarHostState.showSnackbar(
-            context.getString(R.string.message_add_favorite_success, it.floor)
+            context.getString(FeatureThreadR.string.message_add_favorite_success, it.floor)
         )
     }
     viewModel.onEvent<ThreadUiEvent.RemoveFavoriteSuccess> {
         scaffoldState.snackbarHostState.showSnackbar(
-            context.getString(R.string.message_remove_favorite_success)
+            context.getString(FeatureThreadR.string.message_remove_favorite_success)
         )
     }
 
@@ -755,12 +766,12 @@ fun ThreadPage(
                         .addStoreFlow(threadId, lastVisibilityPostId)
                         .catch {
                             context.toastShort(
-                                R.string.message_update_collect_mark_failed,
+                                FeatureThreadR.string.message_update_collect_mark_failed,
                                 it.getErrorMessage()
                             )
                         }
                         .collect {
-                            context.toastShort(R.string.message_update_collect_mark_success)
+                            context.toastShort(FeatureThreadR.string.message_update_collect_mark_success)
                         }
                 }
             }
@@ -776,7 +787,7 @@ fun ThreadPage(
             }
         }
     ) {
-        Text(text = stringResource(R.string.message_update_collect_mark, readFloorBeforeBack))
+        Text(text = stringResource(FeatureThreadR.string.message_update_collect_mark, readFloorBeforeBack))
     }
     MyBackHandler(
         enabled = isCollected && !bottomSheetState.isVisible && !updateCollectMarkDialogState.show,
@@ -824,9 +835,9 @@ fun ThreadPage(
     ) {
         Text(
             text = stringResource(
-                id = R.string.message_confirm_delete,
-                if (deletePost == null) stringResource(id = R.string.this_thread)
-                else stringResource(id = R.string.tip_post_floor, deletePost!!.get { floor })
+                id = FeatureThreadR.string.message_confirm_delete,
+                if (deletePost == null) stringResource(id = FeatureThreadR.string.this_thread)
+                else stringResource(id = FeatureThreadR.string.tip_post_floor, deletePost!!.get { floor })
             )
         )
     }
@@ -846,11 +857,11 @@ fun ThreadPage(
         },
         dialogState = jumpToPageDialogState,
         onValueChange = { newVal, _ -> "^[0-9]*$".toRegex().matches(newVal) },
-        title = { Text(text = stringResource(id = R.string.title_jump_page)) },
+        title = { Text(text = stringResource(id = FeatureThreadR.string.title_jump_page)) },
         content = {
             Text(
                 text = stringResource(
-                    id = R.string.tip_jump_page,
+                    id = FeatureThreadR.string.tip_jump_page,
                     currentPageMax,
                     totalPage
                 )
@@ -861,8 +872,8 @@ fun ThreadPage(
     LaunchedEffect(Unit) {
         if (from == ThreadPageFrom.FROM_STORE && extra is ThreadPageFromStoreExtra && extra.maxPid != postId) {
             val result = scaffoldState.snackbarHostState.showSnackbar(
-                context.getString(R.string.message_store_thread_update, extra.maxFloor),
-                context.getString(R.string.button_load_new),
+                context.getString(FeatureThreadR.string.message_store_thread_update, extra.maxFloor),
+                context.getString(FeatureThreadR.string.button_load_new),
                 SnackbarDuration.Long
             )
             if (result == SnackbarResult.ActionPerformed) {
@@ -1142,8 +1153,8 @@ fun ThreadPage(
                 )
             },
             onReplyClick = {
-                navigator.navigate(
-                    ReplyPageDestination(
+                RouteRuntime.navigateReply(
+                    ReplyRouteRequest(
                         forumId = curForumId ?: 0,
                         forumName = forum?.get { name } ?: "",
                         threadId = threadId,
@@ -1156,8 +1167,8 @@ fun ThreadPage(
                 )
             },
             onSubPostReplyClick = { post, subPost ->
-                navigator.navigate(
-                    ReplyPageDestination(
+                RouteRuntime.navigateReply(
+                    ReplyRouteRequest(
                         forumId = curForumId ?: 0,
                         forumName = forum?.get { name } ?: "",
                         threadId = threadId,
@@ -1172,8 +1183,8 @@ fun ThreadPage(
             },
             onOpenSubPosts = {
                 if (curForumId != null) {
-                    navigator.navigate(
-                        SubPostsSheetPageDestination(
+                    RouteRuntime.navigateSubPosts(
+                        SubPostsRouteRequest(
                             forumId = curForumId,
                             threadId = threadId,
                             postId = item.get { id },
@@ -1184,9 +1195,7 @@ fun ThreadPage(
                 }
             },
             onMenuCopyClick = {
-                navigator.navigate(
-                    CopyTextDialogPageDestination(it)
-                )
+                HostActionRuntime.copy(context, it)
             },
             onMenuFavoriteClick = {
                 val isPostCollected =
@@ -1234,7 +1243,7 @@ fun ThreadPage(
                         ) {
                             VerticalDivider(modifier = Modifier.weight(1f))
                             Text(
-                                text = stringResource(id = R.string.below_is_latest_post),
+                                text = stringResource(id = FeatureThreadR.string.below_is_latest_post),
                                 color = ExtendedTheme.colors.textSecondary,
                                 style = MaterialTheme.typography.caption,
                             )
@@ -1268,7 +1277,7 @@ fun ThreadPage(
                         ) {
                             VerticalDivider(modifier = Modifier.weight(1f))
                             Text(
-                                text = stringResource(id = R.string.above_is_latest_post),
+                                text = stringResource(id = FeatureThreadR.string.above_is_latest_post),
                                 color = ExtendedTheme.colors.textSecondary,
                                 style = MaterialTheme.typography.caption,
                             )
@@ -1313,11 +1322,9 @@ fun ThreadPage(
                         onBack = { navigator.navigateUp() },
                         onForumClick = {
                             val forumName = forum?.get { name }
-                            if (forumName != null) navigator.navigate(
-                                ForumPageDestination(
-                                    forumName
-                                )
-                            )
+                            if (forumName != null) {
+                                navigator.navigate(FeatureRoutes.forum(forumName).routeDirection())
+                            }
                         }
                     )
                 },
@@ -1325,12 +1332,12 @@ fun ThreadPage(
                     BottomBar(
                         user = user,
                         onClickReply = {
-                            navigator.navigate(
-                                ReplyPageDestination(
-                                    forumId = curForumId ?: 0,
-                                    forumName = forum?.get { name }.orEmpty(),
-                                    threadId = threadId,
-                                )
+                                    RouteRuntime.navigateReply(
+                                        ReplyRouteRequest(
+                                            forumId = curForumId ?: 0,
+                                            forumName = forum?.get { name }.orEmpty(),
+                                            threadId = threadId,
+                                        )
                             )
                         },
                         onAgree = {
@@ -1447,14 +1454,14 @@ fun ThreadPage(
                                 jumpToPageDialogState.show()
                             },
                             onShareClick = {
-                                TiebaUtil.shareText(
+                                HostActionRuntime.share(
                                     context,
                                     "https://tieba.baidu.com/p/$threadId",
                                     threadTitle
                                 )
                             },
                             onCopyLinkClick = {
-                                TiebaUtil.copyText(
+                                HostActionRuntime.copy(
                                     context,
                                     "https://tieba.baidu.com/p/$threadId?see_lz=${isSeeLz.booleanToString()}"
                                 )
@@ -1465,11 +1472,10 @@ fun ThreadPage(
                                         ?: firstPost?.get { id }
                                         ?: 0L
                                 coroutineScope.launch {
-                                    TiebaUtil.reportPost(
+                                    HostActionRuntime.reportPost(
                                         context,
-                                        navigator,
                                         firstPostId.toString()
-                                    )
+                                    ) {}
                                 }
                             },
                             onDeleteClick = {
@@ -1554,8 +1560,8 @@ fun ThreadPage(
                                                         RouteRuntime.navigateUserProfile(it.id)
                                                     },
                                                     onReplyClick = {
-                                                        navigator.navigate(
-                                                            ReplyPageDestination(
+                                                        RouteRuntime.navigateReply(
+                                                            ReplyRouteRequest(
                                                                 forumId = curForumId ?: 0,
                                                                 forumName = forum?.get { name }
                                                                     .orEmpty(),
@@ -1564,9 +1570,7 @@ fun ThreadPage(
                                                         )
                                                     },
                                                     onMenuCopyClick = {
-                                                        navigator.navigate(
-                                                            CopyTextDialogPageDestination(it)
-                                                        )
+                                                        HostActionRuntime.copy(context, it)
                                                     },
                                                     onMenuFavoriteClick = {
                                                         viewModel.send(
@@ -1638,7 +1642,7 @@ fun ThreadPage(
                                         ) {
 //                                            Text(
 //                                                text = stringResource(
-//                                                    R.string.title_thread_header,
+//                                                    FeatureThreadR.string.title_thread_header,
 //                                                    "${thread?.get { replyNum - 1 } ?: 0}"),
 //                                                fontSize = 13.sp,
 //                                                fontWeight = FontWeight.Bold,
@@ -1651,7 +1655,7 @@ fun ThreadPage(
                                             ) {
                                                 Text(
                                                     text = stringResource(
-                                                        R.string.title_thread_header,
+                                                        FeatureThreadR.string.title_thread_header,
                                                         "${thread?.get { replyNum - 1 } ?: 0}"),
                                                     modifier = Modifier
                                                         .padding(horizontal = 8.dp)
@@ -1677,7 +1681,7 @@ fun ThreadPage(
                                                 )
                                                 HorizontalDivider()
                                                 Text(
-                                                    text = stringResource(R.string.title_see_lz),
+                                                    text = stringResource(FeatureThreadR.string.title_see_lz),
                                                     modifier = Modifier
                                                         .padding(horizontal = 8.dp)
                                                         .debounceClickable(
@@ -1708,7 +1712,7 @@ fun ThreadPage(
                                                 modifier = Modifier.height(IntrinsicSize.Min)
                                             ) {
                                                 Text(
-                                                    text = stringResource(R.string.title_asc),
+                                                    text = stringResource(FeatureThreadR.string.title_asc),
                                                     modifier = Modifier
                                                         .padding(horizontal = 8.dp)
                                                         .debounceClickable(
@@ -1734,7 +1738,7 @@ fun ThreadPage(
                                                 )
                                                 HorizontalDivider()
                                                 Text(
-                                                    text = stringResource(R.string.title_desc),
+                                                    text = stringResource(FeatureThreadR.string.title_desc),
                                                     modifier = Modifier
                                                         .padding(horizontal = 8.dp)
                                                         .debounceClickable(
@@ -1798,7 +1802,7 @@ fun ThreadPage(
                                                 )
                                                 Spacer(modifier = Modifier.width(16.dp))
                                                 Text(
-                                                    text = stringResource(id = R.string.btn_load_previous),
+                                                    text = stringResource(id = FeatureThreadR.string.btn_load_previous),
                                                     color = ExtendedTheme.colors.text,
                                                     fontSize = 14.sp
                                                 )
@@ -1813,7 +1817,7 @@ fun ThreadPage(
                                                 title = { Text(text = stringResource(id = CoreUiR.string.title_empty)) },
                                                 image = {
                                                     val composition by rememberLottieComposition(
-                                                        LottieCompositionSpec.RawRes(R.raw.lottie_empty_box)
+                                                        LottieCompositionSpec.RawRes(CoreUiR.raw.lottie_empty_box)
                                                     )
                                                     LottieAnimation(
                                                         composition = composition,
@@ -1900,7 +1904,7 @@ private fun TopBar(
                         )
 
                         Text(
-                            text = stringResource(id = R.string.title_forum, it.get { name }),
+                            text = stringResource(id = FeatureThreadR.string.title_forum, it.get { name }),
                             fontSize = 14.sp,
                             color = ExtendedTheme.colors.text,
                             modifier = Modifier.padding(horizontal = 8.dp),
@@ -1958,7 +1962,7 @@ private fun BottomBar(
                         .padding(8.dp),
                 ) {
                     Text(
-                        text = stringResource(id = R.string.tip_reply_thread),
+                        text = stringResource(id = FeatureThreadR.string.tip_reply_thread),
                         style = MaterialTheme.typography.caption,
                         color = ExtendedTheme.colors.onBottomBarSurface,
                     )
@@ -1987,7 +1991,7 @@ private fun BottomBar(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.MoreVert,
-                    contentDescription = stringResource(id = R.string.btn_more),
+                    contentDescription = stringResource(id = FeatureThreadR.string.btn_more),
                     tint = ExtendedTheme.colors.textSecondary,
                 )
             }
@@ -2051,7 +2055,7 @@ fun PostCard(
         dialogState = translateDialogState,
         onConfirm = {},
         title = {
-            Text(text = stringResource(id = R.string.title_translate_result))
+            Text(text = stringResource(id = FeatureThreadR.string.title_translate_result))
         }
     ) {
         SelectionContainer {
@@ -2063,7 +2067,7 @@ fun PostCard(
         blockedTip = {
             BlockTip {
                 Text(
-                    text = stringResource(id = R.string.tip_blocked_post, postHolder.get { floor }),
+                    text = stringResource(id = FeatureThreadR.string.tip_blocked_post, postHolder.get { floor }),
                 )
             }
         },
@@ -2088,7 +2092,7 @@ fun PostCard(
                             menuState.expanded = false
                         }
                     ) {
-                        Text(text = stringResource(id = R.string.menu_copy))
+                        Text(text = stringResource(id = FeatureThreadR.string.menu_copy))
                     }
                 }
                 DropdownMenuItem(
@@ -2106,12 +2110,12 @@ fun PostCard(
                                 translateResult = it
                                 translateDialogState.show()
                             }.onFailure {
-                                context.toastShort(R.string.toast_translate_fail)
+                                context.toastShort(FeatureThreadR.string.toast_translate_fail)
                             }
                         }
                     }
                 ) {
-                    Text(text = stringResource(id = R.string.menu_translate))
+                    Text(text = stringResource(id = FeatureThreadR.string.menu_translate))
                 }
                 if (account != null) {
                     if (!context.appPreferences.hideReply) {
@@ -2121,18 +2125,18 @@ fun PostCard(
                                 menuState.expanded = false
                             }
                         ) {
-                            Text(text = stringResource(id = R.string.btn_reply))
+                            Text(text = stringResource(id = FeatureThreadR.string.btn_reply))
                         }
                     }
                     DropdownMenuItem(
                         onClick = {
                             coroutineScope.launch {
-                                TiebaUtil.reportPost(context, navigator, post.id.toString())
+                                HostActionRuntime.reportPost(context, post.id.toString()) {}
                             }
                             menuState.expanded = false
                         }
                     ) {
-                        Text(text = stringResource(id = R.string.title_report))
+                        Text(text = stringResource(id = FeatureThreadR.string.title_report))
                     }
                     if (onMenuFavoriteClick != null) {
                         DropdownMenuItem(
@@ -2142,9 +2146,9 @@ fun PostCard(
                             }
                         ) {
                             if (isCollected(post)) {
-                                Text(text = stringResource(id = R.string.title_collect_on))
+                                Text(text = stringResource(id = FeatureThreadR.string.title_collect_on))
                             } else {
-                                Text(text = stringResource(id = R.string.title_collect_floor))
+                                Text(text = stringResource(id = FeatureThreadR.string.title_collect_floor))
                             }
                         }
                     }
@@ -2155,7 +2159,7 @@ fun PostCard(
                                 menuState.expanded = false
                             }
                         ) {
-                            Text(text = stringResource(id = R.string.title_delete))
+                            Text(text = stringResource(id = CoreUiR.string.title_delete))
                         }
                     }
                 }
@@ -2169,7 +2173,7 @@ fun PostCard(
                                 Avatar(
                                     data = StringUtil.getAvatarUrl(author.portrait),
                                     size = Sizes.Small,
-                                    contentDescription = stringResource(id = R.string.user_portrait)
+                                    contentDescription = stringResource(id = FeatureThreadR.string.user_portrait)
                                 )
                             },
                             name = {
@@ -2223,7 +2227,7 @@ fun PostCard(
 
                         if (isCollected(post)) {
                             Chip(
-                                text = stringResource(id = R.string.title_collected_floor),
+                                text = stringResource(id = FeatureThreadR.string.title_collected_floor),
                                 invertColor = true,
                                 prefixIcon = {
                                     Icon(
@@ -2265,7 +2269,7 @@ fun PostCard(
                                     blocked = item.blocked,
                                     blockedTip = {
                                         Text(
-                                            text = stringResource(id = R.string.tip_blocked_sub_post),
+                                            text = stringResource(id = FeatureThreadR.string.tip_blocked_sub_post),
                                             style = MaterialTheme.typography.body2.copy(
                                                 color = ExtendedTheme.colors.textDisabled,
                                                 fontSize = 13.sp
@@ -2294,7 +2298,7 @@ fun PostCard(
                             if (post.sub_post_number > subPosts.size) {
                                 Text(
                                     text = stringResource(
-                                        id = R.string.open_all_sub_posts,
+                                        id = FeatureThreadR.string.open_all_sub_posts,
                                         post.sub_post_number
                                     ),
                                     style = MaterialTheme.typography.caption,
@@ -2338,7 +2342,7 @@ private fun SubPostItem(
                         menuState.expanded = false
                     }
                 ) {
-                    Text(text = stringResource(id = R.string.menu_copy))
+                    Text(text = stringResource(id = FeatureThreadR.string.menu_copy))
                 }
             }
             if (LocalAccount.current != null) {
@@ -2349,22 +2353,21 @@ private fun SubPostItem(
                             menuState.expanded = false
                         }
                     ) {
-                        Text(text = stringResource(id = R.string.title_reply))
+                        Text(text = stringResource(id = FeatureThreadR.string.title_reply))
                     }
                 }
                 DropdownMenuItem(
                     onClick = {
                         coroutineScope.launch {
-                            TiebaUtil.reportPost(
+                            HostActionRuntime.reportPost(
                                 context,
-                                navigator,
                                 subPostList.get { id }.toString()
-                            )
+                            ) {}
                         }
                         menuState.expanded = false
                     }
                 ) {
-                    Text(text = stringResource(id = R.string.title_report))
+                    Text(text = stringResource(id = FeatureThreadR.string.title_report))
                 }
             }
         },
@@ -2384,7 +2387,7 @@ private fun SubPostItem(
                 lineSpacing = 0.4.sp,
                 inlineContent = mapOf(
                     "Lz" to buildChipInlineContent(
-                        stringResource(id = R.string.tip_lz),
+                        stringResource(id = FeatureThreadR.string.tip_lz),
                         backgroundColor = ExtendedTheme.colors.textSecondary.copy(alpha = 0.1f),
                         color = ExtendedTheme.colors.textSecondary
                     ),
@@ -2428,7 +2431,7 @@ fun UserNameText(
                 color = ExtendedTheme.colors.primary,
                 backgroundColor = ExtendedTheme.colors.primary.copy(alpha = 0.1f)
             ),
-            "Lz" to buildChipInlineContent(stringResource(id = R.string.tip_lz)),
+            "Lz" to buildChipInlineContent(stringResource(id = FeatureThreadR.string.tip_lz)),
         ),
         modifier = modifier
     )
@@ -2477,7 +2480,7 @@ private fun ThreadMenu(
                 ToggleButton(
                     text = {
                         TextWithMinWidth(
-                            text = stringResource(id = R.string.title_see_lz),
+                            text = stringResource(id = FeatureThreadR.string.title_see_lz),
                             minLength = 4
                         )
                     },
@@ -2498,7 +2501,7 @@ private fun ThreadMenu(
                         text = {
                             TextWithMinWidth(
                                 text = stringResource(
-                                    id = if (isCollected) R.string.title_collected else R.string.title_uncollected
+                                    id = if (isCollected) FeatureThreadR.string.title_collected else FeatureThreadR.string.title_uncollected
                                 ),
                                 minLength = 4
                             )
@@ -2520,7 +2523,7 @@ private fun ThreadMenu(
                     text = {
                         TextWithMinWidth(
                             text = stringResource(
-                                id = R.string.title_pure_read
+                                id = FeatureThreadR.string.title_pure_read
                             ),
                             minLength = 4
                         )
@@ -2541,7 +2544,7 @@ private fun ThreadMenu(
                     text = {
                         TextWithMinWidth(
                             text = stringResource(
-                                id = R.string.title_sort
+                                id = FeatureThreadR.string.title_sort
                             ),
                             minLength = 4
                         )
@@ -2561,21 +2564,21 @@ private fun ThreadMenu(
         Column {
             ListMenuItem(
                 icon = Icons.Rounded.RocketLaunch,
-                text = stringResource(id = R.string.title_jump_page),
+                text = stringResource(id = FeatureThreadR.string.title_jump_page),
                 iconColor = ExtendedTheme.colors.text,
                 onClick = onJumpPageClick,
                 modifier = Modifier.fillMaxWidth(),
             )
             ListMenuItem(
                 icon = Icons.Rounded.Share,
-                text = stringResource(id = R.string.title_share),
+                text = stringResource(id = FeatureThreadR.string.title_share),
                 iconColor = ExtendedTheme.colors.text,
                 onClick = onShareClick,
                 modifier = Modifier.fillMaxWidth(),
             )
             ListMenuItem(
                 icon = Icons.Rounded.ContentCopy,
-                text = stringResource(id = R.string.title_copy_link),
+                text = stringResource(id = FeatureThreadR.string.title_copy_link),
                 iconColor = ExtendedTheme.colors.text,
                 onClick = onCopyLinkClick,
                 modifier = Modifier.fillMaxWidth(),
@@ -2583,7 +2586,7 @@ private fun ThreadMenu(
             if (account != null) {
                 ListMenuItem(
                     icon = Icons.Rounded.Report,
-                    text = stringResource(id = R.string.title_report),
+                    text = stringResource(id = FeatureThreadR.string.title_report),
                     iconColor = ExtendedTheme.colors.text,
                     onClick = onReportClick,
                     modifier = Modifier.fillMaxWidth(),
@@ -2592,7 +2595,7 @@ private fun ThreadMenu(
             if (canDelete()) {
                 ListMenuItem(
                     icon = Icons.Rounded.Delete,
-                    text = stringResource(id = R.string.title_delete),
+                    text = stringResource(id = CoreUiR.string.title_delete),
                     iconColor = ExtendedTheme.colors.text,
                     onClick = onDeleteClick,
                     modifier = Modifier.fillMaxWidth(),
