@@ -38,3 +38,18 @@
 三道门全绿；REFACTORING.md 追加段落；空导出列表不再是空。
 ## 完成动作
 分支提交干净即报告完成。不合并、不 push、不碰主线。
+
+## 执行备注（2026-12-05，停止并移交总控）
+
+已完成引用面审计与 19 个文件的 `R100` 纯移动 commit：`c54e138d`。
+
+补齐 `:feature-main` 现有 catalog 依赖后复跑 `:feature-main:compileDebugKotlin`，仍暴露以下不能在 lane 可写范围内安全解决的问题，因此未进入最小适配提交、未跑三道门：
+
+1. **`:app` 专属共享 UI 组件**：main 源码仍 import/调用 `BlockableContent`、`BlockTip`、`Chip`、`FeedCard`、`EmoticonText`、`ListMenuItem`、`LoadMoreLayout`、`UserHeader`、`VerticalGrid`；定义均仍在 `app/src/main/java/com/huanchengfly/tieba/post/ui/widgets/compose/`。feature 不能依赖 `:app`；复制同名类会造成跨模块重复类并破坏 release，删除 `:app` 原实现或下沉 `:core-ui` 均属共享禁区。
+2. **`:app` 专属 API/运行时门面**：`PersonalizedRepository`、`ConcernViewModel`、`NotificationsListViewModel`、`UserViewModel` 仍 import `com.huanchengfly.tieba.post.api.TiebaApi`；该单例仍在 `:app`。`getErrorMessage` 扩展也仍无 `:core-*` 可见定义。需总控下沉 API 注入入口/错误契约，或由 `:app` 绑定 feature 接口。
+3. **宿主 composition locals**：`LocalNotificationCountFlow` 与 `LocalDevicePosture` 仍定义在 `MainActivityV2.kt`；main 页面还消费 `:app` 的 `DevicePosture/MainNavigationType/MainNavigationContentPosition`。需总控设计 host/runtime 契约并绑定。
+4. **main 专属资源仍在 `:app`**：精确去重后共 63 个 main 引用资源无 `:core-ui` 副本（54 个 string、9 个 drawable；lottie raw 已下沉）；feature library 不能引用 `:app` `R`。
+5. **跨域路由契约不足**：main 需要 forum/user/thread/subposts/misc/history/search/settings 约 15 个目的地；`FeatureRoutes` 只提供 main/search/hot/thread-store/login/forum/userProfile/history/web，且 `web` 现有格式与 generated `web_view_page/{initialUrl}` 不一致。`FeatureRoutes`/`RouteRuntime` 属 `:core-ui` 共享禁区。
+6. **root start 聚合冲突**：`MainPage` 是 `@RootNavGraph(start = true)`；移走后 `AggregatedNavGraphs.root` 仍使用 `NavGraphs.root.startRoute`，而 `:app` 生成图不再包含 `MainPageDestination`。修正 `:app` 聚合 start 为 feature 导出的 `MainPageDestination` 属 `:app` 共享禁区，按台账约定应由总控合并收口。
+
+结论：任务书“基座已预接线”与当前源码事实不一致；需先由总控完成上述共享基座下沉/绑定与导航聚合修正后重派本 lane。
