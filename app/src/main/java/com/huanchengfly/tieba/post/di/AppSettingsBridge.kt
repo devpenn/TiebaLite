@@ -3,6 +3,7 @@ package com.huanchengfly.tieba.post.di
 import android.content.Context
 import androidx.compose.runtime.State
 import com.huanchengfly.tieba.post.App
+import com.huanchengfly.tieba.post.initializer.ThemeDelegate
 import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.activities.AppFontSizeActivity
 import com.huanchengfly.tieba.post.activities.TranslucentThemeActivity
@@ -58,7 +59,7 @@ class AppSettingsBridge @Inject constructor() : SettingsBridge {
     override fun isTranslucentTheme(theme: String): Boolean = ThemeUtil.isTranslucentTheme(theme)
 
     override fun customThemeColor(context: Context, attr: Int, theme: String): Int =
-        App.ThemeDelegate.getColorByAttr(context, attr, theme)
+        ThemeDelegate.getColorByAttr(context, attr, theme)
 
     override fun showCustomThemeDialog(context: Context) {
         val primaryColor = customThemeColor(
