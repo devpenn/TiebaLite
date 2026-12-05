@@ -12,12 +12,14 @@ import com.huanchengfly.tieba.post.api.models.protos.SubPostList
 import com.huanchengfly.tieba.post.api.models.protos.ThreadInfo
 import com.huanchengfly.tieba.post.api.models.protos.User
 import com.huanchengfly.tieba.post.api.models.protos.contentRenders
+import com.huanchengfly.tieba.post.api.models.protos.getContentText
 import com.huanchengfly.tieba.post.api.models.protos.pbFloor.PbFloorResponse
 import com.huanchengfly.tieba.post.api.models.protos.renders
 import com.huanchengfly.tieba.post.api.models.protos.updateAgreeStatus
 import com.huanchengfly.tieba.post.api.retrofit.exception.getErrorCode
 import com.huanchengfly.tieba.post.api.retrofit.exception.getErrorMessage
 import com.huanchengfly.tieba.post.arch.BaseViewModel
+import com.huanchengfly.tieba.post.ui.models.SubPostItemData
 import com.huanchengfly.tieba.post.arch.ImmutableHolder
 import com.huanchengfly.tieba.post.arch.PartialChange
 import com.huanchengfly.tieba.post.arch.PartialChangeProducer
@@ -79,10 +81,11 @@ class SubPostsViewModel @Inject constructor() :
                     val forum = checkNotNull(response.data_?.forum)
                     val thread = checkNotNull(response.data_?.thread)
                     val anti = checkNotNull(response.data_?.anti)
+                    val threadAuthorId = thread.author?.id
                     val subPosts = response.data_?.subpost_list.orEmpty().map {
                         SubPostItemData(
                             it.wrapImmutable(),
-                            it.content.renders.toImmutableList(),
+                            it.getContentText(threadAuthorId),
                         )
                     }.toImmutableList()
                     SubPostsPartialChange.Load.Success(
@@ -106,10 +109,12 @@ class SubPostsViewModel @Inject constructor() :
                 .pbFloorFlow(threadId, postId, forumId, page, subPostId)
                 .map<PbFloorResponse, SubPostsPartialChange.LoadMore> { response ->
                     val page = checkNotNull(response.data_?.page)
+                    val thread = checkNotNull(response.data_?.thread)
+                    val threadAuthorId = thread.author?.id
                     val subPosts = response.data_?.subpost_list.orEmpty().map {
                         SubPostItemData(
                             it.wrapImmutable(),
-                            it.content.renders.toImmutableList(),
+                            it.getContentText(threadAuthorId),
                         )
                     }.toImmutableList()
                     SubPostsPartialChange.LoadMore.Success(
@@ -369,27 +374,6 @@ sealed interface SubPostsPartialChange : PartialChange<SubPostsUiState> {
             val errorMessage: String,
         ) : DeletePost()
     }
-}
-
-@Immutable
-data class SubPostItemData(
-    val subPost: ImmutableHolder<SubPostList>,
-    val subPostContentRenders: ImmutableList<PbContentRender>,
-    val blocked: Boolean = subPost.get { shouldBlock() },
-) {
-    constructor(
-        subPost: SubPostList,
-    ) : this(
-        subPost.wrapImmutable(),
-        subPost.content.renders.toImmutableList(),
-        subPost.shouldBlock()
-    )
-
-    val id: Long
-        get() = subPost.get { id }
-
-    val author: ImmutableHolder<User>?
-        get() = subPost.get { author }?.wrapImmutable()
 }
 
 private fun SubPostItemData.updateAgreeStatus(hasAgreed: Int): SubPostItemData =

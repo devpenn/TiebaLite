@@ -46,6 +46,11 @@ import com.huanchengfly.tieba.post.feature.misc.R as FeatureMiscR
 import com.huanchengfly.tieba.post.api.models.protos.SubPostList
 import com.huanchengfly.tieba.post.api.models.protos.User
 import com.huanchengfly.tieba.post.api.models.protos.bawuType
+import com.huanchengfly.tieba.post.api.models.protos.plainText
+import com.huanchengfly.tieba.post.api.models.protos.renders
+import com.huanchengfly.tieba.post.ui.widgets.compose.PostAgreeBtn
+import com.huanchengfly.tieba.post.ui.widgets.compose.UserNameText
+import com.huanchengfly.tieba.post.ui.models.SubPostItemData
 import com.huanchengfly.tieba.post.arch.ImmutableHolder
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.onEvent
@@ -61,6 +66,7 @@ import com.huanchengfly.tieba.post.ui.page.reply.ReplyDialog
 import com.huanchengfly.tieba.post.ui.widgets.compose.HostActionRuntime
 import com.huanchengfly.tieba.post.ui.widgets.compose.routeDirection
 import com.huanchengfly.tieba.post.ui.widgets.compose.FeatureRoutes
+import com.huanchengfly.tieba.post.ui.widgets.compose.PostCard
 import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
 import com.huanchengfly.tieba.post.ui.widgets.compose.ThreadRouteRequest
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
@@ -434,7 +440,7 @@ internal fun SubPostsContent(
                     item(key = "Post$postId") {
                         post?.let {
                             Column {
-                                MiscPostCard(
+                                PostCard(
                                     postHolder = it,
                                     contentRenders = postContentRenders,
                                     canDelete = { it.author_id == account?.uid?.toLongOrNull() || it.author?.id == account?.uid?.toLongOrNull() || thread?.get { author?.id } ==  account?.uid?.toLongOrNull() },
@@ -580,7 +586,9 @@ private fun SubPostItem(
     onMenuCopyClick: ((String) -> Unit)? = null,
     onMenuDeleteClick: ((SubPostList) -> Unit)? = null,
 ) {
-    val (subPost, contentRenders, blocked) = item
+    val subPost = item.subPost
+    val blocked = item.blocked
+    val contentRenders = remember(subPost) { subPost.get { content.renders } }
     val context = LocalContext.current
     val navigator = LocalNavigator.current
     val account = LocalAccount.current
@@ -607,7 +615,7 @@ private fun SubPostItem(
                 if (onMenuCopyClick != null) {
                     DropdownMenuItem(
                         onClick = {
-                            onMenuCopyClick(contentRenders.joinToString("\n") { it.toString() })
+                            onMenuCopyClick(subPost.get { content.plainText })
                             menuState.expanded = false
                         }
                     ) {
@@ -661,7 +669,7 @@ private fun SubPostItem(
                                 )
                             },
                             name = {
-                                MiscUserNameText(
+                                UserNameText(
                                     userName = StringUtil.getUsernameAnnotatedString(
                                         LocalContext.current,
                                         author.get { name },
@@ -683,7 +691,7 @@ private fun SubPostItem(
                                 onUserClick(author.get())
                             }
                         ) {
-                            MiscPostAgreeBtn(
+                            PostAgreeBtn(
                                 hasAgreed = hasAgreed,
                                 agreeNum = agreeNum,
                                 onClick = { onAgree(subPost.get()) }
