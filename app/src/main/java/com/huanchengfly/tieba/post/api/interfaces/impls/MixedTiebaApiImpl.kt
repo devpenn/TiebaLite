@@ -22,6 +22,7 @@ import com.huanchengfly.tieba.post.api.interfaces.ForumInteractionApi
 import com.huanchengfly.tieba.post.api.interfaces.SearchApi
 import com.huanchengfly.tieba.post.api.interfaces.WebApi
 import com.huanchengfly.tieba.post.api.interfaces.ForumPageApi
+import com.huanchengfly.tieba.post.api.interfaces.ForumProtoApi
 import com.huanchengfly.tieba.post.api.interfaces.PostPublishApi
 import com.huanchengfly.tieba.post.api.interfaces.ThreadContentApi
 import com.huanchengfly.tieba.post.api.interfaces.UserProfileApi
@@ -163,7 +164,7 @@ import java.io.FileInputStream
 import java.io.IOException
 import java.net.URLEncoder
 
-object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl, ForumPageApi by MixedForumPageApiImpl, WebApi by MixedWebApiImpl, MessageApi by MixedMessageApiImpl, SearchApi by MixedSearchApiImpl, AuthProfileApi by MixedAuthProfileApiImpl, ForumInteractionApi by MixedForumInteractionApiImpl, ThreadContentApi by MixedThreadContentApiImpl, PostPublishApi by MixedPostPublishApiImpl, UserProfileApi by MixedUserProfileApiImpl {
+object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl, ForumPageApi by MixedForumPageApiImpl, ForumProtoApi by MixedForumProtoApiImpl, WebApi by MixedWebApiImpl, MessageApi by MixedMessageApiImpl, SearchApi by MixedSearchApiImpl, AuthProfileApi by MixedAuthProfileApiImpl, ForumInteractionApi by MixedForumInteractionApiImpl, ThreadContentApi by MixedThreadContentApiImpl, PostPublishApi by MixedPostPublishApiImpl, UserProfileApi by MixedUserProfileApiImpl {
 
     override fun personalized(loadType: Int, page: Int): Call<PersonalizedBean> =
         RetrofitTiebaApi.MINI_TIEBA_API.personalized(loadType, page)
@@ -282,88 +283,6 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
 
 
 
-    override fun frsPage(
-        forumName: String,
-        page: Int,
-        loadType: Int,
-        sortType: Int,
-        goodClassifyId: Int?
-    ): Flow<FrsPageResponse> {
-        return RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V12_API.frsPageFlow(
-            buildProtobufRequestBody(
-                FrsPageRequest(
-                    FrsPageRequestData(
-                        ad_param = buildAdParam(),
-                        app_pos = buildAppPosInfo(),
-                        call_from = 0,
-                        category_id = 0,
-                        cid = goodClassifyId ?: 0,
-                        common = buildCommonRequest(clientVersion = ClientVersion.TIEBA_V12),
-                        ctime = 0,
-                        data_size = 0,
-                        hot_thread_id = 0,
-                        is_default_navtab = 0,
-                        is_good = if (goodClassifyId != null) 1 else 0,
-                        is_selection = 0,
-                        kw = forumName.urlEncode(),
-                        last_click_tid = 0,
-                        load_type = loadType,
-                        net_error = 0,
-                        pn = page,
-                        q_type = 2,
-                        rn = 90,
-                        rn_need = 30,
-                        scr_dip = App.ScreenInfo.DENSITY.toDouble(),
-                        scr_h = getScreenHeight(),
-                        scr_w = getScreenWidth(),
-                        sort_type = sortType,
-                        st_param = 0,
-                        st_type = "recom_flist",
-                        up_schema = "",
-                        with_group = 1,
-                        yuelaou_locate = ""
-                    )
-                ),
-                clientVersion = ClientVersion.TIEBA_V12
-            ),
-            forumName = forumName.urlEncode()
-        )
-    }
-
-
-    override fun threadList(
-        forumId: Long,
-        forumName: String,
-        page: Int,
-        sortType: Int,
-        threadIds: String
-    ): Flow<ThreadListResponse> {
-        return RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V12_API.threadListFlow(
-            buildProtobufRequestBody(
-                ThreadListRequest(
-                    ThreadListRequestData(
-                        ad_param = AdParam(3, 0, null),
-                        app_pos = buildAppPosInfo(),
-                        common = buildCommonRequest(clientVersion = ClientVersion.TIEBA_V12),
-                        scr_dip = App.ScreenInfo.DENSITY.toDouble(),
-                        scr_h = getScreenHeight(),
-                        scr_w = getScreenWidth(),
-                        forum_id = forumId,
-                        forum_name = forumName,
-                        pn = page,
-                        q_type = 2,
-                        user_id = AccountUtil.getUid()?.toLongOrNull(),
-                        thread_ids = threadIds,
-                        sort_type = sortType,
-                        need_abstract = 0,
-                        st_type = 0,
-                        last_click_tid = 0
-                    )
-                ),
-                clientVersion = ClientVersion.TIEBA_V12
-            )
-        )
-    }
 
 
 
@@ -472,101 +391,6 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
         )
     }
 
-
-    override fun getForumDetailFlow(forumId: Long): Flow<GetForumDetailResponse> {
-        return RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V12_API.getForumDetailFlow(
-            buildProtobufRequestBody(
-                GetForumDetailRequest(
-                    GetForumDetailRequestData(
-                        common = buildCommonRequest(clientVersion = ClientVersion.TIEBA_V12),
-                        forum_id = forumId,
-                    )
-                ),
-                clientVersion = ClientVersion.TIEBA_V12,
-                needSToken = true
-            )
-        )
-    }
-
-
-    override fun getBawuInfoFlow(forumId: Long): Flow<GetBawuInfoResponse> {
-        return RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V12_API.getBawuInfoFlow(
-            buildProtobufRequestBody(
-                GetBawuInfoRequest(
-                    GetBawuInfoRequestData(
-                        common = buildCommonRequest(clientVersion = ClientVersion.TIEBA_V12),
-                        forum_id = forumId,
-                    )
-                ),
-                clientVersion = ClientVersion.TIEBA_V12,
-                needSToken = true
-            )
-        )
-    }
-
-
-    override fun getLevelInfoFlow(forumId: Long): Flow<GetLevelInfoResponse> {
-        return RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V12_API.getLevelInfoFlow(
-            buildProtobufRequestBody(
-                GetLevelInfoRequest(
-                    GetLevelInfoRequestData(
-                        common = buildCommonRequest(clientVersion = ClientVersion.TIEBA_V12),
-                        forum_id = forumId,
-                    )
-                ),
-                clientVersion = ClientVersion.TIEBA_V12,
-                needSToken = true
-            )
-        )
-    }
-
-
-    override fun getMemberInfoFlow(forumId: Long): Flow<GetMemberInfoResponse> {
-        return RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V12_API.getMemberInfoFlow(
-            buildProtobufRequestBody(
-                GetMemberInfoRequest(
-                    GetMemberInfoRequestData(
-                        common = buildCommonRequest(clientVersion = ClientVersion.TIEBA_V12),
-                        forum_id = forumId,
-                    )
-                ),
-                clientVersion = ClientVersion.TIEBA_V12,
-                needSToken = true
-            )
-        )
-    }
-
-
-    override fun forumRuleDetailFlow(forumId: Long): Flow<ForumRuleDetailResponse> {
-        return RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V12_API.forumRuleDetailFlow(
-            buildProtobufRequestBody(
-                ForumRuleDetailRequest(
-                    ForumRuleDetailRequestData(
-                        common = buildCommonRequest(clientVersion = ClientVersion.TIEBA_V12),
-                        forum_id = forumId,
-                    )
-                ),
-                clientVersion = ClientVersion.TIEBA_V12,
-                needSToken = true
-            )
-        )
-    }
-
-
-    override fun getHistoryForumFlow(history: String): Flow<GetHistoryForumResponse> {
-        return RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V12_API.getHistoryForumFlow(
-            buildProtobufRequestBody(
-                GetHistoryForumRequest(
-                    GetHistoryForumRequestData(
-                        common = buildCommonRequest(clientVersion = ClientVersion.TIEBA_V12),
-                        history = history,
-                    )
-                ),
-                clientVersion = ClientVersion.TIEBA_V12,
-                needSToken = true
-            )
-        )
-    }
 
 
     override fun setUserBlackFlow(
