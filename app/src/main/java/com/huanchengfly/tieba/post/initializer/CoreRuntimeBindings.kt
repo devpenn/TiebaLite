@@ -19,14 +19,13 @@ import com.huanchengfly.tieba.post.utils.FileUtil
 import com.huanchengfly.tieba.post.utils.ImageUtil
 import com.huanchengfly.tieba.post.utils.NetworkUtil
 import com.huanchengfly.tieba.post.utils.appPreferences
-import com.huanchengfly.tieba.post.utils.isNetworkConnected
 
 fun Context.bindCoreRuntime() {
 NetworkRuntime.userAgentProvider = { AppConfig.userAgent }
 NetworkRuntime.unknownErrorMessage = getString(CoreUiR.string.error_unknown)
 NetworkRuntime.connectivityTimeoutMessage = getString(R.string.connectivity_timeout)
 NetworkRuntime.noInternetMessage = getString(R.string.no_internet_connectivity)
-NetworkRuntime.isNetworkConnected = { isNetworkConnected() }
+NetworkRuntime.isNetworkConnected = { NetworkUtil.isNetworkConnected(this) }
 NetworkRuntime.baiduIdProvider = { ClientUtils.baiduId }
 NetworkRuntime.saveBaiduId = { ClientUtils.saveBaiduId(this, it) }
 NetworkRuntime.md5 = { it.toMD5() }
