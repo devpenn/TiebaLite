@@ -81,10 +81,13 @@ import com.huanchengfly.tieba.post.components.ClipBoardThreadLink
 import com.huanchengfly.tieba.post.services.NotifyJobService
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.page.AggregatedNavGraphs
+import com.huanchengfly.tieba.post.ui.page.thread.ThreadPageExtra
 import com.huanchengfly.tieba.post.LocalDestination
 import com.huanchengfly.tieba.post.ui.page.NavGraphs
 import com.huanchengfly.tieba.post.ui.page.destinations.ForumPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.LoginPageDestination
+import com.huanchengfly.tieba.post.ui.page.destinations.ReplyPageDestination
+import com.huanchengfly.tieba.post.ui.page.destinations.SubPostsPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
 import com.huanchengfly.tieba.post.ui.utils.DevicePosture
 import com.huanchengfly.tieba.post.ui.utils.isBookPosture
@@ -522,6 +525,47 @@ class MainActivityV2 : BaseComposeActivity() {
                 navController.navigatorProvider += navigator
                 RouteRuntime.onNavigateLogin = {
                     navController.toDestinationsNavigator().navigate(LoginPageDestination)
+                }
+                RouteRuntime.onNavigateThread = { request ->
+                    navController.toDestinationsNavigator().navigate(
+                        ThreadPageDestination(
+                            threadId = request.threadId,
+                            forumId = request.forumId,
+                            postId = request.postId,
+                            seeLz = request.seeLz,
+                            sortType = request.sortType,
+                            from = request.from,
+                            extra = request.extra as? ThreadPageExtra,
+                            threadInfo = request.threadInfo,
+                            scrollToReply = request.scrollToReply,
+                        )
+                    )
+                }
+                RouteRuntime.onNavigateSubPosts = { request ->
+                    navController.toDestinationsNavigator().navigate(
+                        SubPostsPageDestination(
+                            threadId = request.threadId,
+                            forumId = request.forumId,
+                            postId = request.postId,
+                            subPostId = request.subPostId,
+                            loadFromSubPost = request.loadFromSubPost,
+                        )
+                    )
+                }
+                RouteRuntime.onNavigateReply = { request ->
+                    navController.toDestinationsNavigator().navigate(
+                        ReplyPageDestination(
+                            forumId = request.forumId,
+                            forumName = request.forumName,
+                            threadId = request.threadId,
+                            postId = request.postId,
+                            subPostId = request.subPostId,
+                            replyUserId = request.replyUserId,
+                            replyUserName = request.replyUserName,
+                            replyUserPortrait = request.replyUserPortrait,
+                            tbs = request.tbs,
+                        )
+                    )
                 }
 
                 CompositionLocalProvider(
