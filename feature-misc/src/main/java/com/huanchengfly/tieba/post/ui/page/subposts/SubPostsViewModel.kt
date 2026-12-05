@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flatMapConcat
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
@@ -70,6 +71,8 @@ class SubPostsViewModel @Inject constructor() :
                     .flatMapConcat { it.producePartialChange() },
                 intentFlow.filterIsInstance<SubPostsUiIntent.DeletePost>()
                     .flatMapConcat { it.producePartialChange() },
+                intentFlow.filterIsInstance<SubPostsUiIntent.SwitchSort>()
+                    .map { SubPostsPartialChange.SwitchSort(it.hot) },
             )
 
         private fun SubPostsUiIntent.Load.producePartialChange(): Flow<SubPostsPartialChange.Load> =
@@ -98,7 +101,10 @@ class SubPostsViewModel @Inject constructor() :
                         page.current_page < page.total_page,
                         page.current_page,
                         page.total_page,
-                        page.total_count
+                        page.total_count,
+                        // 官方默认「热门」排序：仅单页数据完整时可用（pb/floor 无服务端排序参数），
+                        // 且「查看全部」入口才默认热门，点单条定位入口保持原序便于定位。
+                        initialHotSort = subPostId == 0L && page.total_page <= 1
                     )
                 }
                 .onStart { emit(SubPostsPartialChange.Load.Start) }
@@ -127,6 +133,9 @@ class SubPostsViewModel @Inject constructor() :
                 }
                 .onStart { emit(SubPostsPartialChange.LoadMore.Start) }
                 .catch { emit(SubPostsPartialChange.LoadMore.Failure(it)) }
+
+        private fun SubPostsUiIntent.SwitchSort.producePartialChange(): Flow<SubPostsPartialChange.SwitchSort> =
+            flowOf(SubPostsPartialChange.SwitchSort(hot))
 
         private fun SubPostsUiIntent.Agree.producePartialChange(): Flow<SubPostsPartialChange.Agree> =
             TiebaApi.getInstance()
@@ -202,6 +211,8 @@ sealed interface SubPostsUiIntent : UiIntent {
         val deleteMyPost: Boolean,
         val tbs: String? = null
     ) : SubPostsUiIntent
+
+    data class SwitchSort(val hot: Boolean) : SubPostsUiIntent
 }
 
 sealed interface SubPostsPartialChange : PartialChange<SubPostsUiState> {
@@ -212,18 +223,23 @@ sealed interface SubPostsPartialChange : PartialChange<SubPostsUiState> {
                     isRefreshing = true
                 )
 
-                is Success -> oldState.copy(
-                    isRefreshing = false,
-                    hasMore = hasMore,
-                    currentPage = currentPage,
-                    totalPage = totalPage,
-                    totalCount = totalCount,
-                    forum = forum,
-                    thread = thread,
-                    post = post,
-                    postContentRenders = postContentRenders,
-                    subPosts = subPosts,
-                )
+                is Success -> {
+                    val serverOrder = subPosts
+                    oldState.copy(
+                        isRefreshing = false,
+                        hasMore = hasMore,
+                        currentPage = currentPage,
+                        totalPage = totalPage,
+                        totalCount = totalCount,
+                        forum = forum,
+                        thread = thread,
+                        post = post,
+                        postContentRenders = postContentRenders,
+                        subPostsServerOrder = serverOrder,
+                        sortHot = initialHotSort,
+                        subPosts = if (initialHotSort) serverOrder.sortedByAgreeDesc() else serverOrder,
+                    )
+                }
 
                 is Failure -> oldState.copy(
                     isRefreshing = false,
@@ -243,6 +259,7 @@ sealed interface SubPostsPartialChange : PartialChange<SubPostsUiState> {
             val currentPage: Int,
             val totalPage: Int,
             val totalCount: Int,
+            val initialHotSort: Boolean = false,
         ) : Load()
 
         data class Failure(val throwable: Throwable) : Load()
@@ -255,14 +272,18 @@ sealed interface SubPostsPartialChange : PartialChange<SubPostsUiState> {
                     isLoading = true
                 )
 
-                is Success -> oldState.copy(
-                    isLoading = false,
-                    hasMore = hasMore,
-                    currentPage = currentPage,
-                    totalPage = totalPage,
-                    totalCount = totalCount,
-                    subPosts = (oldState.subPosts + subPosts).toImmutableList(),
-                )
+                is Success -> {
+                    val merged = (oldState.subPostsServerOrder + subPosts).toImmutableList()
+                    oldState.copy(
+                        isLoading = false,
+                        hasMore = hasMore,
+                        currentPage = currentPage,
+                        totalPage = totalPage,
+                        totalCount = totalCount,
+                        subPostsServerOrder = merged,
+                        subPosts = if (oldState.sortHot) merged.sortedByAgreeDesc() else merged,
+                    )
+                }
 
                 is Failure -> oldState.copy(
                     isLoading = false,
@@ -295,41 +316,29 @@ sealed interface SubPostsPartialChange : PartialChange<SubPostsUiState> {
                 }
             }.toImmutableList()
 
-        override fun reduce(oldState: SubPostsUiState): SubPostsUiState =
-            when (this) {
-                is Start -> oldState.copy(
-                    post = if (subPostId == null)
-                        oldState.post?.getImmutable { updateAgreeStatus(if (hasAgreed) 1 else 0) }
-                    else
-                        oldState.post,
-                    subPosts = if (subPostId != null)
-                        oldState.subPosts.updateAgreeStatus(subPostId, hasAgreed)
-                    else
-                        oldState.subPosts,
-                )
+        override fun reduce(oldState: SubPostsUiState): SubPostsUiState = when (this) {
+            is Start -> reduceAgree(oldState, subPostId, hasAgreed)
+            is Success -> reduceAgree(oldState, subPostId, hasAgreed)
+            is Failure -> reduceAgree(oldState, subPostId, hasAgreed)
+        }
 
-                is Success -> oldState.copy(
-                    post = if (subPostId == null)
-                        oldState.post?.getImmutable { updateAgreeStatus(if (hasAgreed) 1 else 0) }
-                    else
-                        oldState.post,
-                    subPosts = if (subPostId != null)
-                        oldState.subPosts.updateAgreeStatus(subPostId, hasAgreed)
-                    else
-                        oldState.subPosts,
-                )
-
-                is Failure -> oldState.copy(
-                    post = if (subPostId == null)
-                        oldState.post?.getImmutable { updateAgreeStatus(if (hasAgreed) 1 else 0) }
-                    else
-                        oldState.post,
-                    subPosts = if (subPostId != null)
-                        oldState.subPosts.updateAgreeStatus(subPostId, hasAgreed)
-                    else
-                        oldState.subPosts,
-                )
-            }
+        private fun reduceAgree(
+            oldState: SubPostsUiState,
+            subPostId: Long?,
+            hasAgreed: Boolean,
+        ): SubPostsUiState {
+            val newPost = if (subPostId == null)
+                oldState.post?.getImmutable { updateAgreeStatus(if (hasAgreed) 1 else 0) }
+            else
+                oldState.post
+            if (subPostId == null) return oldState.copy(post = newPost)
+            // 点赞数变化需同步热排序与原序两份列表，避免切换排序后展示旧数值。
+            return oldState.copy(
+                post = newPost,
+                subPosts = oldState.subPosts.updateAgreeStatus(subPostId, hasAgreed),
+                subPostsServerOrder = oldState.subPostsServerOrder.updateAgreeStatus(subPostId, hasAgreed),
+            )
+        }
 
         data class Start(
             val subPostId: Long?,
@@ -357,6 +366,8 @@ sealed interface SubPostsPartialChange : PartialChange<SubPostsUiState> {
                     oldState.copy(
                         subPosts = oldState.subPosts.filter { it.id != subPostId }
                             .toImmutableList(),
+                        subPostsServerOrder = oldState.subPostsServerOrder.filter { it.id != subPostId }
+                            .toImmutableList(),
                     )
                 }
             }
@@ -373,6 +384,19 @@ sealed interface SubPostsPartialChange : PartialChange<SubPostsUiState> {
             val errorCode: Int,
             val errorMessage: String,
         ) : DeletePost()
+    }
+
+    /** 客户端排序（服务端 pb/floor 无排序参数；仅单页数据完整时可用）。 */
+    data class SwitchSort(val hot: Boolean) : SubPostsPartialChange {
+        override fun reduce(oldState: SubPostsUiState): SubPostsUiState {
+            // 多页数据下客户端排序结果不完整，拒绝切热门。
+            val enable = hot && oldState.totalPage <= 1
+            return oldState.copy(
+                sortHot = enable,
+                subPosts = if (enable) oldState.subPostsServerOrder.sortedByAgreeDesc()
+                else oldState.subPostsServerOrder,
+            )
+        }
     }
 }
 
@@ -393,8 +417,17 @@ data class SubPostsUiState(
     val thread: ImmutableHolder<ThreadInfo>? = null,
     val post: ImmutableHolder<Post>? = null,
     val postContentRenders: ImmutableList<PbContentRender> = persistentListOf(),
+    /** 展示用列表（可能按热度重排）。 */
     val subPosts: ImmutableList<SubPostItemData> = persistentListOf(),
+    /** 服务端原始顺序列表，切换「最早」时还原。 */
+    val subPostsServerOrder: ImmutableList<SubPostItemData> = persistentListOf(),
+    /** 当前是否按热度排序（客户端排序，仅单页数据时启用）。 */
+    val sortHot: Boolean = false,
 ) : UiState
+
+/** 按点赞数降序（稳定排序，同数保持服务端顺序）。 */
+private fun ImmutableList<SubPostItemData>.sortedByAgreeDesc(): ImmutableList<SubPostItemData> =
+    sortedByDescending { it.subPost.get { agree?.diffAgreeNum ?: 0L } }.toImmutableList()
 
 sealed interface SubPostsUiEvent : UiEvent {
     data object ScrollToSubPosts : SubPostsUiEvent

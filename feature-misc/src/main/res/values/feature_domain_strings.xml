@@ -70,9 +70,11 @@
     <string name="title_report">举报</string>
     <string name="title_share_pic">分享图片</string>
     <string name="title_start_app_permission">要允许 %1$s 打开您的%2$s吗？</string>
-    <string name="title_sub_posts">%d 楼的回复</string>
+    <string name="title_sub_posts">%d楼的回复</string>
     <string name="title_sub_posts_default">回复</string>
-    <string name="title_sub_posts_header">%d 条楼中楼</string>
+    <string name="title_sub_posts_header">%d条楼中楼</string>
+    <string name="title_sort_hot">热门</string>
+    <string name="title_sort_earliest">最早</string>
     <string name="title_thread">发帖</string>
     <string name="title_topic">#%1$s#</string>
     <string name="toast_add_thread_success_default">发帖成功</string>

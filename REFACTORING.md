@@ -1671,3 +1671,17 @@ thread lane 的定位日志确认 pbPage 协议已成功（`rawPosts=17, replies
 
 ### 门禁
 `assembleDebug` PASS；`assembleRelease` PASS（R8）；`testDebugUnitTest` PASS。真机（vivo V2548A）验证：查看全部视图（主体卡+「9 条楼中楼」+列表）、单条定位视图（主体卡可见+目标条中部高亮）、层主蓝描边、日期带时间。
+
+### 楼中楼页重设计（2026-12-05 五轮，参照官方截图 + ui-ux-pro-max 设计规则）
+
+**设计规范**（三层色阶 + 8dp 节奏 + 跨页组件统一）：
+- **色阶**：正文 `text`（黑）／元信息与前缀 `textSecondary`（灰）两档，消除全黑字无层次问题。
+- **滚动结构**：LazyColumn = `[楼层主体卡, 统计头(非 sticky), 回复...]`。查看全部进入停统计头（楼层主体藏于上方，上翻露出、下翻统计头自然滚走）；点单条进入定位到目标回复视口中部。
+- **统一点赞**：弹层弃用拇指 `AgreeThumb`，改用帖子页同款 `PostAgreeBtn` 心形胶囊（跨页语义统一，消除「乱飘」与图标不一致）。
+- **统一 meta 行**：`DateTimeUtils.getRelativeTimeString · 来自属地`（`text_ip_location`），与帖子页楼层 meta 同构。
+- **统计头**：`%d条楼中楼`（SemiBold）+ 底部 hairline；右侧 `热门｜最早` 文本式排序（复用帖子页正序倒序风格）。
+- **热门排序**：服务端 pb/floor 无排序参数，仅单页数据（totalPage≤1）时提供客户端点赞降序；查看全部入口默认热门、点单条定位入口保持原序；多页隐藏 toggle。
+- **回复前缀重排**：`withStyledReplyPrefix` 兼容 `appendText` 合并的单片结构与多片结构——「回复」灰粗体、人名灰且保留 user 注解（可点击）、冒号紧贴人名、正文黑色；`AnnotatedString.subSequence` 保留表情/链接富内容。
+- **布局网格**：名行拆「内层 Row(weight=1f, 名字+chips 截断) + 固定点赞」修复点赞被挤出屏。
+
+**门禁**：`assembleDebug` PASS；`testDebugUnitTest` PASS。真机（vivo V2548A）验证：楼层卡灰底带、统计头+排序（单页 9/24/38 条默认热门、多页 71 条隐藏 toggle）、上翻露楼层、下翻头滚走、心形点赞跨行右缘对齐、「回复 人名:」灰色前缀。
