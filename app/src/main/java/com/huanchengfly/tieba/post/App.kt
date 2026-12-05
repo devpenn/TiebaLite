@@ -44,9 +44,7 @@ import com.huanchengfly.tieba.post.components.OAIDGetter
 
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ThemeClassifier
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ThemeRuntime
-import com.huanchengfly.tieba.post.ui.page.photoview.PhotoViewActivity
 import com.huanchengfly.tieba.post.ui.widgets.compose.HostUiRuntime
-import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
 import com.huanchengfly.tieba.post.ui.common.theme.utils.ThemeUtils
 import com.huanchengfly.tieba.post.utils.AccountUtil
 import com.huanchengfly.tieba.post.utils.AccountAuthGatewayBridge
@@ -200,8 +198,6 @@ class App : Application(), SketchFactory {
 
 
     companion object {
-        const val TAG = "App"
-
         @JvmStatic
         var translucentBackground: Drawable? = null
 
