@@ -1011,8 +1011,8 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 
 | 门 / 审计 | 结果 |
 |---|---|
-| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleDebug` | PASS，最终代码首跑 BUILD SUCCESSFUL in 53s |
-| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleRelease` | PASS，BUILD SUCCESSFUL in 4m 29s；`:app:minifyReleaseWithR8` 执行 |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleDebug` | PASS，最终 commit 复跑 BUILD SUCCESSFUL in 13s |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleRelease` | PASS，最终 commit 复跑 BUILD SUCCESSFUL in 1m 51s；`:app:minifyReleaseWithR8` 执行 |
 | `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew testDebugUnitTest` | PASS，16 tests / 0 failures / 0 errors / 0 skipped |
 | 公共 API 签名审计 | 公开/带 `@JvmName` 函数无缺失、签名无变化；仅私有实现按计划迁移为 internal |
 | 红线 diff | proto、Room schema、`version.properties`、共享 Gradle 配置无 diff |
