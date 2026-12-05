@@ -672,3 +672,22 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 
 ### 自验
 `assembleDebug`、`assembleRelease`、`testDebugUnitTest` 见下方最终三道门记录；本段变更已通过多次 clean compile 后执行最终门。
+
+### 最终三道门（2026-12-05）
+
+| 门 | 结果 |
+|---|---|
+| `./gradlew assembleDebug` | PASS |
+| `./gradlew assembleRelease` | PASS，R8 执行，release `isMinifyEnabled=true` / `isShrinkResources=false` |
+| `./gradlew testDebugUnitTest` | PASS |
+| MVI grep | 无 `stateIn(...WhileSubscribed...)` |
+| proto/schema/version | 本轮无 diff |
+| core→app | core/feature 构建无 `project(":app")` |
+
+### 当前状态（最新）
+**P8 v2 四条 lane 可重派。**
+- `main`：继续 `feature/refactor-lane-m1`（已 rebase）。
+- `user`：继续 `feature/refactor-lane-u1`（已 rebase）。
+- `forum`：全新 `feature/refactor-lane-f1`。
+- `search`：全新 `feature/refactor-lane-s1`。
+- `misc`/`thread` 按任务书后置派发；thread 仍最后单独。
