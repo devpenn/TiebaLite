@@ -1685,3 +1685,9 @@ thread lane 的定位日志确认 pbPage 协议已成功（`rawPosts=17, replies
 - **布局网格**：名行拆「内层 Row(weight=1f, 名字+chips 截断) + 固定点赞」修复点赞被挤出屏。
 
 **门禁**：`assembleDebug` PASS；`testDebugUnitTest` PASS。真机（vivo V2548A）验证：楼层卡灰底带、统计头+排序（单页 9/24/38 条默认热门、多页 71 条隐藏 toggle）、上翻露楼层、下翻头滚走、心形点赞跨行右缘对齐、「回复 人名:」灰色前缀。
+
+### 昵称样式统一（2026-12-05 六轮）
+
+新增 `core-ui/ui/widgets/compose/PostNickname.kt` 作为帖子上下文昵称的唯一调整点：`PostNicknameText`（名行 Text）、`PostNicknameSpanStyle`（内联 SpanStyle）、`postNicknameColor`（非 Compose 上下文经 `colorTextSecondary` attr 取色）。规范 = 辅助灰（textSecondary）+ 常规字重。
+- 覆盖：帖子页楼层名行（UserNameText）、楼中楼预览内联名（getContentText，弃 accent+Bold）、楼中楼弹层楼层主体/列表项名行、「回复 人名:」被回复人名。
+- 「回复」二字恢复正文同款（黑、常规字重），不再置灰加粗。

@@ -21,6 +21,7 @@ import com.huanchengfly.tieba.post.utils.DataRuntime
 import com.huanchengfly.tieba.post.utils.EmoticonUtil.emoticonString
 import com.huanchengfly.tieba.post.ui.widgets.compose.ImageRuntime
 import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.postNicknameColor
 import com.huanchengfly.tieba.post.utils.StringUtil
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -217,14 +218,15 @@ fun SubPostList.getContentText(
     floorOwnerId: Long? = null,
 ): AnnotatedString {
     val context = DataRuntime.requireContext()
-    val accentColor = Color(ThemeUtils.getColorByAttr(context, CoreUiR.attr.colorNewPrimary))
+    // 昵称统一样式来源：辅助灰 + 常规字重（与楼中楼弹层/楼层名行同源）
+    val nicknameColor = postNicknameColor(context)
 
     val userNameString = buildAnnotatedString {
         withAnnotation("user", "${author?.id}") {
             withStyle(
                 SpanStyle(
-                    color = accentColor,
-                    fontWeight = FontWeight.Bold
+                    color = nicknameColor,
+                    fontWeight = FontWeight.Normal
                 )
             ) {
                 append(

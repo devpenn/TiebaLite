@@ -84,6 +84,8 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.routeDirection
 import com.huanchengfly.tieba.post.ui.widgets.compose.FeatureRoutes
 import com.huanchengfly.tieba.post.ui.widgets.compose.HorizontalDivider
 import com.huanchengfly.tieba.post.ui.widgets.compose.PostCard
+import com.huanchengfly.tieba.post.ui.widgets.compose.PostNicknameSpanStyle
+import com.huanchengfly.tieba.post.ui.widgets.compose.PostNicknameText
 import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
 import com.huanchengfly.tieba.post.ui.widgets.compose.SubPostRoleChips
 import com.huanchengfly.tieba.post.ui.widgets.compose.ThreadRouteRequest
@@ -522,16 +524,12 @@ internal fun SubPostsContent(
                                                     modifier = Modifier.weight(1f),
                                                     verticalAlignment = Alignment.CenterVertically,
                                                 ) {
-                                                    Text(
+                                                    PostNicknameText(
                                                         text = StringUtil.getUsernameAnnotatedString(
                                                             LocalContext.current,
                                                             it.get { author?.name } ?: "",
                                                             it.get { author?.nameShow }
                                                         ),
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis,
-                                                        style = MaterialTheme.typography.body2
-                                                            .copy(fontWeight = FontWeight.Bold),
                                                         modifier = Modifier
                                                             .debounceClickable(
                                                                 onClick = {
@@ -821,7 +819,7 @@ private fun emitStyledReplyPrefix(
     // 合并为单个 AnnotatedString 渲染（多片会各占一行）；保留表情等内联富内容
     out += TextContentRender(
         buildAnnotatedString {
-            withStyle(SpanStyle(color = prefixColor, fontWeight = FontWeight.Bold)) { append("回复") }
+            append("回复")
             append(" ")
             withAnnotation("user", annotation.item) {
                 withStyle(SpanStyle(color = prefixColor)) {
@@ -863,7 +861,8 @@ private fun SubPostItem(
     val subPost = item.subPost
     val blocked = item.blocked
     val contentRenders = remember(subPost) { subPost.get { content.renders } }
-    val prefixColor = ExtendedTheme.colors.textSecondary
+    // 昵称灰色唯一来源（与帖子页/预览/楼中楼名行同源）
+    val prefixColor = PostNicknameSpanStyle().color
     val styledContentRenders = remember(contentRenders, prefixColor) {
         contentRenders.withStyledReplyPrefix(prefixColor)
     }
@@ -970,15 +969,12 @@ private fun SubPostItem(
                             modifier = Modifier.weight(1f),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
+                            PostNicknameText(
                                 text = StringUtil.getUsernameAnnotatedString(
                                     LocalContext.current,
                                     subPost.get { author?.name } ?: "",
                                     subPost.get { author?.nameShow }
                                 ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.body2.copy(fontWeight = FontWeight.Bold),
                                 modifier = Modifier
                                     .debounceClickable(
                                         onClick = {
