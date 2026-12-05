@@ -1050,3 +1050,10 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 
 ### 门禁
 `assembleDebug` PASS；`assembleRelease` PASS（R8 执行）；`testDebugUnitTest` PASS；feature-thread reducer 10/10 PASS。`ThreadPage.kt=600`，`ThreadViewModel.kt=507`（本轮 D15-D17 未触碰这两份聚合文件行数目标外的核心主体）。
+
+### D15 二次修复：作者 chip 改为普通组件（2026-12-05）
+
+- **第一版无效原因**：仍依赖 `InlineTextContent` placeholder。原实现把 `TextMeasurer` 的文本宽度换算成 placeholder 宽度后，再由 inline placeholder 反向约束真实文本/背景绘制；真机上 CJK 文本的测量宽度与 inline placeholder 实际布局宽度不完全一致，25% 余量仍不足以保证「楼主」完整渲染。同屏「小吧主」因该链路按不同 alternateText/内容路径渲染，表现不一致，也说明该方案对短 CJK chip 不稳定。
+- **二版修复**：放弃 `UserNameText` 内的 inline content 路径，改为普通 `Row + Text + background`。新增 `AuthorChip`，以独立 Compose 节点渲染 level / bawu / floor / LZ 标签；`Text` 自身按内容测量，不再受 inline placeholder 宽度约束。长用户名 `weight(1f, fill=false)` + ellipsis，标签不可压缩。
+- **验证标准**：「楼主」「小吧主」、楼层号、等级 chip 均为真实 `Text` 节点，无 inline placeholder 截断；视觉上保持圆角背景和紧凑行内排列。
+- **门禁**：`assembleDebug` PASS；`assembleRelease` PASS（R8 执行）；`testDebugUnitTest` PASS；feature-thread reducer 10/10 PASS。修复 commit：`23dc0d67`。
