@@ -971,3 +971,40 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 ### 当前状态（最新）
 
 **P9 可派发。** 编排者可创建 worktree / 分支；`THREAD-PAGE` 与 `THREAD-VIEWMODEL` 按同一域协调，其余 lane 可并行。总控现在暂停，等待派发指令。
+
+## Lane forum-page 报告（2026-12-05）
+
+### 变换内容
+
+以 `18338637` 为基线，对 `ForumPage.kt` 做 feature-forum 内结构拆解；页面入口、四类交互语义、协议参数和持久化排序逻辑保持原行为。原 1231 行拆为页面骨架与四个子组件文件：
+
+| 原始职责 | 拆解归属 | 目标行数 |
+|---|---|---|
+| `ForumPage` destination / 生命周期加载 / snackbar 事件 / 历史 / 取关确认 / 全局事件 / scaffold 骨架 / 排序持久化函数 | `ForumPage.kt` | 417 |
+| 头部占位、吧头像标题、进度、关注/签到按钮、 commented-out 统计卡 | `ForumHeader.kt` | 251 |
+| 分享 / 发送到桌面 / Loading 占位 / 返回与吧内搜索 Toolbar / 菜单触发 / FAB 刷新、回顶、发帖 | `ForumChrome.kt` | 314 |
+| 最新/精华 Tab 与 general tab 排序菜单 | `ForumTabs.kt` | 205 |
+| 下拉刷新、fake loading、头部 nested scroll 折叠、Tab 行挂载、ThreadList / GeneralTabList pager | `ForumContent.kt` | 241 |
+
+`ForumPage`、`ForumDetailPage`、`ForumRuleDetailPage`、`ForumSearchPostPage` 的 `@Destination` 注解、签名、参数默认值、deep link 均未改。公共组件参数收敛为 `String`、state holder、`PagerState` / `LazyListState`、`CoroutineScope`、`ImmutableHolder<ForumInfo>`、`List<FrsTabInfo>` 等稳定类型；头部折叠的 `heightOffset` / `headerHeight` 仍在页面层 `rememberSaveable`，子组件只接收 `MutableFloatState`。Tab 行的 `wrapContentWidth -> align` 修饰符顺序单独修正并保留原顺序。
+
+### 拆解提交
+
+`bc61d2c6` header、`4f531c8f` toolbar/loading chrome、`62c04eee` tab bar、`f9189754` FAB、`fd3431a4` collapsible content、`799ef14b` tab modifier order、`94f963b5` chrome/action 合并、`f74713a3` 移除已迁移 chrome imports、`99f51c76` 清理拆分后 imports。每个结构 commit 前后均跑 `:feature-forum:compileDebugKotlin`；最终代码收敛为 5 个文件、+1038/-841 行。
+
+### Lane forum-page 自验结果
+
+| 门 / 审计 | 结果 |
+|---|---|
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleDebug` | PASS，BUILD SUCCESSFUL in 25s |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleRelease` | PASS，BUILD SUCCESSFUL in 3m56s；`minifyReleaseWithR8` 执行，release `isShrinkResources=false` 未改 |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew testDebugUnitTest` | PASS，16 tests / 0 failures / 0 errors / 0 skipped |
+| destination 审计 | 四个 forum `@Destination` 签名 / route / deep link 不变 |
+| MVI 审计 | feature-forum 无 `SharingStarted.WhileSubscribed`；共享 `BaseViewModel.uiState` 仍为 `SharingStarted.Eagerly` |
+| 红线文件 | `version.properties`、Room schema、proto、`feature-forum/build.gradle.kts`、共享 Gradle 配置均无 diff |
+| 依赖审计 | 无 `project(":app")` / `App` import；无其他 feature generated destination import |
+| 文件粒度 | `ForumPage.kt` 417 行，新增子组件 205~314 行 |
+
+### 当前状态 / 待总控处理
+
+**FORUM-PAGE lane 完成，分支保持未合并、未 push。** 本轮无需共享禁区变更；原文件中 `LoadDistance` 与 commented-out 统计卡仍随现有域保留，后续 UI 清理可由总控统一裁决。`ForumContent` 使用调用方传入的 `accountTbs`，未把 `Account` 对象下探到子组件；若后续账号类型上收到 core，按总控统一契约收敛。
