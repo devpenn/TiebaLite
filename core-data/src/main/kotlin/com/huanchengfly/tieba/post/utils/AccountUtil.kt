@@ -12,6 +12,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.huanchengfly.tieba.post.api.models.LoginBean
+import com.huanchengfly.tieba.post.api.Error
+import com.huanchengfly.tieba.post.api.retrofit.exception.TiebaLocalException
 import com.huanchengfly.tieba.post.arch.GlobalEvent
 import com.huanchengfly.tieba.post.arch.emitGlobalEvent
 import com.huanchengfly.tieba.post.models.database.Account
@@ -160,9 +162,12 @@ object AccountUtil {
                     sToken = sToken,
                     cookie = cookie ?: getBdussCookie(bduss),
                 )
+                    .requireLoginIdentity(requireTbs = true)
             }
             .zip(AccountRuntime.requireAuthGateway().fetchAccount(bduss, sToken, cookie)) { base, account ->
                 account
+                    .withIdentityFrom(base)
+                    .requireLoginIdentity(requireTbs = true)
             }
             .flowOn(Dispatchers.IO)
     }
@@ -243,4 +248,40 @@ object AccountUtil {
     fun getBdussCookie(bduss: String): String {
         return "BDUSS=$bduss; Path=/; Max-Age=315360000; Domain=.baidu.com; Httponly"
     }
+}
+
+internal fun Account.withIdentityFrom(base: Account): Account =
+    base.copy(
+        id = if (id == 0) base.id else id,
+        uid = uid.ifBlank { base.uid },
+        name = name.ifBlank { base.name },
+        portrait = portrait.ifBlank { base.portrait },
+        tbs = tbs.ifBlank { base.tbs },
+        nameShow = nameShow ?: base.nameShow,
+        bduss = bduss.ifBlank { base.bduss },
+        sToken = sToken.ifBlank { base.sToken },
+        cookie = cookie.ifBlank { base.cookie },
+        intro = intro ?: base.intro,
+        sex = sex ?: base.sex,
+        fansNum = fansNum ?: base.fansNum,
+        postNum = postNum ?: base.postNum,
+        threadNum = threadNum ?: base.threadNum,
+        concernNum = concernNum ?: base.concernNum,
+        tbAge = tbAge ?: base.tbAge,
+        age = age ?: base.age,
+        birthdayShowStatus = birthdayShowStatus ?: base.birthdayShowStatus,
+        birthdayTime = birthdayTime ?: base.birthdayTime,
+        constellation = constellation ?: base.constellation,
+        tiebaUid = tiebaUid ?: base.tiebaUid,
+        loadSuccess = loadSuccess || base.loadSuccess,
+        uuid = uuid?.takeIf { it.isNotBlank() } ?: base.uuid,
+        zid = zid?.takeIf { it.isNotBlank() } ?: base.zid,
+    )
+
+internal fun Account.requireLoginIdentity(requireTbs: Boolean): Account {
+    val uidValue = uid.toLongOrNull()
+    if (uidValue == null || uidValue <= 0 || name.isBlank() || (requireTbs && tbs.isBlank())) {
+        throw TiebaLocalException(Error.ERROR_UNKNOWN, "登录结果缺少用户身份")
+    }
+    return this
 }

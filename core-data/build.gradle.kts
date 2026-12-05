@@ -22,4 +22,5 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.runtime)
     implementation(libs.kotlinx.collections.immutable)
+    testImplementation(libs.junit.junit)
 }
