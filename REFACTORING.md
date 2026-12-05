@@ -971,3 +971,56 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 ### 当前状态（最新）
 
 **P9 可派发。** 编排者可创建 worktree / 分支；`THREAD-PAGE` 与 `THREAD-VIEWMODEL` 按同一域协调，其余 lane 可并行。总控现在暂停，等待派发指令。
+
+## Lane FEEDCARD 报告（2026-12-05）
+
+### 变换内容
+
+1. `FeedCard.kt` 从 1109 行降至 249 行；原公开 Composable 名称、参数、默认值与 `@JvmName` 全部保留在原包 facade，调用方零修改。实现下沉到 `ui/widgets/compose/feed/**` 的 internal 组件。
+2. 拆解后文件均在 200~300 行粒度：`FeedUserHeader` 112、`FeedScaffold` 190、`FeedMedia` 273、`FeedPlaceholder` 91、`FeedOriginThread` 73、`FeedActions` 142、`FeedCardVariants` 261、`FeedVideo` 88、`FeedActionNumbers` 16。`FeedCard.kt` 只保留 facade 与少量 import。
+3. 新增纯映射 `feedActionButtonCount`，统一 reply/agree/share 三处 “0/空→本地化空标签、数字→短数、非数字→原文” 规则；该规则从三个重复分支中上收，不改变文案或判断顺序。
+4. Compose 稳定性检查：media 参数继续 `ImmutableList<ImmutableHolder<Media>>`；卡片/头/内容/动作 lambda 保持既有类型并原样下沉；未改 remember key、状态读取顺序、点击/预览/视频全屏分支。
+5. 首次全量 debug 门曾暴露 `FeedCardPlaceholder` facade 在卡片变体抽取时被误删，已恢复并复跑；纯映射复核发现非数字计数若返回 null 会错误落到空文案，已改为原文回退。两次均为编译边界/行为审计闭环，未隐瞒。
+
+### 拆解映射
+
+| 旧 `FeedCard.kt` 代码段 | 新归属 |
+|---|---|
+| `ImmutableHolder<Media>.url`（旧 105–115） | `feed/FeedMedia.kt` |
+| 私有/公开 `UserHeader`（旧 117–207） | `feed/FeedUserHeader.kt` + 原 facade |
+| `Card`（旧 210–240） | `feed/FeedScaffold.kt` → `FeedCardContainer` |
+| `Badge`（旧 242–267） | `feed/FeedScaffold.kt` → `FeedBadge` |
+| `ThreadContent`（旧 269–319） | `feed/FeedScaffold.kt` → `FeedThreadContent` |
+| `FeedCardPlaceholder`（旧 321–366） | `feed/FeedPlaceholder.kt` → `FeedCardPlaceholderSkeleton` |
+| `ForumInfoChip`（旧 368–403） | `feed/FeedScaffold.kt` → `FeedForumInfoChip` |
+| `MediaPlaceholder`（旧 405–435） | `feed/FeedMedia.kt` → `FeedMediaPlaceholder` |
+| 两个 `ThreadMedia`（旧 437–609） | `feed/FeedMedia.kt` → 两个 `FeedThreadMedia` |
+| `OriginThreadCard`（旧 611–634） | `feed/FeedOriginThread.kt` → `FeedOriginThreadCard` |
+| 两个 `ThreadForumInfo`（旧 636–666） | `feed/FeedOriginThread.kt` → 两个 `FeedThreadForumInfo` |
+| 三个互动按钮 + `ActionBtn`（旧 668–749、1015–1042） | `feed/FeedActions.kt` |
+| 三个 `FeedCard` 变体（旧 751–989） | `feed/FeedCardVariants.kt` |
+| `ActionBtnPlaceholder`（旧 991–1013） | `feed/FeedPlaceholder.kt` |
+| `VideoPlayer`（旧 1044–1109） | `feed/FeedVideo.kt` → `FeedVideoPlayer` |
+| 三处互动计数重复分支 | `feed/FeedActionNumbers.kt` → `feedActionButtonCount` |
+
+### 本轮代码提交
+
+`5a9d2872`（用户头）、`35b363ce`（卡片骨架/文本/吧信息）、`ac92692a`（媒体区）、`0e0964fe`（骨架屏）、`8a504b75`（互动按钮）、`5bdd8744`（转帖预览）、`ef003a81`（三种 FeedCard 变体）、`7db165a4`（视频播放器）、`95701ff5`（facade import 清理）、`1bd3988e`（计数映射 + 骨架 facade 恢复）、`ee299230`（非数字计数回退修复）。
+
+### 自验结果
+
+| 门 / 审计 | 结果 |
+|---|---|
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleDebug` | PASS，最终代码首跑 BUILD SUCCESSFUL in 53s |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleRelease` | PASS，BUILD SUCCESSFUL in 4m 29s；`:app:minifyReleaseWithR8` 执行 |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew testDebugUnitTest` | PASS，16 tests / 0 failures / 0 errors / 0 skipped |
+| 公共 API 签名审计 | 公开/带 `@JvmName` 函数无缺失、签名无变化；仅私有实现按计划迁移为 internal |
+| 红线 diff | proto、Room schema、`version.properties`、共享 Gradle 配置无 diff |
+| MVI | 无 `SharingStarted.WhileSubscribed` |
+| 依赖方向 | `:core-ui` 无 `project(":app")` |
+| 行数 | `FeedCard.kt` 249 行（≤500） |
+
+### 待总控处理
+
+1. **测试依赖缺口**：`:core-ui/build.gradle.kts` 当前没有 `testImplementation(libs.junit.junit)`，而该文件是本 lane 清单外只读文件。总控补依赖后，请新增 4 条 `feedActionButtonCount` 纯映射测试：`"" -> null`、`"0" -> null`、`"12000" -> "1.2W"`、`"abc" -> "abc"`；补齐后本 lane 才可宣告“含新增测试”的完成口径。
+2. `FeedCard` facade 仍承担原包公开 API 兼容层。后续若总控允许调用方批量切 `compose.feed` 包，可删除 facade；本轮按“调用方零修改”红线保留。

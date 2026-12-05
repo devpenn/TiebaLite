@@ -22,3 +22,10 @@
 三道门全绿；`FeedCard.kt` 不超过 500 行；REFACTORING.md 追加拆分映射与重组检查说明。
 ## 完成动作
 分支提交干净即报告完成。不合并、不 push、不碰主线。
+
+## 执行报告（2026-12-05）
+
+- 拆解完成：`FeedCard.kt` 由 1109 行降至 249 行，公开 API 面与 `@JvmName` 保持不变；实现下沉到 `feed/**` internal 组件。
+- 拆解过程中发现 `FeedCardPlaceholder` facade 曾在卡片变体抽取时被误删，已恢复；`feedActionButtonCount` 对非数字原始文案保持原样回退。
+- 纯映射函数已抽为 `feedActionButtonCount`，计划 4 条断言：empty→null、0→null、12000→1.2W、abc→abc。
+- 测试缺口：`:core-ui/build.gradle.kts` 当前没有 `testImplementation(libs.junit.junit)`；该文件不在本 lane 可写清单，因此未越权添加，也未提交无法编译的 JUnit 测试。待总控补依赖后可在 `core-ui/src/test/java` 落上述 4 条纯映射测试。
