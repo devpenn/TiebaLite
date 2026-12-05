@@ -4,8 +4,9 @@ import android.content.Context
 import com.huanchengfly.tieba.post.HostDisplayRuntime
 import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.api.NetworkRuntime
+import com.huanchengfly.tieba.post.api.models.protos.PbContent
 import com.huanchengfly.tieba.post.api.models.protos.ProtoTextRuntime
-import com.huanchengfly.tieba.post.api.models.protos.plainText
+import com.huanchengfly.tieba.post.api.models.protos.renders
 import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
 import com.huanchengfly.tieba.post.goToActivity
 import com.huanchengfly.tieba.post.models.PhotoPathRuntime
@@ -58,5 +59,8 @@ CoreIoRuntime.bitmapToFile = { _: android.content.Context, bitmap: android.graph
     ImageUtil.bitmapToFile(bitmap, output, format).exists()
 }
 ProtoTextRuntime.registerEmoticon = { id, name -> EmoticonManager.registerEmoticon(id, name) }
-ProtoTextRuntime.plainText = { contents -> contents.plainText }
+ProtoTextRuntime.plainText = ::protoPlainText
 }
+
+internal fun protoPlainText(contents: List<PbContent>): String =
+    contents.renders.joinToString("\n") { it.toString() }
