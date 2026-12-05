@@ -97,6 +97,12 @@ open class AppPreferencesUtils private constructor(ctx: Context) {
 
     var ignoreBatteryOptimizationsDialog by DataStoreDelegates.boolean(defaultValue = false)
 
+    /** 通知权限引导弹窗上次展示/操作时间（毫秒），7 天内不再重复打扰。 */
+    var notificationPermissionPromptTime by DataStoreDelegates.long(
+        defaultValue = 0L,
+        key = "notification_permission_prompt_time",
+    )
+
     var appIcon by DataStoreDelegates.string(
         defaultValue = LauncherIcons.DEFAULT_ICON,
         key = PreferenceDefaults.APP_ICON_KEY

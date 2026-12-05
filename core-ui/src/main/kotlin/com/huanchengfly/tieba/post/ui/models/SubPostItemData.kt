@@ -12,6 +12,7 @@ import com.huanchengfly.tieba.post.utils.BlockManager.shouldBlock
 data class SubPostItemData(
     val subPost: ImmutableHolder<SubPostList>,
     val subPostContent: AnnotatedString,
+    val floorLabel: String? = null,
     val blocked: Boolean = subPost.get { shouldBlock() },
 ) {
     val id: Long

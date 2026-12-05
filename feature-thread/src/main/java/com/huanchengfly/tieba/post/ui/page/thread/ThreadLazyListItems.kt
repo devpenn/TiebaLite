@@ -145,10 +145,26 @@ threadFirstPostItem(
                                     )
                                 }
                                 if (!isRefreshing && data.isEmpty()) {
-                                    threadEmptyTipItem(
-                                        canReload = canReload,
-                                        onReload = onReload,
-                                    )
+                                    if (isSeeLz) {
+                                        // 只看楼主模式下楼主无其他回复时，引导一键查看全部回复。
+                                        threadSeeLzEmptyTipItem(
+                                            onSeeAllReplies = {
+                                                viewModel.send(
+                                                    ThreadUiIntent.LoadFirstPage(
+                                                        threadId = threadId,
+                                                        forumId = forumId,
+                                                        seeLz = false,
+                                                        sortType = curSortType
+                                                    )
+                                                )
+                                            }
+                                        )
+                                    } else {
+                                        threadEmptyTipItem(
+                                            canReload = canReload,
+                                            onReload = onReload,
+                                        )
+                                    }
                                 } else {
                                     items(
                                         items = data,

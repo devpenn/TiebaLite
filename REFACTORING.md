@@ -1622,3 +1622,17 @@ thread lane 的定位日志确认 pbPage 协议已成功（`rawPosts=17, replies
 
 ### 门禁
 `assembleDebug` PASS；`assembleRelease` PASS（R8 执行）；`testDebugUnitTest` PASS；feature-thread reducer 10/10 PASS。
+
+### 五项真机回归修复：chip 内联化 / 收藏空态 / 弹层形态 / Widget 拉伸 / 通知权限（2026-12-05）
+
+| 问题 | 根因（真机定位） | 修复 |
+|---|---|---|
+| 预览卡「楼主/楼层」chip 被裁切 + 版式回退 | `buildChipInlineContent` 用 LocalTextStyle（13sp 正文）测宽、再用占位高度反推渲染字号，测量与绘制口径不一致，CJK chip「楼主」被占位裁成「楼」；D15b 改堆叠布局又丢了「作者: 内容」内联格式 | 重写 `buildChipInlineContent`：用 chip 自身 11sp 样式实测文本宽度，占位宽=实测宽+水平 padding，内部文本同一字号渲染（测什么画什么）；预览卡恢复 `作者 [N楼] [楼主]: 内容` 内联段落（`SubPostItemData` 增加 `floorLabel`） |
+| 预览/楼中楼缺楼层标签 | `SubPostList.floor` 服务端经常为 0，D17/D19 直接取字段导致 chip 不渲染 | 预览按顺序推导楼层（1 起），楼中楼列表按已加载累计序号兜底；5 楼真机验证「1楼/2楼/3楼」chip 完整 |
+| 收藏帖进入显示「这里什么都没有」 | 收藏默认 `collect_thread_see_lz=true`，`lz=1` 请求只返回楼主楼层；楼主无回复的帖子出现误导性空态 | 只看楼主模式下空态改为「楼主在本帖暂无其他回复」+「查看全部回复」按钮（发 `LoadFirstPage(seeLz=false)`）；5 楼真机验证回复列表正常 |
+| 楼中楼弹层全屏无弹层感 | `SubPostsContent` 根节点 `fillMaxSize`，sheet 目的地内容被撑满全屏 | `isSheet` 时根高度限制 `fillMaxHeight(0.8f)`；真机确认圆角弹层 + 上层蒙层与帖子可见 |
+| Widget 拉长崩溃 | `logcat: IllegalArgumentException: Column container cannot have more than 10 elements`——拉伸后行数超 Glance 单容器 10 子元素上限（TopicRow+Spacer 计 2 子元素/行） | 行距折入行内 padding（每行 1 子元素），单列/双列均按 10 行分组嵌套 Column；30 条自然裁切，新增分组上限单测 |
+| 通知权限弹窗悬停无系统框 | XXPermissions Fragment 路径在 vivo OriginOS 被静默吞掉（`onRequestPermissionStart` 后永不回调、系统框不出现） | 改用标准 `ActivityResultContracts.RequestPermission`（vivo 真机确认系统框正常弹出）；拒绝后 7 天冷却的应用内引导弹窗，「去开启」跳系统通知设置页 |
+
+### 门禁（vivo V2548A / Android 15 真机）
+`assembleDebug` PASS；`assembleRelease` PASS（R8 执行）；`testDebugUnitTest` PASS（含 widget 分组上限新断言）。真机走查：收藏→帖子→只看楼主空态→查看全部回复→5 楼预览卡（楼主/楼层 chip 完整、内联格式）→楼中楼 80% 弹层；S16 规则帖预览「抗压吧务团队1 [楼主] [4楼]」完整显示；通知权限系统弹窗→拒绝→应用内引导→跳转系统设置全链路 PASS。

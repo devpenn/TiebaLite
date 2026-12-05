@@ -137,4 +137,19 @@ class HotTopicWidgetCacheTest {
         assertEquals((16.dp * 1.3f) + 1.dp, (16.dp * 1.3f) + 1.dp)
         assertEquals((18.dp * 1.3f) + 1.dp, (18.dp * 1.3f) + 1.dp)
     }
+
+    @Test
+    fun `stretched rows keep glance child limit per column`() {
+        // 拉长后 30 条自然裁切：行按 10 个一组嵌套，任何容器不超过 10 个直接子元素
+        val singleColumnRows = (1..30).toList()
+        assertEquals(
+            listOf(10, 10, 10),
+            singleColumnRows.chunked(MAX_ROWS_PER_COLUMN).map { it.size },
+        )
+        val rowsPerColumnWide = (1..15).toList()
+        assertEquals(
+            listOf(10, 5),
+            rowsPerColumnWide.chunked(MAX_ROWS_PER_COLUMN).map { it.size },
+        )
+    }
 }

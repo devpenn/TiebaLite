@@ -7,12 +7,15 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.AnimationSpec
@@ -43,6 +46,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -172,6 +176,15 @@ fun rememberBottomSheetNavigator(
 
 @AndroidEntryPoint
 class MainActivityV2 : BaseComposeActivity() {
+
+    private companion object {
+        /** 系统 permission 弹窗无响应的兑底超时：被 ROM 静默吞掉时转入应用内引导。 */
+        private const val PERMISSION_REQUEST_FALLBACK_TIMEOUT_MS = 2500L
+
+        /** 通知权限引导弹窗的打扰冷却间隔（7 天）。 */
+        private const val NOTIFICATION_PERMISSION_PROMPT_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000L
+    }
+
     private val handler = Handler(Looper.getMainLooper())
     private val newMessageReceiver: BroadcastReceiver = NewMessageReceiver()
 
@@ -188,6 +201,19 @@ class MainActivityV2 : BaseComposeActivity() {
     ) {
         emitGlobalEvent(GlobalEvent.ActivityResult(it.requesterId, it.resultCode, it.intent))
     }
+
+    /**
+     * 通知权限走标准系统弹窗；部分 ROM（如 vivo OriginOS）会静默吞掉弹窗且不回调，
+     * 超时后回退为应用内引导弹窗，可一键跳转系统通知设置页。
+     */
+    private val notificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            onNotificationPermissionResult(granted)
+        }
+
+    private var notificationPermissionResultReceived = false
+
+    private val showNotificationPermissionPrompt = mutableStateOf(false)
 
     private val devicePostureFlow: StateFlow<DevicePosture> by lazy {
         WindowInfoTracker.getOrCreate(this)
@@ -303,11 +329,51 @@ class MainActivityV2 : BaseComposeActivity() {
     }
 
     private fun requestNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && AccountUtil.isLoggedIn()) {
-            requestPermission {
-                permissions = listOf(PermissionUtils.POST_NOTIFICATIONS)
-                description = getString(R.string.desc_permission_post_notifications)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !AccountUtil.isLoggedIn()) {
+            return
+        }
+        if (ContextCompat.checkSelfPermission(this, PermissionUtils.POST_NOTIFICATIONS)
+            == PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        notificationPermissionResultReceived = false
+        runCatching {
+            notificationPermissionLauncher.launch(PermissionUtils.POST_NOTIFICATIONS)
+        }.onFailure { showNotificationPermissionPrompt.value = true }
+        handler.postDelayed(
+            {
+                if (!notificationPermissionResultReceived &&
+                    !isFinishing &&
+                    !isDestroyed &&
+                    ContextCompat.checkSelfPermission(this, PermissionUtils.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED
+                ) {
+                    showNotificationPermissionPrompt.value = true
+                }
+            },
+            PERMISSION_REQUEST_FALLBACK_TIMEOUT_MS
+        )
+    }
+
+    private fun onNotificationPermissionResult(granted: Boolean) {
+        notificationPermissionResultReceived = true
+        if (!granted && shouldPromptNotificationPermission()) {
+            showNotificationPermissionPrompt.value = true
+        }
+    }
+
+    private fun shouldPromptNotificationPermission(): Boolean =
+        System.currentTimeMillis() - appPreferences.notificationPermissionPromptTime >
+            NOTIFICATION_PERMISSION_PROMPT_INTERVAL_MS
+
+    private fun openAppNotificationSettings() {
+        appPreferences.notificationPermissionPromptTime = System.currentTimeMillis()
+        runCatching {
+            val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
             }
+            startActivity(intent)
         }
     }
 
@@ -469,6 +535,39 @@ class MainActivityV2 : BaseComposeActivity() {
     override fun Content() {
         val okSignAlertDialogState = rememberDialogState()
         ClipBoardDetectDialog()
+        val notificationPermissionDialogState = rememberDialogState()
+        LaunchedEffect(showNotificationPermissionPrompt.value) {
+            if (showNotificationPermissionPrompt.value) {
+                showNotificationPermissionPrompt.value = false
+                if (shouldPromptNotificationPermission() &&
+                    ContextCompat.checkSelfPermission(
+                        this@MainActivityV2,
+                        PermissionUtils.POST_NOTIFICATIONS
+                    ) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    notificationPermissionDialogState.show()
+                }
+            }
+        }
+        AlertDialog(
+            dialogState = notificationPermissionDialogState,
+            title = { Text(text = stringResource(id = R.string.title_notification_permission)) },
+            content = { Text(text = stringResource(id = R.string.message_notification_permission)) },
+            buttons = {
+                DialogPositiveButton(
+                    text = stringResource(id = R.string.button_open_notification_settings),
+                    onClick = {
+                        openAppNotificationSettings()
+                    }
+                )
+                DialogNegativeButton(
+                    text = stringResource(id = R.string.button_not_now),
+                    onClick = {
+                        appPreferences.notificationPermissionPromptTime = System.currentTimeMillis()
+                    }
+                )
+            },
+        )
         AlertDialog(
             dialogState = okSignAlertDialogState,
             title = { Text(text = stringResource(id = R.string.title_dialog_oksign_battery_optimization)) },

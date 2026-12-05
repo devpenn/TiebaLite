@@ -120,3 +120,34 @@ internal fun LazyListScope.threadEmptyTipItem(
         }
     }
 }
+
+internal fun LazyListScope.threadSeeLzEmptyTipItem(
+    onSeeAllReplies: () -> Unit,
+) {
+    item(key = "SeeLzEmptyTip") {
+        Container {
+            TipScreen(
+                title = { Text(text = stringResource(id = FeatureThreadR.string.tip_see_lz_empty)) },
+                image = {
+                    val composition by rememberLottieComposition(
+                        LottieCompositionSpec.RawRes(CoreUiR.raw.lottie_empty_box)
+                    )
+                    LottieAnimation(
+                        composition = composition,
+                        iterations = LottieConstants.IterateForever,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(2f)
+                    )
+                },
+                actions = {
+                    Button(onClick = onSeeAllReplies) {
+                        Text(text = stringResource(id = FeatureThreadR.string.btn_see_all_replies))
+                    }
+                },
+                modifier = Modifier.fillParentMaxSize(),
+                scrollable = false
+            )
+        }
+    }
+}

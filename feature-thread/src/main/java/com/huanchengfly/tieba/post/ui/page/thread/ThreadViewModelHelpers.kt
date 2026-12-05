@@ -3,6 +3,7 @@ package com.huanchengfly.tieba.post.ui.page.thread
 import com.huanchengfly.tieba.post.api.models.protos.Post
 import com.huanchengfly.tieba.post.api.models.protos.ThreadInfo
 import com.huanchengfly.tieba.post.api.models.protos.getContentOnlyText
+import com.huanchengfly.tieba.post.api.models.protos.getContentText
 import com.huanchengfly.tieba.post.ui.models.SubPostItemData
 import com.huanchengfly.tieba.post.arch.wrapImmutable
 import kotlinx.collections.immutable.ImmutableList
@@ -14,12 +15,18 @@ internal fun ImmutableList<PostItemData>.removeAt(index: Int): ImmutableList<Pos
     toMutableList().apply { removeAt(index) }.toImmutableList()
 
 internal val Post.subPosts: ImmutableList<SubPostItemData>
-get() = sub_post_list?.sub_post_list?.map {
-    SubPostItemData(
-        it.wrapImmutable(),
-        it.getContentOnlyText()
-    )
-}?.toImmutableList() ?: persistentListOf()
+get() {
+    val threadAuthorId = origin_thread_info?.author?.id
+    return sub_post_list?.sub_post_list?.mapIndexed { index, subPost ->
+        // 服务端未回填楼层号时，按预览顺序推导（1 起）。
+        val floor = subPost.floor.takeIf { it > 0 } ?: (index + 1)
+        SubPostItemData(
+            subPost.wrapImmutable(),
+            subPost.getContentText(threadAuthorId, "${floor}楼"),
+            floorLabel = "${floor}楼"
+        )
+    }?.toImmutableList() ?: persistentListOf()
+}
 internal fun ThreadInfo.getNextPagePostId(
 postIds: List<Long> = emptyList(),
 sortType: Int = ThreadSortType.SORT_TYPE_DEFAULT

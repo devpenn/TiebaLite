@@ -169,4 +169,8 @@
 
     <string name="update_later">稍后再说</string>
 
+    <string name="title_notification_permission">开启消息通知</string>
+    <string name="message_notification_permission">开启通知权限后，才能及时收到回复、私信提醒和一键签到进度。</string>
+    <string name="button_open_notification_settings">去开启</string>
+    <string name="button_not_now">暂不</string>
 </resources>

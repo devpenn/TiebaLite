@@ -211,7 +211,10 @@ val Post.subPostContents: ImmutableList<AnnotatedString>
         ?: persistentListOf()
 
 @OptIn(ExperimentalTextApi::class)
-fun SubPostList.getContentText(threadAuthorId: Long? = null): AnnotatedString {
+fun SubPostList.getContentText(
+    threadAuthorId: Long? = null,
+    floorLabel: String? = null,
+): AnnotatedString {
     val context = DataRuntime.requireContext()
     val accentColor = Color(ThemeUtils.getColorByAttr(context, CoreUiR.attr.colorNewPrimary))
 
@@ -233,6 +236,9 @@ fun SubPostList.getContentText(threadAuthorId: Long? = null): AnnotatedString {
             }
             if (author?.id == threadAuthorId) {
                 appendInlineContent("Lz")
+            }
+            if (floorLabel != null) {
+                appendInlineContent("Floor", alternateText = floorLabel)
             }
             append(": ")
         }

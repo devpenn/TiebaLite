@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
@@ -299,7 +300,12 @@ internal fun SubPostsContent(
     }
 
     StateScreen(
-        modifier = Modifier.fillMaxSize(),
+        // 底部弹层形态下限制高度，让上层保留蒙层与帖子内容，呈现真正的「底部弹层」。
+        modifier = if (isSheet) {
+            Modifier.fillMaxWidth().fillMaxHeight(0.8f)
+        } else {
+            Modifier.fillMaxSize()
+        },
         isEmpty = subPosts.isEmpty(),
         isError = false,
         isLoading = isRefreshing
@@ -507,9 +513,15 @@ internal fun SubPostsContent(
                     itemsIndexed(
                         items = subPosts,
                         key = { _, subPost -> subPost.id }
-                    ) { _, item ->
+                    ) { index, item ->
+                        // 服务端未回填楼层号时，按已加载顺序推导（跨页累计）。
+                        val floorLabel = item.subPost.get { floor }
+                            .takeIf { it > 0 }
+                            ?.let { "${it}楼" }
+                            ?: "${index + 1}楼"
                         SubPostItem(
                             item = item,
+                            floorLabel = floorLabel,
                             canDelete = { it.author_id == account?.uid?.toLongOrNull() || it.author?.id == account?.uid?.toLongOrNull() || thread?.get { author?.id } ==  account?.uid?.toLongOrNull() },
                             threadAuthorId = thread?.get { author?.id },
                             onUserClick = {
@@ -578,6 +590,7 @@ private fun getDescText(
 @Composable
 private fun SubPostItem(
     item: SubPostItemData,
+    floorLabel: String? = null,
     threadAuthorId: Long? = null,
     canDelete: (SubPostList) -> Boolean = { false },
     onUserClick: (User) -> Unit = {},
@@ -678,7 +691,7 @@ private fun SubPostItem(
                                     userLevel = author.get { level_id },
                                     isLz = author.get { id } == threadAuthorId,
                                     bawuType = author.get { bawuType },
-                                    floorLabel = subPost.get { floor }.takeIf { it > 0 }?.let { "${it}楼" },
+                                    floorLabel = floorLabel,
                                 )
                             },
                             desc = {

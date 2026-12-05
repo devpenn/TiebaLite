@@ -83,6 +83,7 @@ abstract class HotTopicWidgetBase internal constructor(
             val widthClass = HotTopicWidthSizeClass.fromWidth(LocalSize.current.width)
             val textLineHeight = (16.dp * fontScale) + 1.dp
             val headerHeight = maxOf(18.dp, (18.dp * fontScale) + 1.dp)
+            // 行距 6dp 由行内 padding 表达，容量估算沿用「行高 + 行距」口径。
             val rowCount = hotTopicRowCount(
                 widgetHeight = LocalSize.current.height,
                 rowHeight = textLineHeight,
@@ -247,7 +248,7 @@ internal enum class HotTopicWidthSizeClass {
 }
 
 /**
- * 用真实 widget 高度估算可容纳行数。行高只按一行文本估算；`defaultWeight`
+ * 用真实 widget 高度估算可容纳行数。行高按一行文本 + 行间距估算；`defaultWeight`
  * 会把这些行均分剩余空间，因此宁可保守少算，也不能让估算偏大导致溢出。
  */
 internal fun hotTopicRowCount(
@@ -357,16 +358,22 @@ internal fun HotTopicWidgetContent(
                                 Spacer(modifier = GlanceModifier.width(10.dp))
                             }
                             Column(modifier = GlanceModifier.defaultWeight()) {
-                                columnTopics.forEachIndexed { index, topic ->
-                                    if (index > 0) Spacer(modifier = GlanceModifier.height(6.dp))
-                                    TopicRow(
-                                        topic = topic,
-                                        rank = columnIndex * rowsPerColumn +
-                                            index + 1,
-                                        modifier = GlanceModifier.defaultWeight(),
-                                        action = actionStartActivity(topicIntent(context, topic)),
-                                    )
-                                }
+                                // Glance 每个容器的直接子元素上限是 10；拉伸后单列可能超过 10 行，
+                                // 因此把行再按 10 个一组分成嵌套 Column，行距用行内 padding 表达。
+                                columnTopics.chunked(MAX_ROWS_PER_COLUMN)
+                                    .forEachIndexed { chunkIndex, chunkTopics ->
+                                        Column(modifier = GlanceModifier.defaultWeight()) {
+                                            chunkTopics.forEachIndexed { index, topic ->
+                                                TopicRow(
+                                                    topic = topic,
+                                                    rank = columnIndex * rowsPerColumn +
+                                                        chunkIndex * MAX_ROWS_PER_COLUMN + index + 1,
+                                                    modifier = GlanceModifier.defaultWeight(),
+                                                    action = actionStartActivity(topicIntent(context, topic)),
+                                                )
+                                            }
+                                        }
+                                    }
                             }
                         }
                     }
@@ -375,23 +382,33 @@ internal fun HotTopicWidgetContent(
                         modifier = GlanceModifier.fillMaxWidth()
                             .defaultWeight(),
                     ) {
-                        topics.forEachIndexed { index, topic ->
-                            if (index > 0) {
-                                Spacer(modifier = GlanceModifier.height(6.dp))
+                        // 同上：拉伸后行数可超过 Glance 单容器 10 子元素上限，分组嵌套。
+                        topics.chunked(MAX_ROWS_PER_COLUMN)
+                            .forEachIndexed { chunkIndex, chunkTopics ->
+                                Column(modifier = GlanceModifier.defaultWeight()) {
+                                    chunkTopics.forEachIndexed { index, topic ->
+                                        TopicRow(
+                                            topic = topic,
+                                            rank = chunkIndex * MAX_ROWS_PER_COLUMN + index + 1,
+                                            modifier = GlanceModifier.defaultWeight(),
+                                            action = actionStartActivity(topicIntent(context, topic)),
+                                        )
+                                    }
+                                }
                             }
-                            TopicRow(
-                                topic = topic,
-                                rank = index + 1,
-                                modifier = GlanceModifier.defaultWeight(),
-                                action = actionStartActivity(topicIntent(context, topic)),
-                            )
-                        }
                     }
                 }
             }
         }
     }
 }
+
+/**
+ * Glance 约束：单个 Column/Row 容器的直接子元素不能超过 10 个。
+ * 行列表按该上限分组嵌套，行距折入行内 padding（上下各 3dp），
+ * 拉伸后也能自然裁切展示（最多 30 条）。
+ */
+internal const val MAX_ROWS_PER_COLUMN = 10
 
 @Composable
 private fun TopicRow(
@@ -403,6 +420,7 @@ private fun TopicRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .padding(vertical = 3.dp)
             .clickable(action),
         verticalAlignment = Alignment.CenterVertically,
     ) {

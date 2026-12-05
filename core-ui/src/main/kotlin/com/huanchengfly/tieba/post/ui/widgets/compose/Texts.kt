@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -290,56 +291,68 @@ fun IconText(
 }
 
 
+/**
+ * 内联 chip：占位宽度 = 用 chip 自身字号实测的文本宽度 + 水平 padding，
+ * 内部文本用同一字号渲染——「测什么就画什么」，占位与绘制宽度一致，
+ * CJK 短 chip（如「楼主」「3楼」）不会被占位裁切，也不再需要余量猜测。
+ */
 @Composable
 fun buildChipInlineContent(
     text: String,
-    padding: PaddingValues = PaddingValues(vertical = 2.dp, horizontal = 4.dp),
-    textStyle: TextStyle = LocalTextStyle.current,
-    chipTextStyle: TextStyle = LocalTextStyle.current,
+    padding: PaddingValues = PaddingValues(vertical = 1.dp, horizontal = 5.dp),
+    chipFontSize: TextUnit = 11.sp,
     backgroundColor: Color = ExtendedTheme.colors.chip,
     color: Color = ExtendedTheme.colors.onChip
 ): InlineTextContent {
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
     val textMeasurer = rememberTextMeasurer()
-    val textSize = remember(text, textStyle) { textMeasurer.measure(text, textStyle).size }
-    val heightPx = textSize.height
-    val heightSp = heightPx.pxToSpFloat().sp
-    val textHeightPx = textStyle.fontSize.value.spToPxFloat() -
-            padding.calculateTopPadding().value.dpToPxFloat() -
-            padding.calculateBottomPadding().value.dpToPxFloat()
-    val fontSize = textHeightPx.pxToSpFloat().sp
-    val textWidthPx = textSize.width
-    // CJK chips (“楼主”) can be measured narrower than their rendered glyphs in inline text.
-    // Reserve a small safety margin so the last character is not clipped by the placeholder.
-    val widthPx = (textWidthPx * 1.25f) +
-            padding.calculateStartPadding(LocalLayoutDirection.current).value.dpToPxFloat() +
-            padding.calculateEndPadding(LocalLayoutDirection.current).value.dpToPxFloat()
-    val widthSp = widthPx.pxToSpFloat().sp
+    val chipStyle = TextStyle(
+        fontSize = chipFontSize,
+        lineHeight = chipFontSize,
+        fontWeight = FontWeight.Medium,
+        lineHeightStyle = LineHeightStyle(
+            alignment = LineHeightStyle.Alignment.Center,
+            trim = LineHeightStyle.Trim.Both
+        )
+    )
+    val measured = remember(text, chipStyle, density.density, density.fontScale) {
+        textMeasurer.measure(
+            AnnotatedString(text),
+            style = chipStyle,
+            maxLines = 1,
+            softWrap = false,
+        ).size
+    }
+    val horizontalPaddingPx = with(density) {
+        padding.calculateStartPadding(layoutDirection).toPx() +
+                padding.calculateEndPadding(layoutDirection).toPx()
+    }
+    val verticalPaddingPx = with(density) {
+        padding.calculateTopPadding().toPx() + padding.calculateBottomPadding().toPx()
+    }
+    val placeholderWidth = with(density) { (measured.width + horizontalPaddingPx).toSp() }
+    val placeholderHeight = with(density) { (measured.height + verticalPaddingPx).toSp() }
     return InlineTextContent(
         placeholder = Placeholder(
-            width = widthSp,
-            height = heightSp,
+            width = placeholderWidth,
+            height = placeholderHeight,
             placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter
         ),
         children = {
             Box(
-                modifier = Modifier
-                    .fillMaxSize(),
+                modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = it.takeIf { it.isNotBlank() && it != "\uFFFD" } ?: text,
-                    style = chipTextStyle.copy(
-                        fontSize = fontSize,
-                        lineHeight = fontSize,
-                        lineHeightStyle = LineHeightStyle(
-                            alignment = LineHeightStyle.Alignment.Center,
-                            trim = LineHeightStyle.Trim.Both
-                        )
-                    ),
+                    text = text,
+                    style = chipStyle,
                     textAlign = TextAlign.Center,
                     color = color,
+                    maxLines = 1,
+                    softWrap = false,
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .fillMaxSize()
                         .clip(RoundedCornerShape(100))
                         .background(backgroundColor)
                         .padding(padding)

@@ -52,4 +52,6 @@
     <string name="toast_delete_failure">删除失败 %s</string>
     <string name="toast_translate_fail">翻译失败，请检查网络或翻译接口设置</string>
     <string name="user_portrait">用户头像</string>
+    <string name="tip_see_lz_empty">楼主在本帖暂无其他回复</string>
+    <string name="btn_see_all_replies">查看全部回复</string>
 </resources>

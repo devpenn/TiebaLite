@@ -540,6 +540,7 @@ fun PostCard(
                                     SubPostItem(
                                         subPostList = item.subPost,
                                         subPostContent = item.subPostContent,
+                                        floorLabel = item.floorLabel,
                                         threadAuthorId = threadAuthorId,
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -588,6 +589,7 @@ private fun SubPostItem(
     onOpenSubPosts: (Long) -> Unit,
     onMenuCopyClick: ((SubPostList) -> Unit)?,
     threadAuthorId: Long,
+    floorLabel: String? = null,
 ) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
@@ -595,7 +597,6 @@ private fun SubPostItem(
     val menuState = rememberMenuState()
     val author = subPostList.get { author }?.wrapImmutable()
     val isLz = author?.get { id } == threadAuthorId
-    val floorLabel = subPostList.get { floor }.takeIf { it > 0 }?.let { "${it}楼" }
     LongClickMenu(
         menuState = menuState,
         menuContent = {
@@ -640,36 +641,7 @@ private fun SubPostItem(
             onOpenSubPosts(subPostList.get { id })
         }
     ) {
-        Column {
-            if (author != null) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.padding(bottom = 2.dp),
-                ) {
-                    Text(
-                        text = StringUtil.getUsernameAnnotatedString(
-                            context,
-                            author.get { name },
-                            author.get { nameShow }
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.body2.copy(
-                            color = ExtendedTheme.colors.primary,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    if (isLz) {
-                        AuthorChip(text = stringResource(id = CoreUiR.string.tip_lz))
-                    }
-                    if (floorLabel != null) {
-                        AuthorChip(text = floorLabel)
-                    }
-                }
-            }
-            ProvideTextStyle(value = MaterialTheme.typography.body2.copy(color = ExtendedTheme.colors.text)) {
+        ProvideTextStyle(value = MaterialTheme.typography.body2.copy(color = ExtendedTheme.colors.text)) {
             PbContentText(
                 text = subPostContent,
                 modifier = modifier,
@@ -678,10 +650,23 @@ private fun SubPostItem(
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 4,
                 lineSpacing = 0.4.sp,
-                )
+                inlineContent = buildMap {
+                    if (isLz) {
+                        put(
+                            "Lz",
+                            buildChipInlineContent(stringResource(id = CoreUiR.string.tip_lz))
+                        )
+                    }
+                    if (floorLabel != null) {
+                        put(
+                            "Floor",
+                            buildChipInlineContent(floorLabel)
+                        )
+                    }
+                },
+            )
         }
     }
-}
 }
 
 @Composable
