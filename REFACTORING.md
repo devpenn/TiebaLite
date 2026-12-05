@@ -1333,3 +1333,60 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 | proto / Room schema / version.properties | 本轮无 diff |
 
 真机重登由编排者安排用户复测；预期协议/资料拉取失败时 LoginPage 显示“登录失败：原因”，成功时入库完整 uid/name/tbs/portrait。
+
+## 批量真机缺陷修复 D5/D6/D7（2026-12-05）
+
+### D5：登录请求失败被 ConnectivityInterceptor 遮蔽
+
+#### 缺陷
+用户 5G 在线、其他请求正常，但登录报“登录失败：未知错误”。日志 14:38:31 显示 `NoConnectivityException(message=无互联网连接)`，无 `Caused by`；真实 IOException 在 branch 2 被包装后丢失。
+
+#### 根因与裁决
+1. 原拦截器用 `NetworkRuntime.isNetworkConnected()`，App 绑定的是 top-level `isNetworkConnected()`，该函数要求 `NET_CAPABILITY_VALIDATED`。系统校验态瞬时为 false 时，真实底层 IOException 会被错误归类为无网并遮蔽。
+2. 裁决：拦截器内不能只凭 VALIDATED 判定“无网”。这里改绑 `NetworkUtil.isNetworkConnected(context)`（active network `isConnected`），作为拦截器分类用的低层接口连通兜底；只有低层确实离线才包装 `NoConnectivityException`。这样校验态抖动时不会吞掉原始异常，真实错误继续穿透到 LoginPage catch。
+3. `PARTIALLY_VALIDATED` 不采用：public Android SDK 无稳定可见常量；与其扩大“无网”分类，不如让未确认连通态保留原始异常。
+
+#### 修复
+- `ConnectivityInterceptor` 两个包装分支都调用 `initCause(original)`。
+- branch 2 增加 `Log.w(TAG, "ConnectivityInterceptor masked: <class>: <msg>", original)`，下次登录可直接抓真实根因。
+- `CoreRuntimeBindings` 将 `NetworkRuntime.isNetworkConnected` 从严格 VALIDATED 版本切到低层 `NetworkUtil.isNetworkConnected(context)`。
+- 真实底层原因待用户下次登录复现后从 logcat 提取；当前不能声称已知真实网络根因。
+
+提交：`1c84bed2 fix: preserve masked connectivity causes`。
+
+### D6：`ForumHistoryExtra` 序列化器缺失
+
+#### 缺陷与根因
+14:19:45 报 `Serializer for class 'ForumHistoryExtra' is not found`。模型在 P5 已迁入 `:core-model` 且已有 `@Serializable`，但 `:core-model` 使用 `tieba-kotlin-jvm` convention，未应用 Kotlin serialization 编译插件，编译器不会生成 serializer，运行期查找失败。
+
+#### 审计与修复
+- `core-model` 内 kotlinx 序列化模型共 3 个：`ForumHistoryExtra`、`HistoryForumItem`、`ThreadHistoryInfoBean`，均已有 `@Serializable`。
+- `EmoticonCache` 等其余 model 未发现 kotlinx JSON 消费点，不需要补。
+- 给 `:core-model` 应用 `libs.plugins.kotlin.serialization`。
+- 编译验证生成 3 个 `$$serializer` class，包含 `ForumHistoryExtra$$serializer`。
+
+提交：`e7340f34 fix: enable core model serialization`。
+
+### D7：UserViewModel Producer 空值炸断
+
+#### 缺陷与根因
+14:19:37 / 14:24:11 两次 `IllegalStateException: Required value was null`。实际类型位于 `feature-main` 的 main/user `UserViewModel`（非 `feature-user` 页面 ViewModel）：`UserPartialChangeProducer` 中 `checkNotNull(profile.data_?.user)`。部分响应/加载态下 `data_?.user` 可为 null，抛错进入异常路径导致该刷新流不产出有效 partial。
+
+#### 修复
+- 移除 `checkNotNull`。
+- `user == null` 时返回 `Refresh.Failure("用户资料为空")`，不修改、不入库 account。
+- 有 user 时保持原有字段映射、`DatabaseUtil.updateAccount` 与 `Refresh.Success` 语义。
+
+提交：`1a3716a4 fix: handle missing user profile state`。
+
+### 门 / 红线
+
+| 门 / 审计 | 结果 |
+|---|---|
+| `:core-model:compileKotlin` | PASS，3 个 kotlinx serializer 生成 |
+| `clean assembleDebug` | PASS（最终 2m53s 综合门内） |
+| `assembleRelease` | PASS，R8 执行，`isShrinkResources=false` |
+| `testDebugUnitTest` | PASS |
+| MVI grep | 无 `stateIn(...WhileSubscribed...)` |
+| core/feature→app | 无 `project(":app")` |
+| proto / Room schema / version.properties | 本轮无 diff |
