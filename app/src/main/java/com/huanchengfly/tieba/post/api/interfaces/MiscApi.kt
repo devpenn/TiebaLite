@@ -2,6 +2,7 @@ package com.huanchengfly.tieba.post.api.interfaces
 
 import com.huanchengfly.tieba.post.api.models.GetForumListBean
 import com.huanchengfly.tieba.post.api.models.MSignBean
+import com.huanchengfly.tieba.post.api.models.Sync
 import kotlinx.coroutines.flow.Flow
 
 interface MiscApi {
@@ -18,4 +19,7 @@ interface MiscApi {
         forumIds: String,
         tbs: String
     ): Flow<MSignBean>
+
+
+    fun syncFlow(clientId: String? = null): Flow<Sync>
 }

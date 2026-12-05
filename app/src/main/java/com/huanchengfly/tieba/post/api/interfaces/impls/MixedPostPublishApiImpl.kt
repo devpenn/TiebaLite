@@ -257,4 +257,30 @@ object MixedPostPublishApiImpl : PostPublishApi {
                     clientVersion = ClientVersion.TIEBA_V12_POST
                 )
             )
+
+
+    override fun addPollPost(forumId: Long?, threadId: Long, option: String): Flow<CommonResponse> =
+        RetrofitTiebaApi.HYBRID_TIEBA_API.addPollPost(
+            forumId,
+            threadId,
+            option
+        )
+
+
+    override fun addPollPostProtobuf(
+        forumId: Long?,
+        threadId: Long,
+        option: String
+    ): Flow<AddPollPostReponse> =
+        RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_POST_API.addPollPostProtobuf(
+            buildProtobufRequestBody(
+                AddPollPostRequest(
+                    AddPollPostRequestDate(
+                        forum_id = forumId ?: 0L,
+                        thread_id = threadId,
+                        options = option,
+                    )
+                )
+            )
+        )
 }

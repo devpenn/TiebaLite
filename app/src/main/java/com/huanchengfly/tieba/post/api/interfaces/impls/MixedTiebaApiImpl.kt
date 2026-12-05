@@ -28,6 +28,7 @@ import com.huanchengfly.tieba.post.api.interfaces.ForumProtoApi
 import com.huanchengfly.tieba.post.api.interfaces.PostPublishApi
 import com.huanchengfly.tieba.post.api.interfaces.ThreadContentApi
 import com.huanchengfly.tieba.post.api.interfaces.UserProfileApi
+import com.huanchengfly.tieba.post.api.interfaces.UserActionApi
 import com.huanchengfly.tieba.post.api.interfaces.ThreadStoreApi
 import com.huanchengfly.tieba.post.api.models.AgreeBean
 import com.huanchengfly.tieba.post.api.models.CheckReportBean
@@ -166,18 +167,13 @@ import java.io.FileInputStream
 import java.io.IOException
 import java.net.URLEncoder
 
-object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl, FeedApi by MixedFeedApiImpl, MiscApi by MixedMiscApiImpl, ForumPageApi by MixedForumPageApiImpl, ForumProtoApi by MixedForumProtoApiImpl, WebApi by MixedWebApiImpl, MessageApi by MixedMessageApiImpl, SearchApi by MixedSearchApiImpl, AuthProfileApi by MixedAuthProfileApiImpl, ForumInteractionApi by MixedForumInteractionApiImpl, ThreadContentApi by MixedThreadContentApiImpl, PostPublishApi by MixedPostPublishApiImpl, UserProfileApi by MixedUserProfileApiImpl {
+object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl, FeedApi by MixedFeedApiImpl, MiscApi by MixedMiscApiImpl, ForumPageApi by MixedForumPageApiImpl, ForumProtoApi by MixedForumProtoApiImpl, WebApi by MixedWebApiImpl, MessageApi by MixedMessageApiImpl, SearchApi by MixedSearchApiImpl, AuthProfileApi by MixedAuthProfileApiImpl, ForumInteractionApi by MixedForumInteractionApiImpl, ThreadContentApi by MixedThreadContentApiImpl, PostPublishApi by MixedPostPublishApiImpl, UserProfileApi by MixedUserProfileApiImpl, UserActionApi by MixedUserActionApiImpl {
 
 
 
 
 
 
-
-
-
-    override fun syncFlow(clientId: String?): Flow<Sync> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.sync(clientId)
 
 
     override fun pbPageFlow(
@@ -282,49 +278,4 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
 
 
 
-    override fun setUserBlackFlow(
-        blackUid: Long,
-        tbs: String,
-        permList: PermissionListBean
-    ): Flow<CommonResponse> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.setUserBlackFlow(
-            blackUid,
-            tbs,
-            permList.toJson()
-        )
-
-
-    override fun getUserBlackInfoFlow(
-        blackUid: Long
-    ): Flow<GetUserBlackInfoBean> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.getUserBlackFlow(
-            blackUid
-        )
-
-
-
-    override fun addPollPost(forumId: Long?, threadId: Long, option: String): Flow<CommonResponse> =
-        RetrofitTiebaApi.HYBRID_TIEBA_API.addPollPost(
-            forumId,
-            threadId,
-            option
-        )
-
-
-    override fun addPollPostProtobuf(
-        forumId: Long?,
-        threadId: Long,
-        option: String
-    ): Flow<AddPollPostReponse> =
-        RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_POST_API.addPollPostProtobuf(
-            buildProtobufRequestBody(
-                AddPollPostRequest(
-                    AddPollPostRequestDate(
-                        forum_id = forumId ?: 0L,
-                        thread_id = threadId,
-                        options = option,
-                    )
-                )
-            )
-        )
 }

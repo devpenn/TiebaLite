@@ -83,4 +83,31 @@ interface PostPublishApi {
         isHide: Int,
         isTitle: Int,
     ): Flow<AddThreadResponse>
+
+
+
+    /**
+     * 投票
+     * @param forumId 吧ID
+     * @param threadId 贴ID
+     * @param option 选项
+     */
+    fun addPollPost(
+        forumId: Long?,
+        threadId: Long,
+        option: String,
+    ): Flow<CommonResponse>
+
+
+    /**
+     * 投票
+     * @param forumId 吧ID
+     * @param threadId 贴ID
+     * @param option 选项
+     */
+    fun addPollPostProtobuf(
+        forumId: Long?,
+        threadId: Long,
+        option: String,
+    ): Flow<AddPollPostReponse>
 }
