@@ -836,3 +836,18 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 4. 绑定 `MainFeatureRuntime`（CUID/night mode/switch）、`EditProfileHostRuntime`（photo picker intent/storage/status/navigation bars）、`HostActionRuntime.pinShortcut`；forum 局部 shortcut 实现上提 core-ui，删除 forum 局部版。
 5. `ThreadItemData/distinctById` 统一到 `core-ui/ui.models`，删除 main/forum/app 三份重复。
 6. 新增 `tieba-android-feature` convention plugin，固化 feature 通用 serialization/parcelize/KSP destinations/Compose/icons/Lottie/ConstraintLayout/SystemUIBars/Sketch 依赖；六域 feature build 改用该 plugin。
+
+### P8 v3 最终三道门
+
+| 门 | 结果 |
+|---|---|
+| `./gradlew clean assembleDebug` | PASS |
+| `./gradlew assembleRelease` | PASS，R8 执行，release `isMinifyEnabled=true` / `isShrinkResources=false` |
+| `./gradlew testDebugUnitTest` | PASS |
+| MVI grep | 无 `stateIn(...WhileSubscribed...)` |
+| compatibility grep | 无 SearchDestinationCompatibility / ForumDestinationExports / UserDestinationCompatibility / FallbackRoutes / LaneMainStartSeed |
+| proto/schema/version | 本轮无 diff |
+
+## 当前状态（最新）
+**P8 第二波可派发：misc → thread。**
+两份任务书已按 v3 基座、HostActionRuntime、统一 ThreadItemData、feature convention plugin、资源清理策略更新；thread 保持最后单独执行。
