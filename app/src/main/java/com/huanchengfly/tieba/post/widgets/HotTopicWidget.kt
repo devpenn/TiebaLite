@@ -2,6 +2,8 @@ package com.huanchengfly.tieba.post.widgets
 
 import android.content.Context
 import android.content.Intent
+import android.appwidget.AppWidgetManager
+import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -124,14 +126,40 @@ abstract class HotTopicWidgetBase internal constructor(
 class HotTopicWidget : HotTopicWidgetBase(HotTopicWidgetPreview.narrowTopics(), previewWideLayout = false) {
 }
 
-class HotTopicWidgetReceiver : GlanceAppWidgetReceiver() {
+abstract class HotTopicWidgetReceiverBase : GlanceAppWidgetReceiver() {
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
+    ) {
+        // Glance 1.2 的 super 会带着 newOptions 走内部 resize。
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        // vivo OriginOS 可能在异步 resize 事件上丢帧；再按当前 options 强制 update 一次。
+        val pendingResult = goAsync()
+        CoroutineScope(Dispatchers.Default).launch {
+            try {
+                runCatching {
+                    val appContext = context.applicationContext
+                    val glanceId = GlanceAppWidgetManager(appContext).getGlanceIdBy(appWidgetId)
+                    glanceAppWidget.update(appContext, glanceId)
+                }
+            } finally {
+                pendingResult.finish()
+            }
+        }
+    }
+}
+
+class HotTopicWidgetReceiver : HotTopicWidgetReceiverBase() {
     override val glanceAppWidget: GlanceAppWidget = HotTopicWidget()
 }
 
 class HotTopicWidgetWide : HotTopicWidgetBase(HotTopicWidgetPreview.wideTopics(), previewWideLayout = true) {
 }
 
-class HotTopicWidgetWideReceiver : GlanceAppWidgetReceiver() {
+class HotTopicWidgetWideReceiver : HotTopicWidgetReceiverBase() {
     override val glanceAppWidget: GlanceAppWidget = HotTopicWidgetWide()
 }
 

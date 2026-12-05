@@ -1588,3 +1588,7 @@ thread lane 的定位日志确认 pbPage 协议已成功（`rawPosts=17, replies
 - **真机定位**：`adb logcat` 完整堆栈显示 `CompositionLocal LocalOwner not present`，帧为 `HotTopicWidgetBase.provideGlance$lambda$2`；上游是 Glance `SizeBox`/`ForEachSize`。问题不是 `LocalSize`——它由 Glance 显式 provide——而是 Exact 改造时在 `provideContent` 内读取了 Compose UI 的 `androidx.compose.ui.platform.LocalDensity.current`。Glance 组合环境没有 Compose UI owner，因此抛错并让 `SessionWorker` FAILURE。
 - **修复**：保留 `SizeMode.Exact` 和真实 `LocalSize` 行数计算；把字体缩放改为在 `provideContent` 外从 `context.resources.configuration.fontScale` 读取，再传入组合。删除 `LocalDensity` 依赖，确保 widget 内容只依赖 Glance locals + 普通 Compose runtime。
 - **验证要求**：真机复测需确认不再出现 `LocalOwner not present` / `SessionWorker FAILURE`，并继续覆盖正常高、拉高后的单列与双列。
+
+### 话题榜拉伸尺寸回调兜底（2026-12-05）
+
+`HotTopicWidgetReceiverBase` 覆盖 `onAppWidgetOptionsChanged`：先调用 Glance 原生 resize 处理新 options，再按 `GlanceId` 强制 update 一次；两个 provider Manifest 同步声明 `APPWIDGET_UPDATE_OPTIONS`，覆盖 vivo 拉伸后不主动触发重渲染的场景。
