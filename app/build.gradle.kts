@@ -110,6 +110,12 @@ dependencies {
     implementation(project(":core-api"))
     implementation(project(":core-data"))
     implementation(project(":feature-settings"))
+    api(project(":feature-main"))
+    api(project(":feature-forum"))
+    api(project(":feature-user"))
+    api(project(":feature-search"))
+    api(project(":feature-misc"))
+    api(project(":feature-thread"))
 
     implementation(libs.net.swiftzer.semver.semver)
     implementation(libs.godaddy.color.picker)
