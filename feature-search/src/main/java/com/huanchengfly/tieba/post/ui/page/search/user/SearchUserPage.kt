@@ -1,24 +1,19 @@
-package com.huanchengfly.tieba.post.ui.page.search.forum
+package com.huanchengfly.tieba.post.ui.page.search.user
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.ExperimentalMaterialApi
-import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MarkUnreadChatAlt
-import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.material.pullrefresh.PullRefreshIndicator
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
@@ -29,19 +24,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.huanchengfly.tieba.post.R
-import com.huanchengfly.tieba.post.api.models.SearchForumBean
+import com.huanchengfly.tieba.post.feature.search.R as FeatureSearchR
+import com.huanchengfly.tieba.post.api.models.SearchUserBean
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.onGlobalEvent
 import com.huanchengfly.tieba.post.arch.pageViewModel
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
-import com.huanchengfly.tieba.post.ui.page.destinations.ForumPageDestination
 import com.huanchengfly.tieba.post.ui.page.search.SearchUiEvent
+import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
 import com.huanchengfly.tieba.post.ui.widgets.compose.Chip
 import com.huanchengfly.tieba.post.ui.widgets.compose.ErrorScreen
@@ -49,70 +44,70 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
 import com.huanchengfly.tieba.post.ui.widgets.compose.LocalShouldLoad
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyLazyColumn
 import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
-import com.huanchengfly.tieba.post.ui.widgets.compose.debounceClickable
 import com.huanchengfly.tieba.post.ui.widgets.compose.states.StateScreen
+import com.huanchengfly.tieba.post.utils.StringUtil
 import kotlinx.collections.immutable.persistentListOf
+
 
 @OptIn(ExperimentalMaterialApi::class, ExperimentalFoundationApi::class)
 @Composable
-fun SearchForumPage(
+fun SearchUserPage(
     keyword: String,
-    viewModel: SearchForumViewModel = pageViewModel(),
+    viewModel: SearchUserViewModel = pageViewModel(),
 ) {
     val navigator = LocalNavigator.current
     LazyLoad(loaded = viewModel.initialized) {
-        viewModel.send(SearchForumUiIntent.Refresh(keyword))
+        viewModel.send(SearchUserUiIntent.Refresh(keyword))
         viewModel.initialized = true
     }
     val currentKeyword by viewModel.uiState.collectPartialAsState(
-        prop1 = SearchForumUiState::keyword,
+        prop1 = SearchUserUiState::keyword,
         initial = ""
     )
     val isRefreshing by viewModel.uiState.collectPartialAsState(
-        prop1 = SearchForumUiState::isRefreshing,
+        prop1 = SearchUserUiState::isRefreshing,
         initial = true
     )
     val error by viewModel.uiState.collectPartialAsState(
-        prop1 = SearchForumUiState::error,
+        prop1 = SearchUserUiState::error,
         initial = null
     )
-    val exactMatchForum by viewModel.uiState.collectPartialAsState(
-        prop1 = SearchForumUiState::exactMatchForum,
+    val pullRefreshState = rememberPullRefreshState(
+        refreshing = isRefreshing,
+        onRefresh = { viewModel.send(SearchUserUiIntent.Refresh(keyword)) }
+    )
+    val exactMatch by viewModel.uiState.collectPartialAsState(
+        prop1 = SearchUserUiState::exactMatch,
         initial = null
     )
-    val fuzzyMatchForumList by viewModel.uiState.collectPartialAsState(
-        prop1 = SearchForumUiState::fuzzyMatchForumList,
+    val fuzzyMatch by viewModel.uiState.collectPartialAsState(
+        prop1 = SearchUserUiState::fuzzyMatch,
         initial = persistentListOf()
     )
 
     val showExactMatchResult by remember {
-        derivedStateOf { exactMatchForum != null }
+        derivedStateOf { exactMatch != null }
     }
     val showFuzzyMatchResult by remember {
-        derivedStateOf { fuzzyMatchForumList.isNotEmpty() }
-    }
-
-    val pullRefreshState = rememberPullRefreshState(
-        refreshing = isRefreshing,
-        onRefresh = { viewModel.send(SearchForumUiIntent.Refresh(keyword)) }
-    )
-
-    val isEmpty by remember {
-        derivedStateOf { !showExactMatchResult && !showFuzzyMatchResult }
+        derivedStateOf { fuzzyMatch.isNotEmpty() }
     }
 
     onGlobalEvent<SearchUiEvent.KeywordChanged> {
-        viewModel.send(SearchForumUiIntent.Refresh(it.keyword))
+        viewModel.send(SearchUserUiIntent.Refresh(it.keyword))
     }
     val shouldLoad = LocalShouldLoad.current
     LaunchedEffect(currentKeyword) {
         if (currentKeyword.isNotEmpty() && keyword != currentKeyword) {
             if (shouldLoad) {
-                viewModel.send(SearchForumUiIntent.Refresh(keyword))
+                viewModel.send(SearchUserUiIntent.Refresh(keyword))
             } else {
                 viewModel.initialized = false
             }
         }
+    }
+
+    val isEmpty by remember {
+        derivedStateOf { !showExactMatchResult && !showFuzzyMatchResult }
     }
 
     StateScreen(
@@ -120,7 +115,7 @@ fun SearchForumPage(
         isEmpty = isEmpty,
         isError = error != null,
         isLoading = isRefreshing,
-        onReload = { viewModel.send(SearchForumUiIntent.Refresh(keyword)) },
+        onReload = { viewModel.send(SearchUserUiIntent.Refresh(keyword)) },
         errorScreen = {
             error?.let {
                 val (e) = it
@@ -143,18 +138,23 @@ fun SearchForumPage(
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {
                             Chip(
-                                text = stringResource(id = R.string.title_exact_match),
+                                text = stringResource(id = FeatureSearchR.string.title_exact_match),
                                 invertColor = true
                             )
                         }
                     }
-                    item(key = "ExactMatch") {
-                        SearchForumItem(
-                            item = exactMatchForum!!,
-                            onClick = {
-                                navigator.navigate(ForumPageDestination(exactMatchForum!!.forumName.orEmpty()))
-                            }
-                        )
+                    exactMatch?.let {
+                        item(key = "ExactMatch") {
+                            SearchUserItem(
+                                item = it,
+                                onClick = {
+                                    val id = it.id?.toLongOrNull()
+                                    if (id != null) {
+                                        RouteRuntime.navigateUserProfile(id)
+                                    }
+                                }
+                            )
+                        }
                     }
                 }
                 if (showFuzzyMatchResult) {
@@ -166,16 +166,19 @@ fun SearchForumPage(
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {
                             Chip(
-                                text = stringResource(id = R.string.title_fuzzy_match),
+                                text = stringResource(id = FeatureSearchR.string.title_fuzzy_match_user),
                                 invertColor = false
                             )
                         }
                     }
-                    items(fuzzyMatchForumList, key = { it.forumId ?: it.hashCode() }) {
-                        SearchForumItem(
+                    items(fuzzyMatch, key = { it.id ?: it.hashCode() }) {
+                        SearchUserItem(
                             item = it,
                             onClick = {
-                                navigator.navigate(ForumPageDestination(it.forumName.orEmpty()))
+                                val id = it.id?.toLongOrNull()
+                                if (id != null) {
+                                    RouteRuntime.navigateUserProfile(id)
+                                }
                             }
                         )
                     }
@@ -191,80 +194,43 @@ fun SearchForumPage(
             )
         }
     }
-
 }
 
 @Composable
-private fun SearchForumItem(
-    item: SearchForumBean.ForumInfoBean,
-    iconColor: Color = ExtendedTheme.colors.primary,
+private fun SearchUserItem(
+    item: SearchUserBean.UserBean,
     onClick: () -> Unit,
 ) {
-    val postNumSting = stringResource(id = R.string.forum_concern_num, item.postNum)
-    val concernNumString = stringResource(id = R.string.forum_concern_num, item.concernNum)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .debounceClickable(onClick = onClick)
+            .clickable(onClick = onClick)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Avatar(
-            data = item.avatar,
+            data = StringUtil.getAvatarUrl(item.portrait),
             size = Sizes.Medium,
-            contentDescription = item.forumNameShow
+            contentDescription = item.name
         )
         Column(
-            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-            verticalArrangement = Arrangement.SpaceBetween
+            modifier = Modifier
+                .weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = stringResource(id = R.string.title_forum, item.forumNameShow.orEmpty()),
-                style = MaterialTheme.typography.subtitle1,
-                maxLines = 1,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
+                text = StringUtil.getUsernameAnnotatedString(
+                    LocalContext.current,
+                    item.name.orEmpty(),
+                    item.showNickname
+                ),
+                style = MaterialTheme.typography.subtitle1
             )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                horizontalArrangement = Arrangement.Start,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Chip(
-                    text = item.concernNum,
-                    //invertColor = true,
-                    modifier = Modifier
-                        .padding(end = 4.dp),
-                    prefixIcon = {
-                        Icon(
-                            imageVector = Icons.Default.PersonOutline,
-                            contentDescription = concernNumString
-                        )
-                    },
-                    shape = MaterialTheme.shapes.small
-                )
-                Chip(
-                    text = item.postNum,
-                    //invertColor = true,
-                    modifier = Modifier
-                        .padding(start = 4.dp),
-                    prefixIcon = {
-                        Icon(
-                            imageVector = Icons.Default.MarkUnreadChatAlt,
-                            postNumSting
-                        )
-                    },
-                    shape = MaterialTheme.shapes.small
-                )
-            }
-            if (!item.intro.isNullOrEmpty()) {
+            val intro = item.intro
+            if (!intro.isNullOrEmpty()) {
                 Text(
-                    text = item.slogan.orEmpty(),
+                    text = intro,
                     style = MaterialTheme.typography.body2,
                     maxLines = 1
                 )

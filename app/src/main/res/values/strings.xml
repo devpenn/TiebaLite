@@ -101,6 +101,7 @@
     <string name="topic_index">贴吧话题榜 No.%1$d</string>
     <string name="forum_post_num">帖子数 %1$s</string>
     <string name="forum_concern_num">关注数 %1$s</string>
+    <string name="menu_edit_info">编辑资料</string>
     <string name="button_allow">允许</string>
     <string name="button_denied">禁止</string>
     <string name="title_not_ask">不再询问</string>
@@ -165,15 +166,13 @@
     <string name="hint_reply">回复 %1$s</string>
     <string name="tip_thread_store_update">更新到 %1$s 楼</string>
     <string name="text_load_failed">加载失败</string>
-    <string name="title_search_forum">搜吧</string>
-    <string name="title_search_thread">搜贴</string>
-    <string name="title_search_user">搜人</string>
     <string name="title_search_history">搜索历史</string>
     <string name="title_exact_match">推荐</string>
     <string name="title_fuzzy_match">相关吧</string>
     <string name="title_search_order_new">新贴在前</string>
     <string name="title_search_order_old">旧贴在前</string>
     <string name="title_search_order_relevant">相关度</string>
+    <string name="title_search_filter_only_thread">只看主题贴</string>
     <string name="title_search_filter_all">全部</string>
     <string name="desc_user_avatar">用户 %1</string>
     <string name="my_info_about">关于</string>
@@ -390,7 +389,6 @@
     <string name="button_clear">清除</string>
     <string name="button_search">搜索</string>
     <string name="toast_clear_failure">清除失败 %s</string>
-    <string name="title_fuzzy_match_user">相关用户</string>
     <string name="button_expand_more_history">展开历史</string>
     <string name="button_expand_less_history">收起历史</string>
     <string name="button_clear_all">清除全部</string>
@@ -405,6 +403,9 @@
     <string name="button_open">打开</string>
 
     <string name="desc_search_sug">搜索联想：%s</string>
+    <string name="title_forum_intro">本吧简介</string>
+    <string name="title_forum_rule">本吧吧规</string>
+    <string name="desc_forum_rule">吧规</string>
     <string name="pull_down_to_refresh">继续下拉以刷新</string>
     <string name="release_to_refresh">松手刷新</string>
     <string name="text_login_failed">登录失败 %s</string>

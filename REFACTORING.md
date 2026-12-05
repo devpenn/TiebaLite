@@ -789,3 +789,37 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 
 ### 本轮提交
 `9f753dce`（契约适配）、`3b6d6573`（资源去重与导航兼容桥）。
+## Lane search 报告（2026-12-05）
+
+### 动了什么
+
+1. 将 `app/src/main/java/com/huanchengfly/tieba/post/ui/page/search/**` 的 8 个文件纯 `git mv` 到 `:feature-search` 同包路径；先提交纯移动，再提交最小适配。
+2. `SearchPage` 保持唯一 `@Destination`，KSP 以 `featureSearch` 生成；`featureSearchDestinations` 从空列表切换为生成的 `SearchPageDestination`。`SearchForumPage`、`SearchThreadPage`、`SearchUserPage` 继续作为页面函数随迁，不单独生成目的地。
+3. 跨域导航按契约收口：forum 使用 `FeatureRoutes.forum` + `Direction`；thread 使用 `RouteRuntime.navigateThread`；thread 作者与用户结果使用 `RouteRuntime.navigateUserProfile`。未 import forum/thread/user 生成 destination。
+4. `SearchViewModel` 的 toast 文案从 `App.INSTANCE` 改为 `DataRuntime.requireContext().getString(...)`，源码消费 `FeatureSearchR`；`button_back` 复用 `CoreUiR`。本 lane 源码未发现复制/分享/举报/签到调用点，因此 `HostActionRuntime` 无需接线。
+5. 基座漏配 Hilt ViewModel 与 Compose preview 依赖，`feature-search/build.gradle.kts` 最小补齐 `hilt.android`、`hilt.compiler`、`compose.ui.tooling.preview`。
+6. 删除 app strings 中 11 个迁移后已无 `:app` 引用的搜索专属条目；其余 10 个同名 string 仍被 forum search-post、main/home、thread/history 等未迁域消费，按证据保留。
+7. 因 `:app` main/home/notifications 三个未迁文件仍引用旧 `SearchPageDestination` 符号且超出 search lane 可写范围，`:feature-search` 暂导出同包 typealias 兼容。这只是类型桥，不复制 app 业务实现，也不形成 feature→app。
+
+### Lane search 自验结果
+
+| 门 / 审计 | 结果 |
+|---|---|
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleDebug` | PASS，BUILD SUCCESSFUL in 9s |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleRelease` | PASS，BUILD SUCCESSFUL in 4m15s；R8 执行；既有 Compose tokenization warning |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew testDebugUnitTest` | PASS，16 tests / 0 failures / 0 errors / 0 skipped |
+| 移动审计 | 8 个 search 文件全部 `R100`；纯移动 commit 内容 0 insertions / 0 deletions |
+| MVI grep | feature/search 无 `SharingStarted.WhileSubscribed`；`BaseViewModel` 既有 `SharingStarted.Eagerly` 保留 |
+| proto / Room schema / version.properties | 本轮 diff 为空 |
+| core/feature→app | `feature-search` 与 core 构建脚本无 `project(":app")` |
+| feature→feature | search 源码无 forum/thread/user 生成 destination import |
+
+### 本轮代码提交
+
+`36200a4e`（纯移动）、`cb2b4d3b`（最小适配与资源切换）。
+
+### 待总控处理
+
+1. main/home/notifications 三处 `SearchPageDestination` 旧调用点由总控在 main lane 或导航收口阶段切 `FeatureRoutes.SEARCH`，然后删除 search 的同包 typealias。
+2. 10 个 app/feature 同名 string 与多个未迁域共享：`button_clear_all`、`button_expand_less_history`、`button_expand_more_history`、`hint_search`、`tip_empty`、`title_forum`、`title_search_history`、`toast_clear_failure`、`toast_clear_success`、`toast_delete_failure`；对应 lane 迁移后继续删除 app 副本。
+3. `FeatureRoutes.SEARCH` 当前是字符串契约，feature 内 `SearchPage` 导出走生成 destination；总控可在多 lane 合并后统一决定是否补 route-only 导航 runtime，避免中间 typealias。

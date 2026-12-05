@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.tieba.android.compose.library)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.kotlin.parcelize)
+    alias(libs.plugins.hilt.android)
     alias(libs.plugins.kotlin.ksp)
 }
 
@@ -22,6 +23,7 @@ dependencies {
     implementation(libs.compose.material.icons.core)
     implementation(libs.compose.material.icons.extended)
     implementation(libs.compose.ui)
+    implementation(libs.compose.ui.tooling.preview)
     implementation(libs.airbnb.lottie.compose)
     implementation(libs.androidx.constraintlayout.compose)
     implementation(libs.systemuibars.tweaker)
@@ -31,6 +33,9 @@ dependencies {
     implementation(libs.eygraber.placeholder.material)
     implementation(libs.compose.destinations.core)
     ksp(libs.compose.destinations.ksp)
+
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
 }
 
 ksp {
