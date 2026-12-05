@@ -20,7 +20,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import com.huanchengfly.tieba.post.core.ui.R
+import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
 
 /**
  * A [Text] composable that supports setting its minimum width to width of the specified number of Chinese characters
@@ -47,7 +47,7 @@ fun TextWithMinWidth(
     style: TextStyle = LocalTextStyle.current,
 ) {
     val textMeasurer = rememberTextMeasurer()
-    val singleChar = stringResource(id = R.string.single_chinese_char)
+    val singleChar = stringResource(id = CoreUiR.string.single_chinese_char)
     val context = LocalContext.current
     val singleCharWidth = remember(style, context) {
         textMeasurer.measure(

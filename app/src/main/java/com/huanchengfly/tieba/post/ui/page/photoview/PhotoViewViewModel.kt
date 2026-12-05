@@ -104,7 +104,8 @@ class PhotoViewViewModel :
                 }
 
         private fun PhotoViewUiIntent.Init.producePartialChange(): Flow<PhotoViewPartialChange.Init> {
-            val flow = if (data.data == null) {
+            val pageData = data.data
+            val flow = if (pageData == null) {
                 flowOf(
                     PhotoViewPartialChange.Init.Success(
                         items = data.picItems.mapIndexed { index, item ->
@@ -126,13 +127,13 @@ class PhotoViewViewModel :
             } else {
                 TiebaApi.getInstance()
                     .picPageFlow(
-                        forumId = data.data.forumId.toString(),
-                        forumName = data.data.forumName,
-                        threadId = data.data.threadId.toString(),
-                        seeLz = data.data.seeLz,
-                        picId = data.data.picId,
-                        picIndex = data.data.picIndex.toString(),
-                        objType = data.data.objType,
+                        forumId = pageData.forumId.toString(),
+                        forumName = pageData.forumName,
+                        threadId = pageData.threadId.toString(),
+                        seeLz = pageData.seeLz,
+                        picId = pageData.picId,
+                        picIndex = pageData.picIndex.toString(),
+                        objType = pageData.objType,
                         prev = false
                     )
                     .map<PicPageBean, PhotoViewPartialChange.Init> { picPageBean ->
@@ -140,15 +141,15 @@ class PhotoViewViewModel :
                         val fetchedItems = picPageBean.picList.toPhotoViewItems()
                         val firstItemIndex = fetchedItems.first().overallIndex
                         val localItems =
-                            if (data.data.picIndex == 1) emptyList() else data.picItems.subList(
+                            if (pageData.picIndex == 1) emptyList() else data.picItems.subList(
                                 0,
-                                data.data.picIndex - 1
+                                pageData.picIndex - 1
                             ).mapIndexed { index, item ->
                                 PhotoViewItem(
                                     picId = item.picId,
                                     originUrl = item.originUrl,
                                     url = if (item.showOriginBtn) item.url else null,
-                                    overallIndex = firstItemIndex - (data.data.picIndex - 1 - index),
+                                    overallIndex = firstItemIndex - (pageData.picIndex - 1 - index),
                                     postId = item.postId
                                 )
                             }
@@ -156,15 +157,15 @@ class PhotoViewViewModel :
                         val hasNext = items.last().overallIndex < picAmount
                         val hasPrev = items.first().overallIndex > 1
                         val initialIndex =
-                            items.indexOfFirst { it.picId == data.data.picId }.takeIf { it != -1 }
-                                ?: (data.data.picIndex - 1)
+                            items.indexOfFirst { it.picId == pageData.picId }.takeIf { it != -1 }
+                                ?: (pageData.picIndex - 1)
                         PhotoViewPartialChange.Init.Success(
                             hasPrev = hasPrev,
                             hasNext = hasNext,
                             totalAmount = picAmount,
                             items = items,
                             initialIndex = initialIndex,
-                            loadPicPageData = data.data
+                            loadPicPageData = pageData
                         )
                     }
                     .catch {

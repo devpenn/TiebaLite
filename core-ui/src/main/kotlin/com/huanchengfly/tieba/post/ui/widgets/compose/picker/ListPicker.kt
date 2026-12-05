@@ -19,7 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.huanchengfly.tieba.post.core.ui.R
+import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
 import com.huanchengfly.tieba.post.ui.widgets.compose.ProvideContentColor
 import com.huanchengfly.tieba.post.ui.widgets.compose.TextWithMinWidth
 import kotlinx.collections.immutable.ImmutableList
@@ -37,7 +37,7 @@ fun <ItemValue> ListSinglePicker(
     selectedIndicator: @Composable () -> Unit = {
         Icon(
             imageVector = Icons.Rounded.Check,
-            contentDescription = stringResource(id = R.string.desc_checked)
+            contentDescription = stringResource(id = CoreUiR.string.desc_checked)
         )
     },
     colors: PickerColors = PickerDefaults.pickerColors(),

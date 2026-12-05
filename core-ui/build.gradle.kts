@@ -1,5 +1,7 @@
 plugins {
     alias(libs.plugins.tieba.android.compose.library)
+    alias(libs.plugins.kotlin.parcelize)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -22,6 +24,9 @@ dependencies {
     implementation(libs.androidx.annotation)
     implementation(libs.androidx.recyclerview)
     implementation(libs.airbnb.lottie.compose)
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.ui)
+    implementation(libs.systemuibars.tweaker)
     implementation(libs.androidx.swiperefreshlayout)
     implementation(libs.sketch.core)
     implementation(libs.sketch.compose)
@@ -29,5 +34,6 @@ dependencies {
     implementation(libs.accompanist.drawablepainter)
     implementation(libs.eygraber.placeholder.material)
     implementation(libs.androidx.constraintlayout.compose)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.compose.destinations.core)
 }

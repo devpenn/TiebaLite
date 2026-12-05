@@ -52,7 +52,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
-import com.huanchengfly.tieba.post.core.ui.R
+import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
 import com.huanchengfly.tieba.post.utils.AvatarUrls
 import com.huanchengfly.tieba.post.ui.common.windowsizeclass.LocalWindowSizeClass
 import com.huanchengfly.tieba.post.arch.GlobalEvent
@@ -80,7 +80,7 @@ fun AccountNavIcon(
             painter = rememberDrawablePainter(
                 drawable = ContextCompat.getDrawable(
                     LocalContext.current,
-                    R.drawable.ic_launcher_new_round
+                    CoreUiR.drawable.ic_launcher_new_round
                 )
             ),
             contentDescription = null,
@@ -103,13 +103,13 @@ fun AccountNavIcon(
                         ) {
                             Avatar(
                                 data = AvatarUrls.getAvatarUrl(it.portrait),
-                                contentDescription = stringResource(id = R.string.title_switch_account_long_press),
+                                contentDescription = stringResource(id = CoreUiR.string.title_switch_account_long_press),
                                 size = Sizes.Small,
                             )
                             if (currentAccount.id == it.id) {
                                 Icon(
                                     imageVector = Icons.Rounded.CheckCircle,
-                                    contentDescription = stringResource(id = R.string.desc_current_account),
+                                    contentDescription = stringResource(id = CoreUiR.string.desc_current_account),
                                     tint = Color.White,
                                     modifier = Modifier
                                         .fillMaxSize()
@@ -132,7 +132,7 @@ fun AccountNavIcon(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Add,
-                        contentDescription = stringResource(id = R.string.title_new_account),
+                        contentDescription = stringResource(id = CoreUiR.string.title_new_account),
                         tint = ExtendedTheme.colors.onChip,
                         modifier = Modifier
                             .size(Sizes.Small)
@@ -141,7 +141,7 @@ fun AccountNavIcon(
                             .padding(8.dp),
                     )
                     Spacer(modifier = Modifier.width(16.dp))
-                    Text(text = stringResource(id = R.string.title_new_account))
+                    Text(text = stringResource(id = CoreUiR.string.title_new_account))
                 }
             },
             menuState = menuState,
@@ -151,7 +151,7 @@ fun AccountNavIcon(
             Avatar(
                 data = AvatarUrls.getAvatarUrl(currentAccount.portrait),
                 size = size,
-                contentDescription = stringResource(id = R.string.title_switch_account_long_press)
+                contentDescription = stringResource(id = CoreUiR.string.title_switch_account_long_press)
             )
         }
     }
@@ -186,8 +186,8 @@ fun BackNavigationIcon(onBackPressed: () -> Unit) {
     ProvideContentColor(color = ExtendedTheme.colors.onTopBar) {
         IconButton(onClick = onBackPressed) {
             Icon(
-                imageVector = ImageVector.vectorResource(id = R.drawable.ic_round_arrow_back),
-                contentDescription = stringResource(id = R.string.button_back)
+                imageVector = ImageVector.vectorResource(id = CoreUiR.drawable.ic_round_arrow_back),
+                contentDescription = stringResource(id = CoreUiR.string.button_back)
             )
         }
     }

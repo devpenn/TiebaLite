@@ -4,7 +4,7 @@ import android.content.Context
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import androidx.core.content.ContextCompat
-import com.huanchengfly.tieba.post.core.ui.R
+import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ThemeRuntime
 
 object CoreImagePlaceholder {
@@ -21,7 +21,7 @@ object CoreImagePlaceholder {
         drawable.setColor(
             ContextCompat.getColor(
                 context,
-                if (isNightMode()) R.color.color_place_holder_night else R.color.color_place_holder,
+                if (isNightMode()) CoreUiR.color.color_place_holder_night else CoreUiR.color.color_place_holder,
             ),
         )
         drawable.cornerRadius = radius.toFloat().dpToPx(context)
@@ -33,7 +33,7 @@ object CoreImagePlaceholder {
         drawable.setColor(
             ContextCompat.getColor(
                 context,
-                if (isNightMode()) R.color.color_place_holder_night else R.color.color_place_holder,
+                if (isNightMode()) CoreUiR.color.color_place_holder_night else CoreUiR.color.color_place_holder,
             ),
         )
         drawable.cornerRadius = radius.dpToPx(context)

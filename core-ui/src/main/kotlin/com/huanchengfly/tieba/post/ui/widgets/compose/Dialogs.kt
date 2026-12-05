@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.sp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
 import androidx.constraintlayout.compose.Visibility
-import com.huanchengfly.tieba.post.core.ui.R
+import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
 import com.huanchengfly.tieba.post.ui.common.windowsizeclass.LocalWindowSizeClass
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.windowsizeclass.WindowWidthSizeClass
@@ -117,8 +117,8 @@ fun TimePickerDialog(
     onValueChange: ((String) -> Unit)? = null,
     onCancel: (() -> Unit)? = null,
     is24TimeFormat: Boolean = true,
-    confirmText: String = stringResource(id = R.string.button_sure_default),
-    cancelText: String = stringResource(id = R.string.button_cancel),
+    confirmText: String = stringResource(id = CoreUiR.string.button_sure_default),
+    cancelText: String = stringResource(id = CoreUiR.string.button_cancel),
     content: @Composable (DialogScope.() -> Unit) = {},
 ) {
     var timeVal by remember { mutableStateOf(currentTime) }
@@ -157,7 +157,7 @@ fun AlertDialog(
     dialogState: DialogState,
     modifier: Modifier = Modifier,
     onDismiss: (() -> Unit)? = null,
-    confirmText: String = stringResource(id = R.string.button_ok),
+    confirmText: String = stringResource(id = CoreUiR.string.button_ok),
     title: @Composable (DialogScope.() -> Unit) = {},
     content: @Composable (DialogScope.() -> Unit) = {},
 ) {
@@ -213,8 +213,8 @@ fun ConfirmDialog(
     modifier: Modifier = Modifier,
     onCancel: (() -> Unit)? = null,
     onDismiss: (() -> Unit)? = null,
-    confirmText: String = stringResource(id = R.string.button_sure_default),
-    cancelText: String = stringResource(id = R.string.button_cancel),
+    confirmText: String = stringResource(id = CoreUiR.string.button_sure_default),
+    cancelText: String = stringResource(id = CoreUiR.string.button_cancel),
     title: @Composable (DialogScope.() -> Unit)? = null,
     content: @Composable (DialogScope.() -> Unit) = {},
 ) {
@@ -251,8 +251,8 @@ fun PromptDialog(
     initialValue: String = "",
     onValueChange: (newVal: String, oldVal: String) -> Boolean = { _, _ -> true },
     onCancel: (() -> Unit)? = null,
-    confirmText: String = stringResource(id = R.string.button_sure_default),
-    cancelText: String = stringResource(id = R.string.button_cancel),
+    confirmText: String = stringResource(id = CoreUiR.string.button_sure_default),
+    cancelText: String = stringResource(id = CoreUiR.string.button_cancel),
     title: @Composable (DialogScope.() -> Unit)? = null,
     content: @Composable (DialogScope.() -> Unit) = {},
 ) {

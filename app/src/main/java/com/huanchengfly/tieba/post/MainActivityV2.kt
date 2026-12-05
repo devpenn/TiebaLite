@@ -82,10 +82,13 @@ import com.huanchengfly.tieba.post.services.NotifyJobService
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.page.AggregatedNavGraphs
 import com.huanchengfly.tieba.post.ui.page.thread.ThreadPageExtra
+import com.huanchengfly.tieba.post.ui.page.photoview.PhotoViewActivity
 import com.huanchengfly.tieba.post.LocalDestination
 import com.huanchengfly.tieba.post.ui.page.NavGraphs
 import com.huanchengfly.tieba.post.ui.page.destinations.ForumPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.LoginPageDestination
+import com.huanchengfly.tieba.post.ui.page.destinations.WebViewPageDestination
+import com.huanchengfly.tieba.post.ui.page.destinations.UserProfilePageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.ReplyPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.SubPostsPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
@@ -525,6 +528,20 @@ class MainActivityV2 : BaseComposeActivity() {
                 navController.navigatorProvider += navigator
                 RouteRuntime.onNavigateLogin = {
                     navController.toDestinationsNavigator().navigate(LoginPageDestination)
+                }
+                RouteRuntime.onNavigateWeb = { url, title ->
+                    navController.toDestinationsNavigator().navigate(WebViewPageDestination(url))
+                }
+                RouteRuntime.onNavigateUserProfile = { uid ->
+                    navController.toDestinationsNavigator().navigate(UserProfilePageDestination(uid))
+                }
+                RouteRuntime.onNavigatePhotoView = { _, data ->
+                    data.data?.let { photoView ->
+                        val intent = Intent(this@MainActivityV2, PhotoViewActivity::class.java).apply {
+                            putExtra(PhotoViewActivity.EXTRA_PHOTO_VIEW_DATA, data)
+                        }
+                        startActivity(intent)
+                    }
                 }
                 RouteRuntime.onNavigateThread = { request ->
                     navController.toDestinationsNavigator().navigate(

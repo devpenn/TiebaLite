@@ -45,6 +45,7 @@ import com.huanchengfly.tieba.post.ui.common.theme.compose.ThemeClassifier
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ThemeColorResolver
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ThemeRuntime
 import com.huanchengfly.tieba.post.ui.common.theme.interfaces.ThemeSwitcher
+import com.huanchengfly.tieba.post.ui.page.photoview.PhotoViewActivity
 import com.huanchengfly.tieba.post.ui.widgets.compose.HostUiRuntime
 import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
 import com.huanchengfly.tieba.post.ui.common.theme.utils.ThemeUtils
@@ -55,7 +56,12 @@ import com.huanchengfly.tieba.post.utils.AppIconUtil
 import com.huanchengfly.tieba.post.utils.BlockManager
 import com.huanchengfly.tieba.post.api.NetworkRuntime
 import com.huanchengfly.tieba.post.models.PhotoPathRuntime
+import com.huanchengfly.tieba.post.utils.CoreIoRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.ImageRuntime
+import com.huanchengfly.tieba.post.HostDisplayRuntime
 import com.huanchengfly.tieba.post.utils.FileUtil
+import com.huanchengfly.tieba.post.utils.ImageUtil
+import com.huanchengfly.tieba.post.utils.NetworkUtil
 import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
 import com.huanchengfly.tieba.post.utils.isNetworkConnected
 import com.huanchengfly.tieba.post.toMD5
@@ -115,6 +121,31 @@ class App : Application(), SketchFactory {
         NetworkRuntime.screenHeightProvider = { ScreenInfo.EXACT_SCREEN_HEIGHT }
         NetworkRuntime.screenWidthProvider = { ScreenInfo.EXACT_SCREEN_WIDTH }
         PhotoPathRuntime.realPathFromUri = { context, uri -> FileUtil.getRealPathFromUri(context, uri) }
+        HostDisplayRuntime.density = ScreenInfo.DENSITY
+        HostDisplayRuntime.screenWidth = ScreenInfo.EXACT_SCREEN_WIDTH
+        HostDisplayRuntime.screenHeight = ScreenInfo.EXACT_SCREEN_HEIGHT
+        HostDisplayRuntime.contextProvider = { this }
+        ImageRuntime.shouldLoad = { context: android.content.Context, skipNetworkCheck: Boolean ->
+            val imageLoadSettings =
+                context.appPreferences.imageLoadType?.toIntOrNull() ?: ImageUtil.SETTINGS_SMART_ORIGIN
+            skipNetworkCheck ||
+                imageLoadSettings == ImageUtil.SETTINGS_SMART_ORIGIN ||
+                imageLoadSettings == ImageUtil.SETTINGS_ALL_ORIGIN ||
+                (imageLoadSettings == ImageUtil.SETTINGS_SMART_LOAD && NetworkUtil.isWifiConnected(context))
+        }
+        ImageRuntime.mediaUrl = { context: android.content.Context, isSmallPic: Boolean, originUrl: String, smallPicUrls: List<String?> ->
+            ImageUtil.getUrl(context, isSmallPic, originUrl, *smallPicUrls.toTypedArray())
+        }
+        ImageRuntime.picId = { ImageUtil.getPicId(it) }
+        ImageRuntime.onOpenPhotoView = { context, data ->
+            context.goToActivity<PhotoViewActivity> {
+                putExtra(PhotoViewActivity.EXTRA_PHOTO_VIEW_DATA, data)
+            }
+        }
+        CoreIoRuntime.writeFile = { file: java.io.File, content: String, append: Boolean -> FileUtil.writeFile(file, content, append) }
+        CoreIoRuntime.bitmapToFile = { _: android.content.Context, bitmap: android.graphics.Bitmap, output: java.io.File, format: android.graphics.Bitmap.CompressFormat ->
+            ImageUtil.bitmapToFile(bitmap, output, format).exists()
+        }
         AccountRuntime.authGateway = AccountAuthGatewayBridge()
         CrashUtil.CrashHandler.getInstance().init(this)
         warmUpDataStore()
