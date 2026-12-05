@@ -5,7 +5,6 @@
     <string name="title_user">我</string>
     <string name="title_search">搜索</string>
     <string name="hint_search">发现更多</string>
-    <string name="hint_search_in_ba">在 %1$s 吧内搜索</string>
     <string name="shortcut_oksign">一键签到</string>
     <string name="shortcut_my_collect">我的收藏</string>
     <string name="shortcut_my_message">我的消息</string>
@@ -42,7 +41,6 @@
 
     <string name="toast_reply_success_default">回贴成功</string>
     <string name="toast_add_thread_success_default">发帖成功</string>
-    <string name="toast_add_thread_failed">发帖失败</string>
     <string name="toast_reply_success">回贴成功，经验 +%s</string>
 
 
@@ -61,9 +59,6 @@
     <string name="title_at_me">提到我的</string>
     <string name="text_message_list_item_reply_my_thread">回复我的主题：%1$s</string>
     <string name="title_reply_me">回复我的</string>
-    <string name="title_send_to_desktop">发送到桌面</string>
-    <string name="toast_send_to_desktop_success">已尝试发送快捷方式</string>
-    <string name="toast_send_to_desktop_failed">快捷方式创建失败：%1$s</string>
     <string name="toast_reply_failed">回贴失败(%1$d) %2$s</string>
 
 
@@ -79,19 +74,10 @@
     <string name="tips_message_at">有 %1$s 人提到了你</string>
     <string name="my_info_night">夜间</string>
 
-    <string name="title_unfollow">取消关注</string>
     <string name="tip_no_intro">这个人很懒，什么都没有写</string>
 
-    <string name="toast_unlike_success">取消关注成功</string>
     <string name="toast_unlike_failed">取消关注失败 %1$s</string>
-    <string name="content_top">置顶</string>
-    <string name="tip_forum_header_liked">LV%1$s %2$s</string>
     <string name="title_forum_name">%1$s吧</string>
-    <string name="toast_sign_success">签到成功， 经验 +%1$s。你是今天第 %2$s 个签到的。</string>
-    <string name="button_sign_in">签到</string>
-    <string name="toast_like_success">关注成功，你是第 %s 个关注本吧的</string>
-    <string name="tab_forum_latest">最新</string>
-    <string name="tab_forum_good">精华</string>
     <string name="tip_good">精</string>
     <string name="button_no">否</string>
     <string name="button_yes">是</string>
@@ -138,7 +124,6 @@
 
 
     <string name="toast_clear_success">清除成功啦( •̀ ω •́ )✧</string>
-    <string name="button_retry">重试</string>
     <string name="tip_copy_text">长按自由复制</string>
     <string name="menu_copy">复制</string>
     <string name="button_load_new">加载最新</string>
@@ -219,7 +204,6 @@
     <string name="title_select_color">强调色</string>
     <string name="tip_translucent_theme"><![CDATA[<strong>注意：透明主题当前为实验性特性，可能会存在部分界面显示异常问题。</strong><br>开启后打开界面背景短暂变黑是由于正在加载背景图片，属于正常现象。]]></string>
 
-    <string name="toast_sign_failed">签到失败 %s</string>
     <string name="toast_like_failed">关注失败 %s</string>
     <string name="hint_reply">回复 %1$s</string>
     <string name="tip_thread_store_update">更新到 %1$s 楼</string>
@@ -231,11 +215,9 @@
     <string name="title_search_history">搜索历史</string>
     <string name="title_exact_match">推荐</string>
     <string name="title_fuzzy_match">相关吧</string>
-    <string name="title_search_filter_only_thread">只看主题贴</string>
     <string name="title_search_order_new">新贴在前</string>
     <string name="title_search_order_old">旧贴在前</string>
     <string name="title_search_order_relevant">相关度</string>
-    <string name="title_search_filter_all">全部</string>
     <string name="desc_user_avatar">用户 %1</string>
     <string name="my_info_about">关于</string>
 
@@ -266,7 +248,6 @@
     <string name="text_please_wait">请稍候……</string>
     <string name="title_loading_data">正在加载数据</string>
     <string name="text_oksign_no_signable">没有可签到的吧</string>
-    <string name="title_forum_info">关于本吧</string>
 
 
 
@@ -345,8 +326,6 @@
     <string name="message_request_permission_tip_dialog">授权后，将%1$s</string>
     <string name="usage_webview_location_permission">用于向当前访问的网页提供你的位置信息，以便该网页向你提供相关服务。</string>
 
-    <string name="title_search_post_sort_by_time">时间倒序</string>
-    <string name="title_search_post_sort_by_relevant">相关性排序</string>
     <string name="title_activity_edit_profile">编辑资料</string>
     <string name="button_save_profile">保存修改</string>
     <string name="title_username">用户名</string>
@@ -419,13 +398,7 @@
     <string name="tab_all_hot_thread">总榜</string>
     <string name="hot_num">热度 %s</string>
 
-    <string name="text_stat_threads">贴子</string>
-    <string name="snackbar_agree_fail">点赞失败(%1$d)：%2$s</string>
-    <string name="button_signed_in">已签%d天</string>
-    <string name="btn_search_in_forum">吧内搜索</string>
     <string name="btn_more">更多选项</string>
-    <string name="launcher_not_support_pin_shortcut">启动器不支持创建快捷方式</string>
-    <string name="load_shortcut_icon_fail">加载图标失败</string>
     <string name="delete_store_success">取消收藏成功</string>
     <string name="delete_store_failure">取消收藏失败 %s</string>
     <string name="delete_history_failure">删除历史记录失败 %s</string>
@@ -531,9 +504,6 @@
     <string name="button_open">打开</string>
 
     <string name="desc_search_sug">搜索联想：%s</string>
-    <string name="title_forum_intro">本吧简介</string>
-    <string name="title_forum_rule">本吧吧规</string>
-    <string name="desc_forum_rule">吧规</string>
     <string name="pull_down_to_refresh">继续下拉以刷新</string>
     <string name="release_to_refresh">松手刷新</string>
     <string name="text_stat_agrees">获赞</string>

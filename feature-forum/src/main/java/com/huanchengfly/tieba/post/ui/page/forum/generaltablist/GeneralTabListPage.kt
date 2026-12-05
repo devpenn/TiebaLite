@@ -34,12 +34,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.forum.R as FeatureForumR
 import com.huanchengfly.tieba.post.api.models.protos.FrsTabInfo
 import com.huanchengfly.tieba.post.api.models.protos.ThreadInfo
 import com.huanchengfly.tieba.post.api.models.protos.User
 import com.huanchengfly.tieba.post.api.models.protos.abstractText
-import com.huanchengfly.tieba.post.arch.BaseComposeActivity.Companion.LocalWindowSizeClass
+import com.huanchengfly.tieba.post.ui.common.windowsizeclass.LocalWindowSizeClass
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.onEvent
 import com.huanchengfly.tieba.post.arch.onGlobalEvent
@@ -47,10 +47,8 @@ import com.huanchengfly.tieba.post.arch.pageViewModel
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
 import com.huanchengfly.tieba.post.ui.common.windowsizeclass.WindowWidthSizeClass
-import com.huanchengfly.tieba.post.ui.models.ThreadItemData
+import com.huanchengfly.tieba.post.ui.page.forum.models.ThreadItemData
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
-import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.UserProfilePageDestination
 import com.huanchengfly.tieba.post.ui.widgets.compose.BlockTip
 import com.huanchengfly.tieba.post.ui.widgets.compose.BlockableContent
 import com.huanchengfly.tieba.post.ui.widgets.compose.Chip
@@ -61,6 +59,8 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.LoadMoreLayout
 import com.huanchengfly.tieba.post.ui.widgets.compose.LocalSnackbarHostState
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyLazyColumn
 import com.huanchengfly.tieba.post.ui.widgets.compose.VerticalDivider
+import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.ThreadRouteRequest
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
@@ -133,11 +133,11 @@ fun GeneralTabListPage(
         coroutineScope.launch {
             val snackbarResult = snackbarHostState.showSnackbar(
                 message = context.getString(
-                    R.string.snackbar_agree_fail,
+                    FeatureForumR.string.snackbar_agree_fail,
                     it.errorCode,
                     it.errorMsg
                 ),
-                actionLabel = context.getString(R.string.button_retry)
+                actionLabel = context.getString(FeatureForumR.string.button_retry)
             )
             if (snackbarResult == SnackbarResult.ActionPerformed) {
                 viewModel.send(
@@ -213,8 +213,8 @@ fun GeneralTabListPage(
                     state = lazyListState,
                     items = threadList,
                     onItemClicked = {
-                        navigator.navigate(
-                            ThreadPageDestination(
+                        RouteRuntime.navigateThread(
+                            ThreadRouteRequest(
                                 it.threadId,
                                 forumId = it.forumId,
                                 threadInfo = it
@@ -222,8 +222,8 @@ fun GeneralTabListPage(
                         )
                     },
                     onItemReplyClicked = {
-                        navigator.navigate(
-                            ThreadPageDestination(
+                        RouteRuntime.navigateThread(
+                            ThreadRouteRequest(
                                 it.threadId,
                                 forumId = it.forumId,
                                 scrollToReply = true
@@ -240,7 +240,7 @@ fun GeneralTabListPage(
                         )
                     },
                     onUserClicked = {
-                        navigator.navigate(UserProfilePageDestination(it.id))
+                        RouteRuntime.navigateUserProfile(it.id)
                     }
                 )
             }
@@ -263,7 +263,7 @@ private fun TopThreadItem(
     title: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    type: String = stringResource(id = R.string.content_top),
+    type: String = stringResource(id = FeatureForumR.string.content_top),
 ) {
     Row(
         modifier = modifier
@@ -326,7 +326,7 @@ private fun ThreadList(
         ) { index, (holder, blocked) ->
             BlockableContent(
                 blocked = blocked,
-                blockedTip = { BlockTip(text = { Text(text = stringResource(id = R.string.tip_blocked_thread)) }) },
+                blockedTip = { BlockTip(text = { Text(text = stringResource(id = FeatureForumR.string.tip_blocked_thread)) }) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 8.dp, horizontal = 16.dp),

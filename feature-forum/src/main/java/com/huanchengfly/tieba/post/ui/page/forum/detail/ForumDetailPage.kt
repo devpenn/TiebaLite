@@ -30,7 +30,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.forum.R as FeatureForumR
 import com.huanchengfly.tieba.post.api.models.protos.PbContent
 import com.huanchengfly.tieba.post.api.models.protos.RecommendForumInfo
 import com.huanchengfly.tieba.post.api.models.protos.plainText
@@ -104,7 +104,7 @@ fun ForumDetailPage(
             topBar = {
                 TitleCentredToolbar(
                     title = {
-                        Text(text = stringResource(id = R.string.title_forum_info))
+                        Text(text = stringResource(id = FeatureForumR.string.title_forum_info))
                     },
                     navigationIcon = {
                         BackNavigationIcon {
@@ -150,7 +150,7 @@ private fun ForumDetailContent(
                 contentDescription = null,
             )
             Text(
-                text = stringResource(id = R.string.title_forum, forumInfo.get { forum_name }),
+                text = stringResource(id = FeatureForumR.string.title_forum, forumInfo.get { forum_name }),
                 style = MaterialTheme.typography.h6
             )
         }
@@ -163,18 +163,18 @@ private fun ForumDetailContent(
         ) {
             StatCardItem(
                 statNum = forumInfo.get { member_count },
-                statText = stringResource(id = R.string.text_stat_follow)
+                statText = stringResource(id = FeatureForumR.string.text_stat_follow)
             )
             HorizontalDivider(color = Color(if (ExtendedTheme.colors.isNightMode) 0xFF808080 else 0xFFDEDEDE))
             StatCardItem(
                 statNum = forumInfo.get { thread_count },
-                statText = stringResource(id = R.string.text_stat_threads)
+                statText = stringResource(id = FeatureForumR.string.text_stat_threads)
             )
         }
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Chip(text = stringResource(id = R.string.title_forum_intro))
+            Chip(text = stringResource(id = FeatureForumR.string.title_forum_intro))
             Column {
                 Text(text = forumInfo.get { slogan }, style = MaterialTheme.typography.body1)
                 Text(text = intro, style = MaterialTheme.typography.body1)

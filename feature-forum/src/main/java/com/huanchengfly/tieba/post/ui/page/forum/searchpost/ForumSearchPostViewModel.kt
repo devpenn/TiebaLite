@@ -1,7 +1,7 @@
 package com.huanchengfly.tieba.post.ui.page.forum.searchpost
 
-import com.huanchengfly.tieba.post.App
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.HostDisplayRuntime
+import com.huanchengfly.tieba.post.feature.forum.R as FeatureForumR
 import com.huanchengfly.tieba.post.utils.DatabaseUtil
 import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.api.models.SearchThreadBean
@@ -47,19 +47,19 @@ class ForumSearchPostViewModel @Inject constructor() :
     override fun dispatchEvent(partialChange: ForumSearchPostPartialChange): UiEvent? =
         when (partialChange) {
             is ForumSearchPostPartialChange.DeleteHistory.Failure -> CommonUiEvent.Toast(
-                App.INSTANCE.getString(
-                    R.string.toast_delete_failure,
+                HostDisplayRuntime.context().getString(
+                    FeatureForumR.string.toast_delete_failure,
                     partialChange.error.getErrorMessage()
                 )
             )
 
             is ForumSearchPostPartialChange.ClearHistory.Success -> CommonUiEvent.Toast(
-                App.INSTANCE.getString(R.string.toast_clear_success)
+                HostDisplayRuntime.context().getString(FeatureForumR.string.toast_clear_success)
             )
 
             is ForumSearchPostPartialChange.ClearHistory.Failure -> CommonUiEvent.Toast(
-                App.INSTANCE.getString(
-                    R.string.toast_clear_failure,
+                HostDisplayRuntime.context().getString(
+                    FeatureForumR.string.toast_clear_failure,
                     partialChange.error.getErrorMessage()
                 )
             )

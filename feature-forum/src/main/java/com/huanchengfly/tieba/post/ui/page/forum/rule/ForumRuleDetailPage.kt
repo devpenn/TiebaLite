@@ -18,7 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.forum.R as FeatureForumR
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.getOrNull
 import com.huanchengfly.tieba.post.arch.pageViewModel
@@ -93,7 +93,7 @@ fun ForumRuleDetailPage(
             MyScaffold(
                 topBar = {
                     TitleCentredToolbar(
-                        title = { Text(text = stringResource(id = R.string.title_forum_rule)) },
+                        title = { Text(text = stringResource(id = FeatureForumR.string.title_forum_rule)) },
                         navigationIcon = {
                             BackNavigationIcon {
                                 navigator.navigateUp()

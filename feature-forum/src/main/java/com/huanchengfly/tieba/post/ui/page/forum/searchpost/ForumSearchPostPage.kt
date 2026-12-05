@@ -58,17 +58,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEach
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
+import com.huanchengfly.tieba.post.feature.forum.R as FeatureForumR
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.pageViewModel
 import com.huanchengfly.tieba.post.models.database.SearchPostHistory
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
 import com.huanchengfly.tieba.post.ui.page.ProvideNavigator
-import com.huanchengfly.tieba.post.ui.page.destinations.ForumPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.SubPostsPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.UserProfilePageDestination
+import com.huanchengfly.tieba.post.ui.page.forum.destinations.ForumPageDestination
 import com.huanchengfly.tieba.post.ui.widgets.compose.Button
 import com.huanchengfly.tieba.post.ui.widgets.compose.ClickMenu
 import com.huanchengfly.tieba.post.ui.widgets.compose.ErrorScreen
@@ -82,6 +80,9 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.debounceClickable
 import com.huanchengfly.tieba.post.ui.widgets.compose.picker.ListSinglePicker
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberMenuState
 import com.huanchengfly.tieba.post.ui.widgets.compose.states.StateScreen
+import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.SubPostsRouteRequest
+import com.huanchengfly.tieba.post.ui.widgets.compose.ThreadRouteRequest
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.collections.immutable.ImmutableList
@@ -117,14 +118,14 @@ private fun SearchHistoryList(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = stringResource(id = R.string.title_search_history),
+                text = stringResource(id = FeatureForumR.string.title_search_history),
                 modifier = Modifier
                     .weight(1f),
                 style = MaterialTheme.typography.subtitle1
             )
             if (hasItem) {
                 Text(
-                    text = stringResource(id = R.string.button_clear_all),
+                    text = stringResource(id = FeatureForumR.string.button_clear_all),
                     modifier = Modifier.debounceClickable(onClick = onClear),
                     style = MaterialTheme.typography.button
                 )
@@ -174,7 +175,7 @@ private fun SearchHistoryList(
                     )
                     Text(
                         text = stringResource(
-                            id = if (expanded) R.string.button_expand_less_history else R.string.button_expand_more_history
+                            id = if (expanded) FeatureForumR.string.button_expand_less_history else FeatureForumR.string.button_expand_more_history
                         ),
                         style = MaterialTheme.typography.button,
                         fontWeight = FontWeight.Bold
@@ -190,7 +191,7 @@ private fun SearchHistoryList(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = stringResource(id = R.string.tip_empty),
+                    text = stringResource(id = FeatureForumR.string.tip_empty),
                     color = ExtendedTheme.colors.textDisabled,
                     fontSize = 16.sp
                 )
@@ -291,14 +292,14 @@ fun ForumSearchPostPage(
 
     val sortTypeMapping = remember {
         mapOf(
-            ForumSearchPostSortType.NEWEST to context.getString(R.string.title_search_post_sort_by_time),
-            ForumSearchPostSortType.RELATIVE to context.getString(R.string.title_search_post_sort_by_relevant),
+            ForumSearchPostSortType.NEWEST to context.getString(FeatureForumR.string.title_search_post_sort_by_time),
+            ForumSearchPostSortType.RELATIVE to context.getString(FeatureForumR.string.title_search_post_sort_by_relevant),
         )
     }
     val filterTypeMapping = remember {
         mapOf(
-            ForumSearchPostFilterType.ALL to context.getString(R.string.title_search_filter_all),
-            ForumSearchPostFilterType.ONLY_THREAD to context.getString(R.string.title_search_filter_only_thread),
+            ForumSearchPostFilterType.ALL to context.getString(FeatureForumR.string.title_search_filter_all),
+            ForumSearchPostFilterType.ONLY_THREAD to context.getString(FeatureForumR.string.title_search_filter_only_thread),
         )
     }
     var expanded by remember { mutableStateOf(false) }
@@ -333,7 +334,7 @@ fun ForumSearchPostPage(
                             placeholder = {
                                 Text(
                                     text = stringResource(
-                                        id = R.string.hint_search_in_ba,
+                                        id = FeatureForumR.string.hint_search_in_ba,
                                         forumName
                                     ),
                                     color = ExtendedTheme.colors.onTopBarSurface.copy(alpha = ContentAlpha.medium)
@@ -353,7 +354,7 @@ fun ForumSearchPostPage(
                                 ) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                        contentDescription = stringResource(id = R.string.button_back)
+                                        contentDescription = stringResource(id = CoreUiR.string.button_back)
                                     )
                                 }
                             },
@@ -411,33 +412,33 @@ fun ForumSearchPostPage(
                                     lazyListState = lazyListState,
                                     onItemClick = {
                                         if (it.postInfo != null) {
-                                            navigator.navigate(
-                                                SubPostsPageDestination(
+                                            RouteRuntime.navigateSubPosts(
+                                                SubPostsRouteRequest(
                                                     threadId = it.tid.toLong(),
                                                     subPostId = it.cid.toLong(),
                                                     loadFromSubPost = true
                                                 )
                                             )
                                         } else if (it.mainPost != null) {
-                                            navigator.navigate(
-                                                ThreadPageDestination(
+                                            RouteRuntime.navigateThread(
+                                                ThreadRouteRequest(
                                                     threadId = it.tid.toLong(),
                                                     postId = it.pid.toLong(),
                                                     scrollToReply = true,
                                                 )
                                             )
                                         } else {
-                                            navigator.navigate(
-                                                ThreadPageDestination(
+                                            RouteRuntime.navigateThread(
+                                                ThreadRouteRequest(
                                                     threadId = it.tid.toLong()
                                                 )
                                             )
                                         }
                                     },
                                     onItemUserClick = {
-                                        if(!it.userId.isNullOrEmpty())navigator.navigate(UserProfilePageDestination(
-                                            it.userId.toLong()
-                                        ))
+                                        if (!it.userId.isNullOrEmpty()) {
+                                            RouteRuntime.navigateUserProfile(it.userId.toLong())
+                                        }
                                     },
                                     onItemForumClick = {
                                         navigator.navigate(
@@ -447,8 +448,8 @@ fun ForumSearchPostPage(
                                         )
                                     },
                                     onQuotePostClick = {
-                                        navigator.navigate(
-                                            ThreadPageDestination(
+                                        RouteRuntime.navigateThread(
+                                            ThreadRouteRequest(
                                                 threadId = it.tid,
                                                 postId = it.pid,
                                                 scrollToReply = true
@@ -456,8 +457,8 @@ fun ForumSearchPostPage(
                                         )
                                     },
                                     onMainPostClick = {
-                                        navigator.navigate(
-                                            ThreadPageDestination(
+                                        RouteRuntime.navigateThread(
+                                            ThreadRouteRequest(
                                                 threadId = it.tid,
                                                 scrollToReply = true
                                             )
