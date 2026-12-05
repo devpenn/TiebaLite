@@ -18,6 +18,7 @@ import com.huanchengfly.tieba.post.api.getScreenWidth
 import com.huanchengfly.tieba.post.api.interfaces.ITiebaApi
 import com.huanchengfly.tieba.post.api.interfaces.MessageApi
 import com.huanchengfly.tieba.post.api.interfaces.AuthProfileApi
+import com.huanchengfly.tieba.post.api.interfaces.ForumInteractionApi
 import com.huanchengfly.tieba.post.api.interfaces.SearchApi
 import com.huanchengfly.tieba.post.api.interfaces.ThreadStoreApi
 import com.huanchengfly.tieba.post.api.models.AgreeBean
@@ -157,7 +158,7 @@ import java.io.FileInputStream
 import java.io.IOException
 import java.net.URLEncoder
 
-object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl, MessageApi by MixedMessageApiImpl, SearchApi by MixedSearchApiImpl, AuthProfileApi by MixedAuthProfileApiImpl {
+object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl, MessageApi by MixedMessageApiImpl, SearchApi by MixedSearchApiImpl, AuthProfileApi by MixedAuthProfileApiImpl , ForumInteractionApi by MixedForumInteractionApiImpl {
 
     override fun personalized(loadType: Int, page: Int): Call<PersonalizedBean> =
         RetrofitTiebaApi.MINI_TIEBA_API.personalized(loadType, page)
@@ -208,58 +209,6 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
 
     override fun myProfileAsync(): Deferred<ApiResult<com.huanchengfly.tieba.post.api.models.web.Profile>> =
         RetrofitTiebaApi.WEB_TIEBA_API.myProfileAsync("json", "", "")
-
-
-    override fun opAgree(
-        threadId: String,
-        postId: String,
-        opType: Int
-    ): Call<AgreeBean> =
-        RetrofitTiebaApi.MINI_TIEBA_API.agree(postId, threadId, op_type = opType)
-
-
-    override fun disagree(
-        threadId: String,
-        postId: String,
-        opType: Int
-    ): Call<AgreeBean> =
-        RetrofitTiebaApi.MINI_TIEBA_API.disagree(postId, threadId, op_type = opType)
-
-
-    override fun opAgreeFlow(
-        threadId: String,
-        postId: String,
-        opType: Int,
-        objType: Int,
-        agreeType: Int,
-    ): Flow<AgreeBean> =
-        RetrofitTiebaApi.MINI_TIEBA_API.opAgreeFlow(
-            threadId,
-            postId,
-            opType = opType,
-            objType = objType,
-            agreeType = agreeType
-        )
-
-
-    override fun disagreeFlow(
-        threadId: String,
-        postId: String,
-        opType: Int
-    ): Flow<AgreeBean> =
-        RetrofitTiebaApi.MINI_TIEBA_API.disagreeFlow(postId, threadId, op_type = opType)
-
-
-    override fun forumRecommend(): Call<ForumRecommend> =
-        RetrofitTiebaApi.MINI_TIEBA_API.forumRecommend()
-
-
-    override fun forumRecommendAsync(): Deferred<ApiResult<ForumRecommend>> =
-        RetrofitTiebaApi.MINI_TIEBA_API.forumRecommendAsync()
-
-
-    override fun forumRecommendFlow(): Flow<ForumRecommend> =
-        RetrofitTiebaApi.MINI_TIEBA_API.forumRecommendFlow()
 
 
     override fun forumPage(
@@ -363,116 +312,6 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
     )
 
 
-    override fun unlikeForum(
-        forumId: String,
-        forumName: String,
-        tbs: String
-    ): Call<CommonResponse> = RetrofitTiebaApi.MINI_TIEBA_API.unlikeForum(forumId, forumName, tbs)
-
-
-    override fun unlikeForumFlow(
-        forumId: String,
-        forumName: String,
-        tbs: String
-    ): Flow<CommonResponse> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.unfavolike(forumId, forumName, tbs)
-
-
-    override fun likeForum(
-        forumId: String, forumName: String, tbs: String
-    ): Call<LikeForumResultBean> =
-        RetrofitTiebaApi.MINI_TIEBA_API.likeForum(forumId, forumName, tbs)
-
-
-    override fun likeForumFlow(
-        forumId: String,
-        forumName: String,
-        tbs: String
-    ): Flow<LikeForumResultBean> =
-        RetrofitTiebaApi.MINI_TIEBA_API.likeForumFlow(forumId, forumName, tbs)
-
-
-    override fun signAsync(forumName: String, tbs: String): Deferred<ApiResult<SignResultBean>> =
-        RetrofitTiebaApi.MINI_TIEBA_API.signAsync(forumName, tbs)
-
-
-    override fun signFlow(forumId: String, forumName: String, tbs: String): Flow<SignResultBean> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.signFlow(forumId, forumName, tbs)
-
-
-    override fun delThread(
-        forumId: String,
-        forumName: String,
-        threadId: String,
-        tbs: String
-    ): Call<CommonResponse> =
-        RetrofitTiebaApi.MINI_TIEBA_API.delThread(forumId, forumName, threadId, tbs)
-
-
-    override fun delThreadFlow(
-        forumId: Long,
-        forumName: String,
-        threadId: Long,
-        tbs: String?,
-        delMyThread: Boolean,
-        isHide: Boolean,
-    ): Flow<CommonResponse> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API
-            .delThreadFlow(
-                forumId,
-                forumName,
-                threadId,
-                tbs,
-                deleteMyThread = if (delMyThread) 1 else 0,
-                isFrsMask = if (isHide) 1 else 0
-            )
-
-
-    override fun delPost(
-        forumId: String,
-        forumName: String,
-        threadId: String,
-        postId: String,
-        tbs: String,
-        isFloor: Boolean,
-        delMyPost: Boolean
-    ): Call<CommonResponse> =
-        RetrofitTiebaApi.MINI_TIEBA_API.delPost(
-            forumId,
-            forumName,
-            threadId,
-            postId,
-            tbs,
-            is_floor = if (isFloor) 1 else 0,
-            src = if (isFloor) 3 else 1,
-            is_vip_del = if (delMyPost) 0 else 1,
-            delete_my_post = if (delMyPost) 1 else 0
-        )
-
-
-    override fun delPostFlow(
-        forumId: Long,
-        forumName: String,
-        threadId: Long,
-        postId: Long,
-        tbs: String?,
-        isFloor: Boolean,
-        delMyPost: Boolean
-    ): Flow<CommonResponse> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API
-            .delPostFlow(
-                forumId,
-                forumName,
-                threadId,
-                postId,
-                isFloor = if (isFloor) 1 else 0,
-                src = if (isFloor) 3 else 1,
-                isVipDel = if (delMyPost) 0 else 1,
-                deleteMyPost = if (delMyPost) 1 else 0,
-                tbs = tbs
-            )
-
-
     override fun threadContent(
         threadId: String, page: Int, seeLz: Boolean, reverse: Boolean
     ): Call<ThreadContentBean> = RetrofitTiebaApi.OFFICIAL_TIEBA_API.threadContent(
@@ -523,86 +362,6 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
             r = if (reverse) "1" else null,
             lz = if (seeLz) 1 else 0
         )
-
-
-    override fun submitDislike(
-        dislikeBean: DislikeBean,
-        stoken: String
-    ): Call<CommonResponse> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.submitDislike(
-            listOf(dislikeBean).toJson(),
-            stoken = stoken
-        )
-
-
-    override fun submitDislikeFlow(dislikeBean: DislikeBean): Flow<CommonResponse> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.submitDislikeFlow(listOf(dislikeBean).toJson())
-
-
-    override fun follow(
-        portrait: String, tbs: String
-    ): Call<CommonResponse> = RetrofitTiebaApi.WEB_TIEBA_API.follow(
-        "https://tieba.baidu.com/i/?portrait=${
-            URLEncoder.encode(
-                portrait,
-                "UTF-8"
-            )
-        }&cuid=&auth=&uid=&ssid=&from=&uid=&pu=&bd_page_type=2&auth=&originid=&mo_device=1&tbs=${tbs}&action=follow&op=follow"
-    )
-
-
-    override fun unfollow(
-        portrait: String,
-        tbs: String
-    ): Call<CommonResponse> = RetrofitTiebaApi.WEB_TIEBA_API.follow(
-        "https://tieba.baidu.com/i/?portrait=${
-            URLEncoder.encode(
-                portrait,
-                "UTF-8"
-            )
-        }&cuid=&auth=&uid=&ssid=&from=&uid=&pu=&bd_page_type=2&auth=&originid=&mo_device=1&tbs=${tbs}&action=follow&op=unfollow"
-    )
-
-
-    override fun followFlow(
-        portrait: String,
-        tbs: String
-    ): Flow<FollowBean> = RetrofitTiebaApi.OFFICIAL_TIEBA_API.followFlow(portrait, tbs)
-
-
-    override fun unfollowFlow(
-        portrait: String,
-        tbs: String
-    ): Flow<CommonResponse> = RetrofitTiebaApi.OFFICIAL_TIEBA_API.unfollowFlow(portrait, tbs)
-
-
-    override fun followListFlow(page: Int, uid: Long?): Flow<FollowListBean> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.followListFlow(page, uid)
-
-
-    override fun getAllFollowFlow(uid: Long?): Flow<FollowListBean> = flow {
-        var currentPage = 1
-        var hasMore = true
-        var finalBean: FollowListBean? = null
-        val allUsers = mutableListOf<FollowListBean.FollowUserBean>()
-
-
-        while (hasMore) {
-            val response = followListFlow(currentPage, uid).first()
-            if (finalBean == null) {
-                finalBean = response
-            }
-            allUsers.addAll(response.followList)
-            hasMore = response.hasMore == 1
-            currentPage++
-        }
-
-        finalBean?.apply {
-            this.followList = allUsers
-        }?.let {
-            emit(it)
-        }
-    }.flowOn(Dispatchers.IO)
 
 
     override fun topicDetailFlow(
