@@ -125,7 +125,7 @@ fun NotificationsListPage(
                                             navigator.navigate(
                                                 SubPostsPageDestination(
                                                     threadId = info.threadId!!.toLong(),
-                                                    //postId = if (info.quotePid != null) info.quotePid.toLong() else 0,
+                                                    //postId = info.quotePid?.toLong() ?: 0,
                                                     //quotePid引用不确定，可能为postId，也可能未subPostId,导致子楼加载失败或者子回复异常
                                                     //先传0，在子楼页面获取正确的postId
                                                     postId = 0,
@@ -145,23 +145,24 @@ fun NotificationsListPage(
                                     .padding(horizontal = 16.dp, vertical = 12.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                if (info.replyer != null) {
+                                val replyer = info.replyer
+                                if (replyer != null) {
                                     UserHeader(
                                         avatar = {
                                             Avatar(
-                                                data = StringUtil.getAvatarUrl(info.replyer.portrait),
+                                                data = StringUtil.getAvatarUrl(replyer.portrait),
                                                 size = Sizes.Small,
                                                 contentDescription = null
                                             )
                                         },
                                         name = {
                                             Text(
-                                                text = info.replyer.nameShow ?: info.replyer.name
+                                                text = replyer.nameShow ?: replyer.name
                                                 ?: ""
                                             )
                                         },
                                         onClick = {
-                                            navigator.navigate(UserProfilePageDestination(info.replyer.id!!.toLong()))
+                                            navigator.navigate(UserProfilePageDestination(replyer.id!!.toLong()))
                                         },
                                         desc = {
                                             Text(
@@ -197,7 +198,7 @@ fun NotificationsListPage(
                                                     navigator.navigate(
                                                         SubPostsPageDestination(
                                                             threadId = info.threadId!!.toLong(),
-                                                            postId = if (info.quotePid != null) info.quotePid.toLong() else 0,
+                                                            postId = info.quotePid?.toLong() ?: 0,
                                                             subPostId = info.postId!!.toLong(),
                                                             loadFromSubPost = true
                                                         )

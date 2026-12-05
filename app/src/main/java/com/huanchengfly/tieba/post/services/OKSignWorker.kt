@@ -197,13 +197,14 @@ class OKSignWorker(
         current: Int,
         total: Int
     ) {
+        val userInfo = signResultBean.userInfo
         updateNotification(
             getString(R.string.title_signing_progress, signDataBean.userName, current + 1, total),
-            if (signResultBean.userInfo?.signBonusPoint != null)
+            if (userInfo?.signBonusPoint != null)
                 getString(
                     R.string.text_singing_progress_exp,
                     signDataBean.forumName,
-                    signResultBean.userInfo.signBonusPoint
+                    userInfo.signBonusPoint
                 )
             else
                 getString(R.string.text_singing_progress, signDataBean.forumName)

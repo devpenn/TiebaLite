@@ -147,9 +147,11 @@ object BlockManager {
             author_id.takeIf { it != 0L } ?: (author?.id ?: -1),
             author?.let { currentAuthor -> currentAuthor.name.ifEmpty { currentAuthor.nameShow } })
 
-    fun MessageListBean.MessageInfoBean.shouldBlock(): Boolean =
-        shouldBlock(content.orEmpty()) || shouldBlock(
-            this.replyer?.id?.toLongOrNull() ?: -1,
-            this.replyer?.name?.ifEmpty { this.replyer.nameShow }
+    fun MessageListBean.MessageInfoBean.shouldBlock(): Boolean {
+        val replyer = replyer
+        return shouldBlock(content.orEmpty()) || shouldBlock(
+            replyer?.id?.toLongOrNull() ?: -1,
+            replyer?.name?.ifEmpty { replyer.nameShow }
         )
+    }
 }

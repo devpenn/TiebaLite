@@ -101,23 +101,25 @@ class ForumViewModel @Inject constructor() :
         private fun ForumUiIntent.SignIn.produceLoadPartialChange() =
             TiebaApi.getInstance().signFlow("$forumId", forumName, tbs)
                 .map { signResultBean ->
-                    if (signResultBean.userInfo?.signBonusPoint != null &&
-                        signResultBean.userInfo.levelUpScore != null &&
-                        signResultBean.userInfo.contSignNum != null &&
-                        signResultBean.userInfo.userSignRank != null &&
-                        signResultBean.userInfo.isSignIn != null &&
-                        signResultBean.userInfo.levelName != null &&
-                        signResultBean.userInfo.allLevelInfo.isNotEmpty()
+                    val userInfo = signResultBean.userInfo
+                    if (userInfo?.signBonusPoint != null &&
+                        userInfo.levelUpScore != null &&
+                        userInfo.contSignNum != null &&
+                        userInfo.userSignRank != null &&
+                        userInfo.isSignIn != null &&
+                        userInfo.levelName != null &&
+                        userInfo.allLevelInfo.isNotEmpty()
                     ) {
-                        val levelUpScore = signResultBean.userInfo.levelUpScore.toInt()
+                        val levelUpScore = userInfo.levelUpScore!!.toInt()
+                        val levelName = userInfo.levelName!!
                         ForumPartialChange.SignIn.Success(
-                            signResultBean.userInfo.signBonusPoint.toInt(),
+                            userInfo.signBonusPoint!!.toInt(),
                             levelUpScore,
-                            signResultBean.userInfo.contSignNum.toInt(),
-                            signResultBean.userInfo.userSignRank.toInt(),
-                            signResultBean.userInfo.isSignIn.toInt(),
-                            signResultBean.userInfo.allLevelInfo.last { it.score.toInt() < levelUpScore }.id.toInt(),
-                            signResultBean.userInfo.levelName
+                            userInfo.contSignNum!!.toInt(),
+                            userInfo.userSignRank!!.toInt(),
+                            userInfo.isSignIn!!.toInt(),
+                            userInfo.allLevelInfo.last { it.score.toInt() < levelUpScore }.id.toInt(),
+                            levelName
                         )
                     } else ForumPartialChange.SignIn.Failure(NullPointerException("未知错误"))
                 }
