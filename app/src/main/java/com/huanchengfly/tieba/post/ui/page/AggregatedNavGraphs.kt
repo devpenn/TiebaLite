@@ -4,6 +4,7 @@ import androidx.compose.material.ExperimentalMaterialApi
 import com.huanchengfly.tieba.post.feature.forum.navigation.featureForumDestinations
 import com.huanchengfly.tieba.post.feature.main.navigation.featureMainDestinations
 import com.huanchengfly.tieba.post.feature.misc.navigation.featureMiscDestinations
+import com.huanchengfly.tieba.post.ui.widgets.compose.FeatureRoutes
 import com.huanchengfly.tieba.post.feature.search.navigation.featureSearchDestinations
 import com.huanchengfly.tieba.post.feature.settings.navigation.exportedFeatureSettingsDestinations
 import com.huanchengfly.tieba.post.feature.thread.navigation.featureThreadDestinations
@@ -20,7 +21,10 @@ object AggregatedNavGraphs {
     val root: NavGraphSpec = object : NavGraphSpec {
         override val route: String = NavGraphs.root.route
         override val baseRoute: String = NavGraphs.root.baseRoute
-        override val startRoute = NavGraphs.root.startRoute
+        // Main 页迁移后固定使用 feature-main 导出的 MainPage；迁移前回落到 app start。
+        override val startRoute =
+            featureMainDestinations.firstOrNull { it.route == FeatureRoutes.MAIN }
+                ?: NavGraphs.root.startRoute
         override val destinationsByRoute: Map<String, DestinationSpec<*>> =
             NavGraphs.root.destinationsByRoute + (
                 exportedFeatureSettingsDestinations +
