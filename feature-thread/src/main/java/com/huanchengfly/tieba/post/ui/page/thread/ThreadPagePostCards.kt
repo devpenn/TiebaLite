@@ -114,7 +114,7 @@ onDeletePost: (ImmutableHolder<Post>) -> Unit,
                         postId = item.get { id },
                         subPostId = it,
                             loadFromSubPost = false,
-                            isSheet = it == 0L,
+                            isSheet = true,
                     )
                 )
             }
