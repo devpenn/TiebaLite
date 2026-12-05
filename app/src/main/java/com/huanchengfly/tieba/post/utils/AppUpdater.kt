@@ -18,6 +18,7 @@ import net.swiftzer.semver.SemVer
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.TimeUnit
 
@@ -128,7 +129,7 @@ object AppUpdater {
         if (remote > local) {
             UpdateInfo(
                 version = tag,
-                body = cleanReleaseNotes(latest.optString("body")),
+                body = cleanReleaseNotes(latest.optStringBody()),
                 apkUrl = apkUrl,
             )
         } else {
@@ -233,3 +234,9 @@ object AppUpdater {
         return lines.take(24).joinToString("\n")
     }
 }
+
+private fun JSONObject.optStringBody(): String =
+    takeIf { has("body") && !isNull("body") }
+        ?.optString("body")
+        ?.takeUnless { it.isBlank() || it.equals("null", ignoreCase = true) }
+        .orEmpty()
