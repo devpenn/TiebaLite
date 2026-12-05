@@ -20,6 +20,8 @@ import com.huanchengfly.tieba.post.api.interfaces.MessageApi
 import com.huanchengfly.tieba.post.api.interfaces.AuthProfileApi
 import com.huanchengfly.tieba.post.api.interfaces.ForumInteractionApi
 import com.huanchengfly.tieba.post.api.interfaces.SearchApi
+import com.huanchengfly.tieba.post.api.interfaces.FeedApi
+import com.huanchengfly.tieba.post.api.interfaces.MiscApi
 import com.huanchengfly.tieba.post.api.interfaces.WebApi
 import com.huanchengfly.tieba.post.api.interfaces.ForumPageApi
 import com.huanchengfly.tieba.post.api.interfaces.ForumProtoApi
@@ -164,121 +166,8 @@ import java.io.FileInputStream
 import java.io.IOException
 import java.net.URLEncoder
 
-object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl, ForumPageApi by MixedForumPageApiImpl, ForumProtoApi by MixedForumProtoApiImpl, WebApi by MixedWebApiImpl, MessageApi by MixedMessageApiImpl, SearchApi by MixedSearchApiImpl, AuthProfileApi by MixedAuthProfileApiImpl, ForumInteractionApi by MixedForumInteractionApiImpl, ThreadContentApi by MixedThreadContentApiImpl, PostPublishApi by MixedPostPublishApiImpl, UserProfileApi by MixedUserProfileApiImpl {
+object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl, FeedApi by MixedFeedApiImpl, MiscApi by MixedMiscApiImpl, ForumPageApi by MixedForumPageApiImpl, ForumProtoApi by MixedForumProtoApiImpl, WebApi by MixedWebApiImpl, MessageApi by MixedMessageApiImpl, SearchApi by MixedSearchApiImpl, AuthProfileApi by MixedAuthProfileApiImpl, ForumInteractionApi by MixedForumInteractionApiImpl, ThreadContentApi by MixedThreadContentApiImpl, PostPublishApi by MixedPostPublishApiImpl, UserProfileApi by MixedUserProfileApiImpl {
 
-    override fun personalized(loadType: Int, page: Int): Call<PersonalizedBean> =
-        RetrofitTiebaApi.MINI_TIEBA_API.personalized(loadType, page)
-
-
-    override fun personalizedAsync(
-        loadType: Int,
-        page: Int
-    ): Deferred<ApiResult<PersonalizedBean>> =
-        RetrofitTiebaApi.MINI_TIEBA_API.personalizedAsync(loadType, page)
-
-
-    override fun personalizedFlow(loadType: Int, page: Int): Flow<PersonalizedBean> {
-        return RetrofitTiebaApi.OFFICIAL_TIEBA_API.personalizedFlow(loadType, page)
-    }
-
-
-    override fun personalizedProtoFlow(loadType: Int, page: Int): Flow<PersonalizedResponse> {
-        return RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V12_API.personalizedFlow(
-            buildProtobufRequestBody(
-                data = PersonalizedRequest(
-                    PersonalizedRequestData(
-                        app_pos = buildAppPosInfo(),
-                        common = buildCommonRequest(clientVersion = ClientVersion.TIEBA_V12),
-                        load_type = loadType,
-                        pn = page,
-                        need_tags = 0,
-                        page_thread_count = 11,
-                        pre_ad_thread_count = 0,
-                        sug_count = 0,
-                        tag_code = 0,
-                        q_type = 1,
-                        need_forumlist = 0,
-                        new_net_type = 1,
-                        new_install = 0,
-                        request_times = 0,
-                        invoke_source = "",
-                        scr_dip = App.ScreenInfo.DENSITY.toDouble(),
-                        scr_h = getScreenHeight(),
-                        scr_w = getScreenWidth()
-                    )
-                ),
-                clientVersion = ClientVersion.TIEBA_V12
-            )
-        )
-    }
-
-
-
-
-
-
-    override fun getForumListFlow(): Flow<GetForumListBean> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.getForumListFlow()
-
-
-    override fun mSign(
-        forumIds: String,
-        tbs: String
-    ): Flow<MSignBean> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.mSignFlow(forumIds, tbs)
-
-
-    override fun userLikeFlow(
-        pageTag: String,
-        lastRequestUnix: Long,
-        loadType: Int
-    ): Flow<UserLikeResponse> {
-        return RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_API.userLikeFlow(
-            buildProtobufRequestBody(
-                UserLikeRequest(
-                    UserLikeRequestData(
-                        common = buildCommonRequest(),
-                        pageTag = pageTag,
-                        lastRequestUnix = lastRequestUnix,
-                        followType = 1,
-                        loadType = loadType
-                    )
-                )
-            )
-        )
-    }
-
-
-    override fun hotThreadListFlow(tabCode: String): Flow<HotThreadListResponse> {
-        return RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_API.hotThreadListFlow(
-            buildProtobufRequestBody(
-                HotThreadListRequest(
-                    HotThreadListRequestData(
-                        common = buildCommonRequest(),
-                        tabCode = tabCode,
-                        tabId = "1"
-                    )
-                )
-            )
-        )
-    }
-
-
-    override fun topicListFlow(): Flow<TopicListResponse> {
-        return RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_API.topicListFlow(
-            buildProtobufRequestBody(
-                TopicListRequest(
-                    TopicListRequestData(
-                        common = buildCommonRequest(),
-                        call_from = "newbang",
-                        list_type = "all",
-                        need_tab_list = "0",
-                        fid = 0L
-                    )
-                )
-            )
-        )
-    }
 
 
 
