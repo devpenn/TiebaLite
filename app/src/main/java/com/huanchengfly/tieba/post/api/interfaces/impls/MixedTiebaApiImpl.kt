@@ -20,6 +20,7 @@ import com.huanchengfly.tieba.post.api.interfaces.MessageApi
 import com.huanchengfly.tieba.post.api.interfaces.AuthProfileApi
 import com.huanchengfly.tieba.post.api.interfaces.ForumInteractionApi
 import com.huanchengfly.tieba.post.api.interfaces.SearchApi
+import com.huanchengfly.tieba.post.api.interfaces.ThreadContentApi
 import com.huanchengfly.tieba.post.api.interfaces.ThreadStoreApi
 import com.huanchengfly.tieba.post.api.models.AgreeBean
 import com.huanchengfly.tieba.post.api.models.CheckReportBean
@@ -158,7 +159,7 @@ import java.io.FileInputStream
 import java.io.IOException
 import java.net.URLEncoder
 
-object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl, MessageApi by MixedMessageApiImpl, SearchApi by MixedSearchApiImpl, AuthProfileApi by MixedAuthProfileApiImpl , ForumInteractionApi by MixedForumInteractionApiImpl {
+object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl, MessageApi by MixedMessageApiImpl, SearchApi by MixedSearchApiImpl, AuthProfileApi by MixedAuthProfileApiImpl , ForumInteractionApi by MixedForumInteractionApiImpl , ThreadContentApi by MixedThreadContentApiImpl {
 
     override fun personalized(loadType: Int, page: Int): Call<PersonalizedBean> =
         RetrofitTiebaApi.MINI_TIEBA_API.personalized(loadType, page)
@@ -310,80 +311,6 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
         next = if (prev) 0 else 10,
         not_see_lz = if (seeLz) 0 else 1
     )
-
-
-    override fun threadContent(
-        threadId: String, page: Int, seeLz: Boolean, reverse: Boolean
-    ): Call<ThreadContentBean> = RetrofitTiebaApi.OFFICIAL_TIEBA_API.threadContent(
-        threadId,
-        page,
-        last = if (reverse) "1" else null,
-        r = if (reverse) "1" else null,
-        lz = if (seeLz) 1 else 0
-    )
-
-
-    override fun threadContent(
-        threadId: String, postId: String?, seeLz: Boolean, reverse: Boolean
-    ): Call<ThreadContentBean> = RetrofitTiebaApi.OFFICIAL_TIEBA_API.threadContent(
-        threadId,
-        postId,
-        last = if (reverse) "1" else null,
-        r = if (reverse) "1" else null,
-        lz = if (seeLz) 1 else 0
-    )
-
-
-    override fun threadContentAsync(
-        threadId: String,
-        page: Int,
-        seeLz: Boolean,
-        reverse: Boolean
-    ): Deferred<ApiResult<ThreadContentBean>> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.threadContentAsync(
-            threadId,
-            page,
-            last = if (reverse) "1" else null,
-            r = if (reverse) "1" else null,
-            lz = if (seeLz) 1 else 0
-        )
-
-
-    override fun threadContentAsync(
-        threadId: String,
-        postId: String?,
-        seeLz: Boolean,
-        reverse: Boolean
-    ): Deferred<ApiResult<ThreadContentBean>> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.threadContentAsync(
-            threadId,
-            postId,
-            last = if (reverse) "1" else null,
-            r = if (reverse) "1" else null,
-            lz = if (seeLz) 1 else 0
-        )
-
-
-    override fun topicDetailFlow(
-        topicId: String,
-        topicName: String,
-        isNew: Int,
-        isShare: Int,
-        page: Int,
-        pageSize: Int,
-        offset: Int,
-        lastId: String
-    ): Flow<TopicDetailBean> =
-        RetrofitTiebaApi.HYBRID_TIEBA_API.topicDetailFlow(
-            topicId,
-            topicName,
-            isNew,
-            isShare,
-            page,
-            pageSize,
-            offset,
-            lastId
-        )
 
 
     override fun webUploadPic(photoInfoBean: PhotoInfoBean): Call<WebUploadPicBean> {

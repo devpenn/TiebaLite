@@ -40,7 +40,7 @@ import kotlinx.coroutines.flow.Flow
 import retrofit2.Call
 import java.io.File
 
-interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi, AuthProfileApi, ForumInteractionApi {
+interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi, AuthProfileApi, ForumInteractionApi, ThreadContentApi {
     /**
      * 个性推荐（每页 15 贴）
      *
@@ -232,69 +232,6 @@ interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi, AuthProfileApi, For
     fun myProfileAsync(): Deferred<ApiResult<com.huanchengfly.tieba.post.api.models.web.Profile>>
 
 
-    /**
-     * 取关一个吧
-     *
-     * **需登录**
-     *
-     * @param forumId 吧 ID
-     * @param forumName 吧名
-     * @param tbs tbs（长）
-     */
-    fun threadContent(
-        threadId: String,
-        page: Int = 1,
-        seeLz: Boolean = false,
-        reverse: Boolean = false
-    ): Call<ThreadContentBean>
-
-
-    /**
-     * 贴页面
-     *
-     * @param threadId 贴 ID
-     * @param postId 回复 ID
-     * @param seeLz 是否只看楼主
-     * @param reverse 是否逆序
-     */
-    fun threadContent(
-        threadId: String,
-        postId: String?,
-        seeLz: Boolean = false,
-        reverse: Boolean = false
-    ): Call<ThreadContentBean>
-
-
-    /**
-     * 贴页面
-     *
-     * @param threadId 贴 ID
-     * @param page 分页页码（从 1 开始）
-     * @param seeLz 是否只看楼主
-     * @param reverse 是否逆序
-     */
-    fun threadContentAsync(
-        threadId: String,
-        page: Int = 1,
-        seeLz: Boolean = false,
-        reverse: Boolean = false
-    ): Deferred<ApiResult<ThreadContentBean>>
-
-
-    /**
-     * 贴页面
-     *
-     * @param threadId 贴 ID
-     * @param postId 回复 ID
-     * @param seeLz 是否只看楼主
-     * @param reverse 是否逆序
-     */
-    fun threadContentAsync(
-        threadId: String,
-        postId: String?,
-        seeLz: Boolean = false,
-        reverse: Boolean = false
-    ): Deferred<ApiResult<ThreadContentBean>>
 
 
     /**
@@ -938,28 +875,4 @@ interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi, AuthProfileApi, For
         threadId: Long,
         option: String,
     ): Flow<AddPollPostReponse>
-
-/**
-     * 话题详情
-     *
-     * @param topicId 话题id
-     * @param topicName 话题名
-     * @param isNew
-     * @param isShare
-     * @param page 分页页码(初始为1)
-     * @param pageSize 分页大小
-     * @param offset （分页页码-1）* 分页大小
-     * @param lastId 上次返回的最后一个feedid，初次请求留空
-     */
-     fun topicDetailFlow(
-        topicId: String,
-        topicName: String,
-        isNew: Int,
-        isShare: Int,
-        page: Int,
-        pageSize: Int,
-        offset: Int,
-        lastId: String,
-    ): Flow<TopicDetailBean>
-
 }
