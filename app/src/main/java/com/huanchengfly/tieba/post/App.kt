@@ -55,6 +55,8 @@ import com.huanchengfly.tieba.post.utils.AccountRuntime
 import com.huanchengfly.tieba.post.utils.AppIconUtil
 import com.huanchengfly.tieba.post.utils.BlockManager
 import com.huanchengfly.tieba.post.api.NetworkRuntime
+import com.huanchengfly.tieba.post.api.models.protos.ProtoTextRuntime
+import com.huanchengfly.tieba.post.api.models.protos.plainText
 import com.huanchengfly.tieba.post.models.PhotoPathRuntime
 import com.huanchengfly.tieba.post.utils.CoreIoRuntime
 import com.huanchengfly.tieba.post.ui.widgets.compose.ImageRuntime
@@ -146,6 +148,8 @@ class App : Application(), SketchFactory {
         CoreIoRuntime.bitmapToFile = { _: android.content.Context, bitmap: android.graphics.Bitmap, output: java.io.File, format: android.graphics.Bitmap.CompressFormat ->
             ImageUtil.bitmapToFile(bitmap, output, format).exists()
         }
+        ProtoTextRuntime.registerEmoticon = { id, name -> EmoticonManager.registerEmoticon(id, name) }
+        ProtoTextRuntime.plainText = { contents -> contents.plainText }
         AccountRuntime.authGateway = AccountAuthGatewayBridge()
         CrashUtil.CrashHandler.getInstance().init(this)
         warmUpDataStore()
