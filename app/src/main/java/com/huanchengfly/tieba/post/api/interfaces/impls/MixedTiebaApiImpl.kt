@@ -20,6 +20,7 @@ import com.huanchengfly.tieba.post.api.interfaces.MessageApi
 import com.huanchengfly.tieba.post.api.interfaces.AuthProfileApi
 import com.huanchengfly.tieba.post.api.interfaces.ForumInteractionApi
 import com.huanchengfly.tieba.post.api.interfaces.SearchApi
+import com.huanchengfly.tieba.post.api.interfaces.ForumPageApi
 import com.huanchengfly.tieba.post.api.interfaces.PostPublishApi
 import com.huanchengfly.tieba.post.api.interfaces.ThreadContentApi
 import com.huanchengfly.tieba.post.api.interfaces.UserProfileApi
@@ -161,7 +162,7 @@ import java.io.FileInputStream
 import java.io.IOException
 import java.net.URLEncoder
 
-object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl, MessageApi by MixedMessageApiImpl, SearchApi by MixedSearchApiImpl, AuthProfileApi by MixedAuthProfileApiImpl, ForumInteractionApi by MixedForumInteractionApiImpl, ThreadContentApi by MixedThreadContentApiImpl, PostPublishApi by MixedPostPublishApiImpl, UserProfileApi by MixedUserProfileApiImpl {
+object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl, ForumPageApi by MixedForumPageApiImpl, MessageApi by MixedMessageApiImpl, SearchApi by MixedSearchApiImpl, AuthProfileApi by MixedAuthProfileApiImpl, ForumInteractionApi by MixedForumInteractionApiImpl, ThreadContentApi by MixedThreadContentApiImpl, PostPublishApi by MixedPostPublishApiImpl, UserProfileApi by MixedUserProfileApiImpl {
 
     override fun personalized(loadType: Int, page: Int): Call<PersonalizedBean> =
         RetrofitTiebaApi.MINI_TIEBA_API.personalized(loadType, page)
@@ -210,41 +211,6 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
     }
 
 
-    override fun forumPage(
-        forumName: String, page: Int, sortType: ForumSortType, goodClassifyId: String?
-    ): Call<ForumPageBean> =
-        RetrofitTiebaApi.MINI_TIEBA_API.forumPage(forumName, page, sortType.value, goodClassifyId)
-
-
-    override fun forumPageAsync(
-        forumName: String,
-        page: Int,
-        sortType: ForumSortType,
-        goodClassifyId: String?
-    ): Deferred<ApiResult<ForumPageBean>> =
-        RetrofitTiebaApi.MINI_TIEBA_API.forumPageAsync(
-            forumName,
-            page,
-            sortType.value,
-            goodClassifyId
-        )
-
-
-    override fun floor(
-        threadId: String, page: Int, postId: String?, subPostId: String?
-    ): Call<SubFloorListBean> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.floor(threadId, page, postId, subPostId)
-
-
-    override fun forumHomeAsync(sortType: Int, page: Int): Deferred<ApiResult<ForumHome>> {
-        return RetrofitTiebaApi.WEB_TIEBA_API.getForumHomeAsync(
-            sortType,
-            page,
-            20,
-            "",
-            ""
-        )
-    }
 
 
     override fun picPage(
@@ -590,40 +556,6 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
     }
 
 
-    override fun forumRecommendNewFlow(
-        sortType: Int
-    ): Flow<ForumRecommendResponse> {
-        return RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_API.forumRecommendFlow(
-            buildProtobufRequestBody(
-                ForumRecommendRequest(
-                    ForumRecommendRequestData(
-                        common = buildCommonRequest(),
-                        like_forum = 1,
-                        recommend = 1,
-                        sort_type = sortType,
-                        topic = 0
-                    )
-                )
-            )
-        )
-    }
-
-
-    override fun forumGuideNewFlow(
-        sortType: Int,
-    ): Flow<ForumGuideResponse> {
-        return RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_API.forumGuideFlow(
-            buildProtobufRequestBody(
-                ForumGuideRequest(
-                    ForumGuideRequestData(
-                        sort_type = sortType,
-                        call_from = 0
-                    )
-                ),
-                clientVersion = ClientVersion.TIEBA_V12
-            ),
-        )
-    }
 
 
     override fun frsPage(
@@ -710,51 +642,6 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
     }
 
 
-    override fun generalTabList(
-        forumId: Long,
-        forumName: String,
-        tabId: Int,
-        tabType: Int,
-        tabName: String,
-        isGeneralTab: Int,
-        pn: Int,
-        sortType: Int,
-        lastThreadId: Long,
-        isDefaultNavTab: Int,
-    ): Flow<GeneralTabListResponse> {
-        return RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_POST_API.generalTabListFlow(
-            buildProtobufRequestBody(
-                GeneralTabListRequest(
-                    GeneralTabListRequestData(
-                        common = buildCommonRequest(clientVersion = ClientVersion.TIEBA_V12),
-                        tab_id = tabId,
-                        forum_id = forumId,
-                        pn = pn,
-                        rn = 30,
-                        scr_w = getScreenWidth(),
-                        scr_h = getScreenHeight(),
-                        scr_dip = App.ScreenInfo.DENSITY.toInt(),
-                        last_thread_id = lastThreadId,
-                        is_default_navtab = isDefaultNavTab,
-                        tab_name = tabName,
-                        is_general_tab = isGeneralTab,
-                        sort_type = sortType,
-                        tab_type = tabType,
-                        ad_ext_params = "",
-                        ad_bear_context = "",
-                        has_ad_bear = 0,
-                        ad_bear_sid = "",
-                        ad_bear_sid_price = 0.0,
-                        request_times = 0,
-                        frs_common_info = "",
-                        is_newfrs = 1,
-                        is_video_doublerow = 0,
-                    )
-                ),
-                clientVersion = ClientVersion.TIEBA_V12
-            )
-        )
-    }
 
 
     override fun syncFlow(clientId: String?): Flow<Sync> =
@@ -978,59 +865,6 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
         )
 
 
-    override fun forumGuideFlow(
-        sortType: Int?,
-        callFrom: Int?,
-        pageNo: Int,
-        resNum: Int,
-        topForumNum: Int?,
-    ): Flow<ForumGuideBean> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.forumGuideFlow(
-            sortType,
-            callFrom,
-            pageNo,
-            resNum,
-            topForumNum
-        )
-
-
-    /**
-     * 关注吧列表
-     * @param sortType 排序方式
-     * @param callFrom 1来自主页?(包含热搜数据),3 来自签到页?
-     */
-    override fun allForumGuideFlow(
-        sortType: Int?,
-        callFrom: Int?,
-    ): Flow<ForumGuideBean> = flow {
-        var currentPage = 1
-        var hasMore = true
-        var finalBean: ForumGuideBean? = null
-        val allLikeForums = mutableListOf<ForumGuideBean.LikeForum>()
-
-
-        while (hasMore) {
-            val response = forumGuideFlow(
-                sortType = sortType,
-                callFrom = callFrom,
-                pageNo = currentPage,
-                resNum = 50,
-                topForumNum = 0
-            ).first()
-            if (finalBean == null) {
-                finalBean = response
-            }
-            response.likeForum.let { allLikeForums.addAll(it) }
-            hasMore = response.likeForumHasMore == true
-            currentPage++
-        }
-
-        finalBean?.apply {
-            this.likeForum = allLikeForums
-        }?.let {
-            emit(it)
-        }
-    }.flowOn(Dispatchers.IO)
 
     override fun addPollPost(forumId: Long?, threadId: Long, option: String): Flow<CommonResponse> =
         RetrofitTiebaApi.HYBRID_TIEBA_API.addPollPost(

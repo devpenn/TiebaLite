@@ -40,7 +40,7 @@ import kotlinx.coroutines.flow.Flow
 import retrofit2.Call
 import java.io.File
 
-interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi, AuthProfileApi, ForumInteractionApi, ThreadContentApi, PostPublishApi, PbPageApi, UserProfileApi {
+interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi, AuthProfileApi, ForumInteractionApi, ForumPageApi, ThreadContentApi, PostPublishApi, PbPageApi, UserProfileApi {
     /**
      * 个性推荐（每页 15 贴）
      *
@@ -88,66 +88,6 @@ interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi, AuthProfileApi, For
         page: Int = 1
     ): Flow<PersonalizedResponse>
 
-
-    /**
-     * 给贴子/回复点赞
-     *
-     * **需登录**
-     *
-     * @param threadId 贴子 ID
-     * @param postId 回复 ID
-     * @param opType 操作 0 = 点赞 1 = 取消点赞
-     */
-    fun forumPage(
-        forumName: String,
-        page: Int = 1,
-        sortType: ForumSortType = ForumSortType.REPLY_TIME,
-        goodClassifyId: String? = null
-    ): Call<ForumPageBean>
-
-
-    /**
-     * 吧页面（异步）
-     *
-     * @param forumName 吧名
-     * @param page 分页页码（从 1 开始）
-     * @param sortType 排序类型 [com.huanchengfly.tieba.api.ForumSortType]
-     * @param goodClassifyId 精品贴分类 ID
-     */
-    fun forumPageAsync(
-        forumName: String,
-        page: Int = 1,
-        sortType: ForumSortType = ForumSortType.REPLY_TIME,
-        goodClassifyId: String? = null
-    ): Deferred<ApiResult<ForumPageBean>>
-
-
-    /**
-     * 楼中楼页面
-     *
-     * @param threadId 贴 ID
-     * @param page 分页页码
-     * @param postId 回复 ID
-     * @param subPostId 楼中楼回复 ID
-     */
-    fun floor(
-        threadId: String,
-        page: Int = 1,
-        postId: String?,
-        subPostId: String?
-    ): Call<SubFloorListBean>
-
-
-    /**
-     * 获取首页关注吧列表（网页版接口）
-     *
-     * @param sortType 排序方式（0 = 等级排序，1 = 关注顺序）
-     * @param page 分页页码（从 0 开始）
-     */
-    fun forumHomeAsync(
-        sortType: Int,
-        page: Int = 0
-    ): Deferred<ApiResult<ForumHome>>
 
 
     /**
@@ -492,33 +432,6 @@ interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi, AuthProfileApi, For
     fun topicListFlow(): Flow<TopicListResponse>
 
 
-    /**
-     * 关注吧列表
-     *
-     * **需登录**
-     *
-     * **返回列表限制200个吧**
-     *
-     * @param sortType 排序（0=更新排序 1=等级排序）
-     */
-    fun forumRecommendNewFlow(
-        sortType: Int = 1
-    ): Flow<ForumRecommendResponse>
-
-
-    /**
-     * 关注吧列表_V12版本
-     *
-     * **需登录**
-     *
-     * **返回列表限制200个吧**
-     *
-     * @param sortType 排序（0=更新排序 1=等级排序）
-     */
-    fun forumGuideNewFlow(
-        sortType: Int = 2
-    ): Flow<ForumGuideResponse>
-
 
 
     /**
@@ -555,22 +468,6 @@ interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi, AuthProfileApi, For
         threadIds: String = "",
     ): Flow<ThreadListResponse>
 
-
-    /**
-     * 吧页面 - 通用标签列表
-     */
-    fun generalTabList(
-        forumId: Long,
-        forumName: String,
-        tabId: Int,
-        tabType: Int,
-        tabName: String,
-        isGeneralTab: Int,
-        pn: Int = 1,
-        sortType: Int = -1,
-        lastThreadId: Long = 0,
-        isDefaultNavTab: Int = 0,
-    ): Flow<GeneralTabListResponse>
 
 
     fun syncFlow(clientId: String? = null): Flow<Sync>
@@ -660,33 +557,6 @@ interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi, AuthProfileApi, For
         blackUid: Long
     ): Flow<GetUserBlackInfoBean>
 
-
-    /**
-     * 关注吧列表(分页)
-     * @param sortType 排序方式
-     * @param callFrom 1来自主页?(包含热搜数据),3 来自签到页?
-     * @param pageNo 页码
-     * @param resNum 单页数量
-     * @param topForumNum 置顶吧数量
-     */
-    fun forumGuideFlow(
-        sortType: Int? = 3,
-        callFrom: Int? = 3,
-        pageNo: Int,
-        resNum: Int,
-        topForumNum: Int? = 0,
-    ): Flow<ForumGuideBean>
-
-
-    /**
-     * 关注吧列表
-     * @param sortType 排序方式
-     * @param callFrom 1来自主页?(包含热搜数据),3 来自签到页?
-     */
-    fun allForumGuideFlow(
-        sortType: Int? = 3,
-        callFrom: Int? = 3,
-    ): Flow<ForumGuideBean>
 
 
     /**
