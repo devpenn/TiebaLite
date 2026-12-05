@@ -677,6 +677,8 @@ private fun SubPostItem(
                                 stringResource(id = CoreUiR.string.tip_lz),
                                 color = RoleLzColor,
                                 backgroundColor = RoleLzColor.copy(alpha = 0.10f),
+                                shape = AuthorRoleChipShape,
+                                borderColor = RoleLzColor.copy(alpha = 0.45f),
                             )
                         )
                     } else if (floorOwner) {
@@ -686,6 +688,8 @@ private fun SubPostItem(
                                 stringResource(id = CoreUiR.string.tip_floor_owner),
                                 color = RoleFloorOwnerColor,
                                 backgroundColor = RoleFloorOwnerColor.copy(alpha = 0.10f),
+                                shape = AuthorRoleChipShape,
+                                borderColor = RoleFloorOwnerColor.copy(alpha = 0.45f),
                             )
                         )
                     }
@@ -719,7 +723,7 @@ private fun SubPostItem(
 internal val RoleLzColor = Color(0xFF1E88E5)
 internal val RoleFloorOwnerColor = Color(0xFF1E88E5)
 internal val RoleBawuColor = Color(0xFFE53935)
-private val RoleChipShape = RoundedCornerShape(4.dp)
+internal val AuthorRoleChipShape = RoundedCornerShape(100)
 
 /**
  * 身份标签组（官方顺序）：[楼主|层主] [吧主|小吧主] [等级] [n楼]。
@@ -740,14 +744,14 @@ fun SubPostRoleChips(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (isLz) {
-            AuthorChip(
+            AuthorRoleChip(
                 text = stringResource(id = CoreUiR.string.tip_lz),
                 color = RoleLzColor,
                 backgroundColor = RoleLzColor.copy(alpha = 0.08f),
                 borderColor = RoleLzColor.copy(alpha = 0.45f),
             )
         } else if (isFloorOwner) {
-            AuthorChip(
+            AuthorRoleChip(
                 text = stringResource(id = CoreUiR.string.tip_floor_owner),
                 color = RoleFloorOwnerColor,
                 backgroundColor = RoleFloorOwnerColor.copy(alpha = 0.08f),
@@ -755,7 +759,7 @@ fun SubPostRoleChips(
             )
         }
         if (!bawuType.isNullOrBlank()) {
-            AuthorChip(
+            AuthorRoleChip(
                 text = bawuType,
                 color = RoleBawuColor,
                 backgroundColor = RoleBawuColor.copy(alpha = 0.06f),
@@ -763,14 +767,14 @@ fun SubPostRoleChips(
             )
         }
         if (userLevel > 0) {
-            AuthorChip(
+            AuthorRoleChip(
                 text = "$userLevel",
                 color = Color(getIconColorByLevel("$userLevel")),
                 backgroundColor = Color(getIconColorByLevel("$userLevel")).copy(alpha = 0.25f),
             )
         }
         if (!floorLabel.isNullOrBlank()) {
-            AuthorChip(text = floorLabel)
+            AuthorRoleChip(text = floorLabel)
         }
     }
 }
@@ -806,7 +810,7 @@ fun UserNameText(
 }
 
 @Composable
-private fun AuthorChip(
+fun AuthorRoleChip(
     text: String,
     modifier: Modifier = Modifier,
     color: Color = ExtendedTheme.colors.onChip,
@@ -830,13 +834,13 @@ private fun AuthorChip(
                     Modifier.border(
                         width = 1.dp,
                         color = borderColor,
-                        shape = RoleChipShape,
+                        shape = AuthorRoleChipShape,
                     )
                 } else {
                     Modifier
                 }
             )
-            .clip(RoleChipShape)
+            .clip(AuthorRoleChipShape)
             .background(backgroundColor)
             .padding(horizontal = 5.dp, vertical = 1.dp)
     )

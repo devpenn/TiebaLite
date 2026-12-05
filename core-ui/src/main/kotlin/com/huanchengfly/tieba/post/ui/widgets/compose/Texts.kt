@@ -1,6 +1,7 @@
 package com.huanchengfly.tieba.post.ui.widgets.compose
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -27,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -47,6 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
@@ -302,7 +305,10 @@ fun buildChipInlineContent(
     padding: PaddingValues = PaddingValues(vertical = 1.dp, horizontal = 5.dp),
     chipFontSize: TextUnit = 11.sp,
     backgroundColor: Color = ExtendedTheme.colors.chip,
-    color: Color = ExtendedTheme.colors.onChip
+    color: Color = ExtendedTheme.colors.onChip,
+    shape: Shape = RoundedCornerShape(100),
+    borderColor: Color? = null,
+    borderWidth: Dp = 1.dp
 ): InlineTextContent {
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
@@ -324,12 +330,17 @@ fun buildChipInlineContent(
             softWrap = false,
         ).size
     }
+    val borderPaddingPx = with(density) {
+        if (borderColor == null) 0.dp else borderWidth * 2
+    }
     val horizontalPaddingPx = with(density) {
         padding.calculateStartPadding(layoutDirection).toPx() +
-                padding.calculateEndPadding(layoutDirection).toPx()
+                padding.calculateEndPadding(layoutDirection).toPx() +
+                borderPaddingPx.toPx()
     }
     val verticalPaddingPx = with(density) {
-        padding.calculateTopPadding().toPx() + padding.calculateBottomPadding().toPx()
+        padding.calculateTopPadding().toPx() + padding.calculateBottomPadding().toPx() +
+                borderPaddingPx.toPx()
     }
     val placeholderWidth = with(density) { (measured.width + horizontalPaddingPx).toSp() }
     val placeholderHeight = with(density) { (measured.height + verticalPaddingPx).toSp() }
@@ -353,7 +364,14 @@ fun buildChipInlineContent(
                     softWrap = false,
                     modifier = Modifier
                         .fillMaxSize()
-                        .clip(RoundedCornerShape(100))
+                        .then(
+                            if (borderColor != null) {
+                                Modifier.border(borderWidth, borderColor, shape)
+                            } else {
+                                Modifier
+                            }
+                        )
+                        .clip(shape)
                         .background(backgroundColor)
                         .padding(padding)
                 )
