@@ -191,9 +191,15 @@
 
 所有新模块均为空壳，未影响 `:app` 生产源码行为。`:core-api` 依赖 `:core-proto` 与 `:core-network`，feature shell 依赖 `:core-ui`；这只是目标边界，生产源码仍在 `:app`，将在后续绞杀式迁移。
 
-## 当前状态
+## 当前状态（2026-12-05 接续总控）
 
-基座下沉第二轮完成，多域 Dialog/Toolbar/Avatar 及资源已下沉，三道门全绿。settings 仍停留在 `:app`，因为 Destinations 多模块路由迁移、settings 专用资源/`CustomThemeDialog`/activity 导航适配尚未执行；该工作是 settings 验证抽取本体，不与 P8 lane 并行派发。下一步继续串行完成 settings 路由迁移与导航聚合，成功后写 P8 lane 任务书。
+**P8 六域全部完成并已合并，App 初始化抽取已完成，P9 尚未派发。**
+
+1. P8 六域 lane 已收口，`misc`/`thread` 也已 integrate；总控收口 commit 为 `724072f8`。
+2. App 运行时初始化绑定已由 `6782e1a0` 抽取到独立初始化层；该工作不再作为 P9 APP-INITIALIZER lane 的主体。
+3. 前任总控在处理 `MiscPostCard` 去重时上下文耗尽，留下 stash 与未跟踪的 `core-ui` 新组件；接续总控已恢复并补齐该 WIP，独立提交为 `60f9fa54`，删除 `MiscPostCard` 与 app 侧死代码，统一使用 `core-ui` 的 `ThreadPostCard` / `SubPostItemData`。
+4. 接续 WIP 三道门全绿：`assembleDebug` PASS（25s）、`assembleRelease` PASS（2m2s，R8 执行且资源收缩关闭）、`testDebugUnitTest` PASS（11s）；Eagerly、proto/Room schema/version、feature→app 审计干净。
+5. 下一步是核验并提交六份 `LANE-P9-*.md`，按源码事实修正 APP-INITIALIZER 剩余范围，然后声明 P9 可派发。
 
 ## P4 测试 lane 合并（2026-12-05）
 
