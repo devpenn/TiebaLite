@@ -94,6 +94,7 @@ import com.huanchengfly.tieba.post.feature.misc.destinations.WebViewPageDestinat
 import com.huanchengfly.tieba.post.ui.page.user.destinations.UserProfilePageDestination
 import com.huanchengfly.tieba.post.feature.misc.destinations.ReplyPageDestination
 import com.huanchengfly.tieba.post.feature.misc.destinations.SubPostsPageDestination
+import com.huanchengfly.tieba.post.feature.misc.destinations.SubPostsSheetPageDestination
 import com.huanchengfly.tieba.post.ui.page.thread.destinations.ThreadPageDestination
 import com.huanchengfly.tieba.post.ui.utils.DevicePosture
 import com.huanchengfly.tieba.post.ui.utils.isBookPosture
@@ -576,13 +577,23 @@ class MainActivityV2 : BaseComposeActivity() {
                 }
                 RouteRuntime.onNavigateSubPosts = { request ->
                     navController.toDestinationsNavigator().navigate(
-                        SubPostsPageDestination(
-                            threadId = request.threadId,
-                            forumId = request.forumId,
-                            postId = request.postId,
-                            subPostId = request.subPostId,
-                            loadFromSubPost = request.loadFromSubPost,
-                        )
+                        if (request.isSheet) {
+                            SubPostsSheetPageDestination(
+                                threadId = request.threadId,
+                                forumId = request.forumId,
+                                postId = request.postId,
+                                subPostId = request.subPostId,
+                                loadFromSubPost = request.loadFromSubPost,
+                            )
+                        } else {
+                            SubPostsPageDestination(
+                                threadId = request.threadId,
+                                forumId = request.forumId,
+                                postId = request.postId,
+                                subPostId = request.subPostId,
+                                loadFromSubPost = request.loadFromSubPost,
+                            )
+                        }
                     )
                 }
                 RouteRuntime.onNavigateReply = { request ->

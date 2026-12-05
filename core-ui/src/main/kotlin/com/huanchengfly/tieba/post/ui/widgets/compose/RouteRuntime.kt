@@ -40,6 +40,7 @@ data class SubPostsRouteRequest(
     val postId: Long = 0,
     val subPostId: Long = 0,
     val loadFromSubPost: Boolean = false,
+    val isSheet: Boolean = false,
 )
 
 data class ReplyRouteRequest(
