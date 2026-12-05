@@ -1506,3 +1506,23 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 ### 总控合并（2026-12-05）
 
 `feature/refactor-lane-p9-thread` 的 4 个收尾 commit 已合入 `feature/arch-refactor`，合并 commit `efe50beb merge: integrate p9 thread list fix`。仅 `REFACTORING.md` 文末发生同位追加冲突，已按两侧历史完整保留；thread 代码无冲突。合并后以主仓统一三道门为准。
+
+## D12 真根因修复：ProtoText 无限递归（2026-12-05）
+
+thread lane 的定位日志确认 pbPage 协议已成功（`rawPosts=17, replies=16`），随后后处理抛 `StackOverflowError`。真实递归闭环是：
+
+1. `CoreRuntimeBindings` 的宿主实现写成了 `ProtoTextRuntime.plainText = { contents -> contents.plainText }`。
+2. `DataExtensions.plainText` 又委托回 `ProtoTextRuntime.plainText`。
+3. 扩展函数与宿主绑定互相指向同一 runtime lambda，栈帧在 `getPlainText` / `CoreRuntimeBindings$bindCoreRuntime` lambda 间无限增长，导致 `StackOverflowError`。
+4. 该异常进入 `ThreadViewModel.Load.Failure`，表现为回复列表空态；此前 347/388 条回复却空白的同模式现象由此解释。
+
+### 修复
+
+提交 `991a8ef0 fix(core): break plain text recursion`：
+
+1. 新增宿主侧基例 `protoPlainText(contents: List<PbContent>)`，直接使用 core-ui 的 `List<PbContent>.renders`，再 `joinToString("\\n") { it.toString() }`。
+2. `CoreRuntimeBindings` 绑定改为 `ProtoTextRuntime.plainText = ::protoPlainText`，删除会重新派发 runtime 的 `contents.plainText` 回调。
+3. 该实现保留分叉点原版 `plainText = renders.joinToString("\\n") { it.toString() }` 语义；`renders` 只读取 proto fragment 原始字段并构造 render，不再进入 `plainText` runtime。
+4. 新增 `CorePlainTextRuntimeTest`：安装 `::protoPlainText` 后构造带 `text` fragment 的 `Post`，断言 `post.content.plainText` 返回原始文本，证明宿主基例可完成、无 runtime 回环。
+
+提交：`991a8ef0 fix(core): break plain text recursion`。
