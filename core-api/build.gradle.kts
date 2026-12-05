@@ -9,6 +9,8 @@ android {
 dependencies {
     api(project(":core-model"))
     implementation(libs.androidx.annotation)
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.runtime)
     api(project(":core-proto"))
     api(project(":core-network"))
 }

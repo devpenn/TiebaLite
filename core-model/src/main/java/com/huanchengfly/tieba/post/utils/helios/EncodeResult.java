@@ -1,6 +1,5 @@
 package com.huanchengfly.tieba.post.utils.helios;
 
-import androidx.annotation.NonNull;
 
 import java.io.Serializable;
 import java.nio.ByteBuffer;
@@ -406,7 +405,6 @@ public class EncodeResult implements Serializable, Cloneable {
 
     }
 
-    @NonNull
     public Object clone() {
         if (!this.i) {
             this.j();
@@ -678,7 +676,6 @@ public class EncodeResult implements Serializable, Cloneable {
         }
     }
 
-    @NonNull
     public String toString() {
         this.h();
         int var1;

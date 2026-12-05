@@ -16,7 +16,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withAnnotation
 import androidx.compose.ui.text.withStyle
 import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
-import com.huanchengfly.tieba.post.DataRuntime
 import com.huanchengfly.tieba.post.ui.common.theme.utils.ThemeUtils
 
 object StringUtil {
