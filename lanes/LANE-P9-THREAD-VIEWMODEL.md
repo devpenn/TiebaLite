@@ -57,3 +57,9 @@
 | `./gradlew testDebugUnitTest` | PASS（16s；全仓聚合门） |
 | MVI grep | feature-thread 无 `WhileSubscribed` |
 | proto / Room schema / `version.properties` | 本轮无 diff |
+
+### 真机回归修复（2026-12-05）
+
+- 恢复拆分时误删的 `ThreadViewModel` `@Stable` / `@HiltViewModel`。
+- 新增 Load 成功/失败 reducer 断言；`PbPageRepository.pbPage` 与 Load 参数协议链路无 diff。
+- feature-thread 测试 10/10 PASS；三道门复验全绿，修复 commit：`2a450734`。

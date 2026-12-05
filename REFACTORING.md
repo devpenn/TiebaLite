@@ -1012,3 +1012,10 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 1. **feature 测试依赖归属**：本 lane 在 `feature-thread/build.gradle.kts` 追加 `testImplementation(libs.junit.junit)`。任务书清单位置为最小必要适配；若总控希望测试依赖进入 feature convention plugin，请将该行上收并删除模块级重复。
 2. **原嵌套 PartialChange API 名称**：`Init`、`Load`、`AgreePost` 等由 `ThreadViewModel.ThreadPartialChange.Init` 变为同包 top-level `internal Init`。模块外无访问面；总控合并时确认无反射/源码级旧路径依赖。
 3. **PostCard 提取为显式参数闭包**：ThreadMenu/BottomBar/PostCard 的业务动作由局部闭包改为组件参数。未改协议与交互，但建议总控在真实 thread/subPosts 页冒烟一次。
+
+### Lane P9 thread 真机回归修复（2026-12-05）
+
+- **定位**：对比基线发现拆分时 `ThreadLazyListItems` 丢了正序/倒序分支中的 `latestPosts(true)`；`ThreadListItems` 空 tip 在 Lazy item 中继续用 `Modifier.fillMaxSize()`，无限高约束下存在崩溃面；`ThreadViewModel` 的 `@Stable/@HiltViewModel` 在 helper 抽取时被误删，可能退化为非 Hilt 构造路径。
+- **修复**：恢复倒序最新回复分支；空 tip 改用 `LazyItemScope.fillParentMaxSize()`；`MyLazyColumn` 显式 `fillMaxSize()`；恢复 ViewModel Hilt 注解。未改 `PbPageRepository.pbPage` 请求参数和 reducer 分支。
+- **测试补充**：新增 Load 成功消费 post list、Load 失败进入 error 状态两条 reducer 断言，feature-thread 合计 10 tests / 0 failures。
+- **复验**：`assembleDebug`、`assembleRelease`（R8）、`testDebugUnitTest` 三道门全绿；修复 commit `2a450734`。
