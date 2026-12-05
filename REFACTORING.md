@@ -1057,3 +1057,16 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 - **二版修复**：放弃 `UserNameText` 内的 inline content 路径，改为普通 `Row + Text + background`。新增 `AuthorChip`，以独立 Compose 节点渲染 level / bawu / floor / LZ 标签；`Text` 自身按内容测量，不再受 inline placeholder 宽度约束。长用户名 `weight(1f, fill=false)` + ellipsis，标签不可压缩。
 - **验证标准**：「楼主」「小吧主」、楼层号、等级 chip 均为真实 `Text` 节点，无 inline placeholder 截断；视觉上保持圆角背景和紧凑行内排列。
 - **门禁**：`assembleDebug` PASS；`assembleRelease` PASS（R8 执行）；`testDebugUnitTest` PASS；feature-thread reducer 10/10 PASS。修复 commit：`23dc0d67`。
+
+### D15b/D19/D20 楼中楼预览补修（2026-12-05）
+
+| 任务 | 实现 | 关键边界 |
+|---|---|---|
+| D15b 引用卡「楼主」仍截断 | `4f11a35a`：楼中楼预览不再把作者/LZ chip 塞进 `AnnotatedString.inlineContent`。新增 `SubPostList.getContentOnlyText()`，ThreadPage 预览的 `SubPostItemData.subPostContent` 只承载正文；`ThreadPostCard.SubPostItem` 用普通 `Row + Text + AuthorChip` 单独渲染作者和「楼主」。 | 只改 ThreadPage 预览组装；完整楼中楼页原 `getContentText()` 保持不动。 |
+| D19 预览子回复者楼层标签 | `df783635`：预览作者行按 `SubPostList.floor` 渲染「N楼」，复用 `AuthorChip`。 | 样式与作者行 chip 一致；不改 pbFloor 数据、分页和排序。 |
+| D20 楼中楼入口统一弹层 | `dd3cd814`：`ThreadPagePostCard` 内所有 `onOpenSubPosts` 传入 `isSheet=true`，覆盖“查看全部”和点击任意预览子回复。全仓 grep 确认 thread 域只有这一处打开楼中楼入口。 | 继续复用既有 `SubPostsSheetPageDestination`/`SubPostsViewModel`；只改路由展示形态。 |
+
+全仓 grep 结果：`navigateSubPosts` 业务调用只在 `ThreadPagePostCards.kt`；`SubPostsPage` 内部的 `PostCard` 是楼中楼页自身内容，不在 thread 域入口集内。楼中楼数据加载、分页、点赞、回复、复制、删除逻辑无 diff。
+
+### 门禁
+`assembleDebug` PASS；`assembleRelease` PASS（R8 执行）；`testDebugUnitTest` PASS；feature-thread reducer 10/10 PASS。
