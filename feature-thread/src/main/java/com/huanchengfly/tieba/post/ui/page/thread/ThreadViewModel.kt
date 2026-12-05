@@ -2,7 +2,6 @@ package com.huanchengfly.tieba.post.ui.page.thread
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
-import androidx.compose.ui.text.AnnotatedString
 import com.huanchengfly.tieba.post.HostDisplayRuntime
 import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
 import com.huanchengfly.tieba.post.feature.thread.R as FeatureThreadR
@@ -12,7 +11,6 @@ import com.huanchengfly.tieba.post.api.models.CommonResponse
 import com.huanchengfly.tieba.post.api.models.protos.Anti
 import com.huanchengfly.tieba.post.api.models.protos.Post
 import com.huanchengfly.tieba.post.api.models.protos.SimpleForum
-import com.huanchengfly.tieba.post.api.models.protos.SubPostList
 import com.huanchengfly.tieba.post.api.models.protos.ThreadInfo
 import com.huanchengfly.tieba.post.api.models.protos.User
 import com.huanchengfly.tieba.post.api.models.protos.addPollPost.AddPollPostReponse
