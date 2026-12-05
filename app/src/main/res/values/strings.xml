@@ -16,11 +16,12 @@
 
     <string name="tip_signed">已签</string>
     <string name="title_pure_read">沉浸阅读</string>
+    <string name="title_history_delete">清空浏览记录</string>
+
+
+
+    <string name="title_open_in_browser">在浏览器内打开</string>
     <string name="text_loading">正在加载…</string>
-    <string name="title_sort">倒序浏览</string>
-    <string name="title_asc">正序</string>
-    <string name="title_desc">倒序</string>
-    <string name="title_see_lz">只看楼主</string>
     <string name="title_collect_on">取消收藏</string>
     <string name="title_reply">回复</string>
     <string name="tip_reply">评论一番，提高自己的姿势水平…</string>
@@ -34,6 +35,7 @@
 
     <string name="title_jump_page">跳页</string>
     <string name="tip_jump_page">当前 %1$d/%2$d 页</string>
+    <string name="title_default">贴吧 Lite</string>
     <string name="title_send_to_desktop">发送到桌面</string>
     <string name="toast_send_to_desktop_success">已尝试发送快捷方式</string>
     <string name="toast_send_to_desktop_failed">快捷方式创建失败：%1$s</string>
@@ -41,8 +43,6 @@
     <string name="text_message_list_item_reply_my_thread">回复我的主题：%1$s</string>
     <string name="title_reply_me">回复我的</string>
     <string name="toast_exit_account_success">退出登录成功，请重新登录</string>
-
-    <string name="tip_lz">楼主</string>
 
 
     <string name="tips_message_reply">你有 %1$s 条新回复</string>
@@ -61,7 +61,6 @@
     <string name="tip_good">精</string>
     <string name="button_no">否</string>
     <string name="button_yes">是</string>
-    <string name="title_agree">点赞</string>
     <string name="toast_agree_failed">点赞失败 %1$s</string>
     <string name="title_copy_forum_name">复制吧名</string>
 
@@ -88,7 +87,6 @@
     <string name="title_not_ask">不再询问</string>
     <string name="tip_copy_text">长按自由复制</string>
     <string name="menu_copy">复制</string>
-    <string name="button_load_new">加载最新</string>
     <string name="button_follow">关注</string>
     <string name="title_follow_list">全部关注</string>
     <string name="text_follow_list_count">共关注%1$d个吧友</string>
@@ -147,11 +145,12 @@
     <string name="title_oksign_fail">签到失败</string>
     <string name="text_login_first">请先登录</string>
     <string name="title_thread_header">回复 %1$s</string>
+    <string name="title_history_today">今天早些时候</string>
+    <string name="title_history_before">昨天或更早</string>
+    <string name="title_history_thread">贴子记录</string>
 
 
     <string name="btn_close">关闭</string>
-    <string name="title_uncollected">未收藏</string>
-    <string name="title_collected">已收藏</string>
 
     <string name="text_singing_progress">%1$s吧 ✓</string>
     <string name="text_singing_progress_fail">%1$s吧 : [%2$d]%3$s</string>
@@ -229,7 +228,6 @@
     <string name="profile_sex_male">男</string>
     <string name="profile_sex_unset" />
     <string name="upload_portrait">上传头像</string>
-    <string name="user_portrait">用户头像</string>
     <string name="title_intro">简介</string>
     <string name="toast_intro_length_beyond_restrict">你输入的字数超出限制</string>
     <string name="title_modify_sex">选择性别</string>
@@ -250,9 +248,6 @@
     <string name="title_concern">关注</string>
     <string name="title_personalized">推荐</string>
 
-    <string name="menu_translate">翻译</string>
-    <string name="title_translate_result">翻译结果</string>
-    <string name="toast_translate_fail">翻译失败，请检查网络或翻译接口设置</string>
 
     <string name="widget_refresh">刷新</string>
     <string name="widget_refreshing">刷新中…</string>
@@ -280,17 +275,8 @@
 
     <string name="text_all">全部</string>
     <string name="tip_reply_thread">评论一番</string>
-    <string name="btn_load_previous">查看上一页</string>
     <string name="desc_video">视频</string>
     <string name="tag_video">[视频]</string>
-    <string name="message_add_favorite_success">已收藏至第 %d 楼</string>
-    <string name="message_remove_favorite_success">取消收藏成功</string>
-    <string name="message_update_collect_mark">本次阅读到第 %d 楼，是否更新收藏楼层？</string>
-    <string name="message_update_collect_mark_failed">更新收藏楼层失败 %s</string>
-    <string name="message_update_collect_mark_success">更新收藏楼层成功</string>
-    <string name="open_all_sub_posts">查看全部 %d 条回复</string>
-    <string name="message_store_thread_update">贴子更新到了第 %d 楼</string>
-    <string name="tip_blocked_post">由于你的屏蔽设置，第 %d 楼已被屏蔽</string>
     <string name="tip_blocked_sub_post">由于你的屏蔽设置，该回复已被屏蔽</string>
 
     <string name="btn_full_screen">全屏</string>
@@ -298,13 +284,12 @@
     <string name="pull_to_load">继续上拉加载</string>
     <string name="release_to_load">松开加载</string>
     <string name="btn_reply">回复</string>
-    <string name="title_collect_floor">收藏到此楼</string>
-    <string name="title_collected_floor">已收藏到本楼</string>
-    <string name="toast_delete_failure">删除失败 %s</string>
     <string name="message_confirm_delete">你确定要删除%s吗？</string>
     <string name="this_thread">本贴</string>
     <string name="above_is_latest_post">以上为最新回复</string>
     <string name="below_is_latest_post">以下为最新回复</string>
+    <string name="this_reply">这条回复</string>
+    <string name="btn_open_origin_thread">查看原贴</string>
     <string name="tip_blocked_content">由于你的屏蔽设置，该内容已被屏蔽</string>
     <string name="button_clear">清除</string>
     <string name="button_search">搜索</string>

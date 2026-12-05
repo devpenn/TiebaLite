@@ -1,6 +1,9 @@
 package com.huanchengfly.tieba.post.feature.thread.navigation
 
+import com.huanchengfly.tieba.post.ui.page.thread.destinations.ThreadPageDestination
 import com.ramcosta.composedestinations.spec.DestinationSpec
 
-/** Lane 合并后由对应 feature 目的地列表填充；空列表保证 :app 可先预接线。 */
-val featureThreadDestinations: List<DestinationSpec<*>> = emptyList()
+/** :app 聚合入口；只导出 thread 域本轮迁移的 @Destination 页面。 */
+val featureThreadDestinations: List<DestinationSpec<*>> = listOf(
+    ThreadPageDestination,
+)
