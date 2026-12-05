@@ -54,6 +54,8 @@ import com.huanchengfly.tieba.post.utils.AccountRuntime
 import com.huanchengfly.tieba.post.utils.AppIconUtil
 import com.huanchengfly.tieba.post.utils.BlockManager
 import com.huanchengfly.tieba.post.api.NetworkRuntime
+import com.huanchengfly.tieba.post.models.PhotoPathRuntime
+import com.huanchengfly.tieba.post.utils.FileUtil
 import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
 import com.huanchengfly.tieba.post.utils.isNetworkConnected
 import com.huanchengfly.tieba.post.toMD5
@@ -110,6 +112,9 @@ class App : Application(), SketchFactory {
         NetworkRuntime.baiduIdProvider = { ClientUtils.baiduId }
         NetworkRuntime.saveBaiduId = { ClientUtils.saveBaiduId(this, it) }
         NetworkRuntime.md5 = { it.toMD5() }
+        NetworkRuntime.screenHeightProvider = { ScreenInfo.EXACT_SCREEN_HEIGHT }
+        NetworkRuntime.screenWidthProvider = { ScreenInfo.EXACT_SCREEN_WIDTH }
+        PhotoPathRuntime.realPathFromUri = { context, uri -> FileUtil.getRealPathFromUri(context, uri) }
         AccountRuntime.authGateway = AccountAuthGatewayBridge()
         CrashUtil.CrashHandler.getInstance().init(this)
         warmUpDataStore()

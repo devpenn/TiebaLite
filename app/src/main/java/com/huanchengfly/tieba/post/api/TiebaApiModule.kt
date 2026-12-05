@@ -10,10 +10,9 @@ import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
-object TiebaApi {
-
+object TiebaApiModule {
     @Provides
     @Singleton
     @JvmStatic
-    fun getInstance(): ITiebaApi = MixedTiebaApiImpl
+    fun getInstance(): ITiebaApi = MixedTiebaApiImpl.also(TiebaApi::bind)
 }

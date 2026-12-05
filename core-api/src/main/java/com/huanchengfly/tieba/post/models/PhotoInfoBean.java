@@ -7,7 +7,7 @@ import androidx.annotation.Nullable;
 
 import com.huanchengfly.tieba.post.api.models.UploadResultBean;
 import com.huanchengfly.tieba.post.api.models.WebUploadPicBean;
-import com.huanchengfly.tieba.post.utils.FileUtil;
+
 
 import java.io.File;
 
@@ -27,7 +27,7 @@ public class PhotoInfoBean {
         this.fileUri = fileUri;
         this.uploadResult = uploadResult;
         try {
-            this.file = new File(FileUtil.getRealPathFromUri(context, fileUri));
+            this.file = new File(PhotoPathRuntime.resolve(context, fileUri));
         } catch (Exception e) {
             e.printStackTrace();
         }
