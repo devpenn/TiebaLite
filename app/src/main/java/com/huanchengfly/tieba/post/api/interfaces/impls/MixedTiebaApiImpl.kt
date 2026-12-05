@@ -17,6 +17,7 @@ import com.huanchengfly.tieba.post.api.getScreenHeight
 import com.huanchengfly.tieba.post.api.getScreenWidth
 import com.huanchengfly.tieba.post.api.interfaces.ITiebaApi
 import com.huanchengfly.tieba.post.api.interfaces.MessageApi
+import com.huanchengfly.tieba.post.api.interfaces.AuthProfileApi
 import com.huanchengfly.tieba.post.api.interfaces.SearchApi
 import com.huanchengfly.tieba.post.api.interfaces.ThreadStoreApi
 import com.huanchengfly.tieba.post.api.models.AgreeBean
@@ -156,7 +157,7 @@ import java.io.FileInputStream
 import java.io.IOException
 import java.net.URLEncoder
 
-object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl, MessageApi by MixedMessageApiImpl, SearchApi by MixedSearchApiImpl {
+object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl, MessageApi by MixedMessageApiImpl, SearchApi by MixedSearchApiImpl, AuthProfileApi by MixedAuthProfileApiImpl {
 
     override fun personalized(loadType: Int, page: Int): Call<PersonalizedBean> =
         RetrofitTiebaApi.MINI_TIEBA_API.personalized(loadType, page)
@@ -360,14 +361,6 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
         next = if (prev) 0 else 10,
         not_see_lz = if (seeLz) 0 else 1
     )
-
-
-    override fun profile(uid: String): Call<ProfileBean> =
-        RetrofitTiebaApi.MINI_TIEBA_API.profile(uid)
-
-
-    override fun profileFlow(uid: String): Flow<Profile> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.profileFlow(uid)
 
 
     override fun unlikeForum(
@@ -610,18 +603,6 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
             emit(it)
         }
     }.flowOn(Dispatchers.IO)
-
-
-    override fun myInfo(cookie: String): Call<MyInfoBean> =
-        RetrofitTiebaApi.WEB_TIEBA_API.myInfo(cookie)
-
-
-    override fun myInfoAsync(cookie: String): Deferred<ApiResult<MyInfoBean>> =
-        RetrofitTiebaApi.WEB_TIEBA_API.myInfoAsync(cookie)
-
-
-    override fun myInfoFlow(cookie: String): Flow<MyInfoBean> =
-        RetrofitTiebaApi.WEB_TIEBA_API.myInfoFlow(cookie)
 
 
     override fun topicDetailFlow(
@@ -879,49 +860,6 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
                 "pid" to postId
             )
         )
-
-
-    override fun initNickNameFlow(): Flow<InitNickNameBean> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.initNickNameFlow()
-
-
-    override fun initNickNameFlow(bduss: String, sToken: String): Flow<InitNickNameBean> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.initNickNameFlow(bduss, sToken)
-
-
-    override fun loginFlow(): Flow<LoginBean> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.loginFlow()
-
-
-    override fun loginFlow(bduss: String, sToken: String): Flow<LoginBean> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.loginFlow("$bduss|", sToken, null)
-
-
-    override fun profileModifyFlow(
-        birthdayShowStatus: Boolean,
-        birthdayTime: String,
-        intro: String,
-        sex: String,
-        nickName: String,
-    ): Flow<CommonResponse> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.profileModify(
-            birthdayShowStatus.booleanToString(),
-            birthdayTime,
-            intro,
-            sex,
-            nickName
-        )
-
-
-    override fun imgPortrait(file: File): Flow<CommonResponse> {
-        return RetrofitTiebaApi.OFFICIAL_TIEBA_API.imgPortrait(
-            MyMultipartBody.Builder("--------7da3d81520810*").apply {
-                setType(MyMultipartBody.FORM)
-                addFormDataPart(Param.CLIENT_VERSION, ClientVersion.TIEBA_V12.version)
-                addFormDataPart("pic", "file", file.asRequestBody())
-            }.build()
-        )
-    }
 
 
     override fun getForumListFlow(): Flow<GetForumListBean> =
@@ -1461,36 +1399,6 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
             uid = myUid,
             friendUid = if (!TextUtils.equals(uid, myUid)) uid else null,
             is_guest = if (!TextUtils.equals(uid, myUid)) "1" else null
-        )
-    }
-
-
-    override fun getUserInfoFlow(): Flow<GetUserInfoResponse> {
-        return getUserInfoFlow(AccountUtil.getUid()!!.toLong(), null, null)
-    }
-
-
-    override fun getUserInfoFlow(
-        uid: Long,
-        bduss: String?,
-        sToken: String?,
-    ): Flow<GetUserInfoResponse> {
-        return RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V12_API.getUserInfoFlow(
-            buildProtobufRequestBody(
-                GetUserInfoRequest(
-                    GetUserInfoRequestData(
-                        common = buildCommonRequest(
-                            clientVersion = ClientVersion.TIEBA_V12,
-                            bduss = bduss,
-                            stoken = sToken
-                        ),
-                        uid = uid,
-                        scr_w = getScreenWidth()
-                    )
-                ),
-                clientVersion = ClientVersion.TIEBA_V12,
-                needSToken = true
-            )
         )
     }
 

@@ -40,7 +40,7 @@ import kotlinx.coroutines.flow.Flow
 import retrofit2.Call
 import java.io.File
 
-interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi {
+interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi, AuthProfileApi {
     /**
      * 个性推荐（每页 15 贴）
      *
@@ -323,24 +323,6 @@ interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi {
      * 用户信息
      *
      * @param uid 用户 ID
-     */
-    fun profile(
-        uid: String
-    ): Call<ProfileBean>
-
-
-    /**
-     * 用户信息（Flow）
-     *
-     * @param uid 用户 ID
-     */
-    fun profileFlow(
-        uid: String
-    ): Flow<Profile>
-
-
-    /**
-     * 用户信息（异步）
      */
     fun myProfileAsync(): Deferred<ApiResult<com.huanchengfly.tieba.post.api.models.web.Profile>>
 
@@ -702,36 +684,6 @@ interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi {
      *
      * @param cookie 登录 Cookie 信息
      */
-    fun myInfo(
-        cookie: String
-    ): Call<MyInfoBean>
-
-
-    /**
-     * 登录用户信息
-     *
-     * @param cookie 登录 Cookie 信息
-     */
-    fun myInfoAsync(
-        cookie: String
-    ): Deferred<ApiResult<MyInfoBean>>
-
-
-    /**
-     * 登录用户信息
-     *
-     * @param cookie 登录 Cookie 信息
-     */
-    fun myInfoFlow(
-        cookie: String
-    ): Flow<MyInfoBean>
-
-
-    /**
-     * 搜索吧
-     *
-     * @param keyword 关键词
-     */
     fun webUploadPic(
         photoInfoBean: PhotoInfoBean,
     ): Call<WebUploadPicBean>
@@ -984,65 +936,6 @@ interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi {
 
     /**
      * 获得当前用户昵称（需登录）
-     */
-    fun initNickNameFlow(): Flow<InitNickNameBean>
-
-
-    /**
-     * 获得用户昵称
-     */
-    fun initNickNameFlow(
-        bduss: String,
-        sToken: String,
-    ): Flow<InitNickNameBean>
-
-
-    /**
-     * 更新登录信息（需登录）
-     */
-    fun loginFlow(): Flow<LoginBean>
-
-
-    /**
-     * 登录
-     */
-    fun loginFlow(
-        bduss: String,
-        sToken: String
-    ): Flow<LoginBean>
-
-
-    /**
-     * 修改个人资料
-     *
-     * @param birthdayShowStatus 是否仅显示星座
-     * @param birthdayTime 生日时间戳 / 1000
-     * @param intro 个人简介（最多 500 字）
-     * @param sex 性别（1 = 男，2 = 女）
-     * @param nickName 昵称
-     */
-    fun profileModifyFlow(
-        birthdayShowStatus: Boolean,
-        birthdayTime: String,
-        intro: String,
-        sex: String,
-        nickName: String,
-    ): Flow<CommonResponse>
-
-
-    /**
-     * 上传头像
-     *
-     * @param file 图片 File 对象
-     *
-     */
-    fun imgPortrait(
-        file: File
-    ): Flow<CommonResponse>
-
-
-    /**
-     * 获取吧列表
      */
     fun getForumListFlow(): Flow<GetForumListBean>
 
@@ -1324,22 +1217,6 @@ interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi {
 
     /**
      * 获得当前用户信息（需登录）
-     */
-    fun getUserInfoFlow(): Flow<GetUserInfoResponse>
-
-
-    /**
-     * 获得用户信息
-     */
-    fun getUserInfoFlow(
-        uid: Long,
-        bduss: String?,
-        sToken: String?,
-    ): Flow<GetUserInfoResponse>
-
-
-    /**
-     * 获取吧浏览历史信息
      */
     fun getHistoryForumFlow(
         history: String,
