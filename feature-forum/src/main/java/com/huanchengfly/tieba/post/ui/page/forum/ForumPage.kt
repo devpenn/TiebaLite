@@ -279,14 +279,16 @@ fun ForumPage(
 
     val density = LocalDensity.current
 
-    var heightOffset by rememberSaveable { mutableFloatStateOf(0f) }
-    var headerHeight by rememberSaveable {
+    val heightOffsetState = rememberSaveable { mutableFloatStateOf(0f) }
+    var heightOffset by heightOffsetState
+    val headerHeightState = rememberSaveable {
         mutableFloatStateOf(
             with(density) {
                 (Sizes.Large + 16.dp * 2).toPx()
             }
         )
     }
+    var headerHeight by headerHeightState
 
     val isListAtTop by remember {
         derivedStateOf {
@@ -475,175 +477,25 @@ fun ForumPage(
                     )
                 }
             ) { contentPadding ->
-                var isFakeLoading by remember { mutableStateOf(false) }
-                LaunchedEffect(isFakeLoading) {
-                    if (isFakeLoading) {
-                        delay(1000)
-                        isFakeLoading = false
-                    }
-                }
-
-                PullToRefreshLayout(
-                    refreshing = isFakeLoading,
-                    enabled = enablePullToRefresh,
-                    onRefresh = {
-                        coroutineScope.emitGlobalEvent(
-                            ForumThreadListUiEvent.Refresh(
-                                currentPage == 1,
-                                getSortType(
-                                    context,
-                                    forumName
-                                )
-                            )
-                        )
-                        isFakeLoading = true
-                    }
-                ) {
-                    val headerNestedScrollConnection = remember {
-                        object : NestedScrollConnection {
-                            override fun onPreScroll(
-                                available: Offset,
-                                source: NestedScrollSource,
-                            ): Offset {
-                                if (available.y < 0) {
-                                    val prevHeightOffset = heightOffset
-                                    heightOffset = max(heightOffset + available.y, -headerHeight)
-                                    if (prevHeightOffset != heightOffset) {
-                                        return available.copy(x = 0f)
-                                    }
-                                }
-
-                                return Offset.Zero
-                            }
-
-                            override fun onPostScroll(
-                                consumed: Offset,
-                                available: Offset,
-                                source: NestedScrollSource,
-                            ): Offset {
-                                if (available.y > 0f) {
-                                    // Adjust the height offset in case the consumed delta Y is less than what was
-                                    // recorded as available delta Y in the pre-scroll.
-                                    val prevHeightOffset = heightOffset
-                                    heightOffset = min(heightOffset + available.y, 0f)
-                                    if (prevHeightOffset != heightOffset) {
-                                        return available.copy(x = 0f)
-                                    }
-                                }
-
-                                return Offset.Zero
-                            }
-                        }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .padding(contentPadding)
-                            .nestedScroll(headerNestedScrollConnection)
-                    ) {
-                        Column {
-                            val containerHeight by remember {
-                                derivedStateOf {
-                                    with(density) {
-                                        (headerHeight + heightOffset).toDp()
-                                    }
-                                }
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .height(containerHeight)
-                                    .clipToBounds()
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .wrapContentHeight(
-                                            align = Alignment.Bottom,
-                                            unbounded = true
-                                        )
-                                        .onSizeChanged {
-                                            headerHeight = it.height.toFloat()
-                                        }
-                                ) {
-                                    forumInfo?.let { holder ->
-                                        ForumHeader(
-                                            forumInfoImmutableHolder = holder,
-                                            onOpenForumInfo = {
-                                                navigator.navigate(
-                                                    ForumDetailPageDestination(
-                                                        forumId = holder.get { this.id })
-                                                )
-                                            },
-                                            onBtnClick = {
-                                                val (forum) = holder
-                                                when {
-                                                    forum.is_like != 1 -> viewModel.send(
-                                                        ForumUiIntent.Like(
-                                                            forum.id,
-                                                            forum.name,
-                                                            tbs ?: account!!.tbs
-                                                        )
-                                                    )
-
-                                                    forum.sign_in_info?.user_info?.is_sign_in != 1 -> {
-                                                        viewModel.send(
-                                                            ForumUiIntent.SignIn(
-                                                                forum.id,
-                                                                forum.name,
-                                                                tbs ?: account!!.tbs
-                                                            )
-                                                        )
-                                                    }
-                                                }
-                                            },
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(16.dp)
-                                        )
-                                    }
-                                }
-                            }
-
-                            ForumTabs(
-                                pagerState = pagerState,
-                                currentPage = currentPage,
-                                coroutineScope = coroutineScope,
-                                forumName = forumName,
-                                generalTabs = generalTabs,
-                                modifier = Modifier.align(Alignment.Start)
-                            )
-
-                            if (forumInfo != null) {
-                                LazyLoadHorizontalPager(
-                                    state = pagerState,
-                                    modifier = Modifier.fillMaxSize(),
-                                    key = { it },
-                                    verticalAlignment = Alignment.Top,
-                                    userScrollEnabled = true,
-                                ) { pageIndex ->
-                                    when (pageIndex) {
-                                        0, 1 -> ForumThreadListPage(
-                                            forumId = forumInfo!!.get { id },
-                                            forumName = forumInfo!!.get { name },
-                                            isGood = pageIndex == 1,
-                                            lazyListState = if (pageIndex == 0) latestListState else goodListState
-                                        )
-                                        else -> {
-                                            val tabIndex = pageIndex - 2
-                                            if (tabIndex < generalTabs.size) {
-                                                GeneralTabListPage(
-                                                    forumId = forumInfo!!.get { id },
-                                                    forumName = forumInfo!!.get { name },
-                                                    navTabInfo = generalTabs[tabIndex],
-                                                    viewModel = pageViewModel(key = "general_tab_$tabIndex"),
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                ForumContent(
+                    contentPadding = contentPadding,
+                    viewModel = viewModel,
+                    forumName = forumName,
+                    forumInfo = forumInfo,
+                    tbs = tbs,
+                    accountTbs = account?.tbs,
+                    navigator = navigator,
+                    pagerState = pagerState,
+                    latestListState = latestListState,
+                    goodListState = goodListState,
+                    currentPage = currentPage,
+                    coroutineScope = coroutineScope,
+                    density = density,
+                    heightOffsetState = heightOffsetState,
+                    headerHeightState = headerHeightState,
+                    enablePullToRefresh = enablePullToRefresh,
+                    generalTabs = generalTabs
+                )
             }
         }
     }
