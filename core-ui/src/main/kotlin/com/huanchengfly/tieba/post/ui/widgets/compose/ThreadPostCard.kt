@@ -653,23 +653,35 @@ private fun SubPostItem(
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 4,
                 lineSpacing = 0.4.sp,
-                // 标签顺序与 UserNameText 一致：[楼主|层主] [吧务] [n楼]
+                // 标签顺序与 UserNameText 一致：[楼主|层主] [吧务] [n楼]；配色同官方风
                 inlineContent = buildMap {
                     if (isLz) {
                         put(
                             "Lz",
-                            buildChipInlineContent(stringResource(id = CoreUiR.string.tip_lz))
+                            buildChipInlineContent(
+                                stringResource(id = CoreUiR.string.tip_lz),
+                                color = RoleLzColor,
+                                backgroundColor = RoleLzColor.copy(alpha = 0.10f),
+                            )
                         )
                     } else if (floorOwner) {
                         put(
                             "FloorOwner",
-                            buildChipInlineContent(stringResource(id = CoreUiR.string.tip_floor_owner))
+                            buildChipInlineContent(
+                                stringResource(id = CoreUiR.string.tip_floor_owner),
+                                color = RoleFloorOwnerColor,
+                                backgroundColor = RoleFloorOwnerColor.copy(alpha = 0.10f),
+                            )
                         )
                     }
                     if (!bawuType.isNullOrBlank()) {
                         put(
                             "Bawu",
-                            buildChipInlineContent(bawuType)
+                            buildChipInlineContent(
+                                bawuType,
+                                color = RoleBawuColor,
+                                backgroundColor = RoleBawuColor.copy(alpha = 0.08f),
+                            )
                         )
                     }
                     if (floorLabel != null) {
@@ -685,9 +697,68 @@ private fun SubPostItem(
 }
 
 /**
- * 标签规范（全场景统一）：用户名 [等级] [楼主|层主] [吧主|小吧主] [n楼]。
+ * 身份标签官方风格：楼主蓝描边 / 层主橙 / 吧务红（参考贴吧官方楼层头部标签）；
+ * 半透明底/描边，明暗主题通用。
+ */
+internal val RoleLzColor = Color(0xFF1E88E5)
+internal val RoleFloorOwnerColor = Color(0xFFED6C00)
+internal val RoleBawuColor = Color(0xFFE53935)
+private val RoleChipShape = RoundedCornerShape(4.dp)
+
+/**
+ * 身份标签组（官方顺序）：[楼主|层主] [吧主|小吧主] [等级] [n楼]。
  * 楼主/层主互斥（整帖楼主优先），n楼永远在最后。
  */
+@Composable
+fun SubPostRoleChips(
+    isLz: Boolean,
+    isFloorOwner: Boolean,
+    bawuType: String?,
+    floorLabel: String?,
+    userLevel: Int = 0,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (isLz) {
+            AuthorChip(
+                text = stringResource(id = CoreUiR.string.tip_lz),
+                color = RoleLzColor,
+                backgroundColor = RoleLzColor.copy(alpha = 0.08f),
+                borderColor = RoleLzColor.copy(alpha = 0.45f),
+            )
+        } else if (isFloorOwner) {
+            AuthorChip(
+                text = stringResource(id = CoreUiR.string.tip_floor_owner),
+                color = RoleFloorOwnerColor,
+                backgroundColor = RoleFloorOwnerColor.copy(alpha = 0.08f),
+                borderColor = RoleFloorOwnerColor.copy(alpha = 0.45f),
+            )
+        }
+        if (!bawuType.isNullOrBlank()) {
+            AuthorChip(
+                text = bawuType,
+                color = RoleBawuColor,
+                backgroundColor = RoleBawuColor.copy(alpha = 0.06f),
+                borderColor = RoleBawuColor.copy(alpha = 0.45f),
+            )
+        }
+        if (userLevel > 0) {
+            AuthorChip(
+                text = "$userLevel",
+                color = Color(getIconColorByLevel("$userLevel")),
+                backgroundColor = Color(getIconColorByLevel("$userLevel")).copy(alpha = 0.25f),
+            )
+        }
+        if (!floorLabel.isNullOrBlank()) {
+            AuthorChip(text = floorLabel)
+        }
+    }
+}
+
 @Composable
 fun UserNameText(
     userName: AnnotatedString,
@@ -709,28 +780,13 @@ fun UserNameText(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
         )
-        if (userLevel > 0) {
-            AuthorChip(
-                text = "$userLevel",
-                color = Color(getIconColorByLevel("$userLevel")),
-                backgroundColor = Color(getIconColorByLevel("$userLevel")).copy(alpha = 0.25f),
-            )
-        }
-        if (isLz) {
-            AuthorChip(text = stringResource(id = CoreUiR.string.tip_lz))
-        } else if (isFloorOwner) {
-            AuthorChip(text = stringResource(id = CoreUiR.string.tip_floor_owner))
-        }
-        if (!bawuType.isNullOrBlank()) {
-            AuthorChip(
-                text = bawuType,
-                color = ExtendedTheme.colors.primary,
-                backgroundColor = ExtendedTheme.colors.primary.copy(alpha = 0.1f),
-            )
-        }
-        if (!floorLabel.isNullOrBlank()) {
-            AuthorChip(text = floorLabel)
-        }
+        SubPostRoleChips(
+            isLz = isLz,
+            isFloorOwner = isFloorOwner,
+            bawuType = bawuType,
+            floorLabel = floorLabel,
+            userLevel = userLevel,
+        )
     }
 }
 
@@ -740,6 +796,7 @@ private fun AuthorChip(
     modifier: Modifier = Modifier,
     color: Color = ExtendedTheme.colors.onChip,
     backgroundColor: Color = ExtendedTheme.colors.chip,
+    borderColor: Color? = null,
 ) {
     Text(
         text = text,
@@ -753,7 +810,18 @@ private fun AuthorChip(
         textAlign = TextAlign.Center,
         color = color,
         modifier = modifier
-            .clip(RoundedCornerShape(100))
+            .then(
+                if (borderColor != null) {
+                    Modifier.border(
+                        width = 1.dp,
+                        color = borderColor,
+                        shape = RoleChipShape,
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .clip(RoleChipShape)
             .background(backgroundColor)
             .padding(horizontal = 5.dp, vertical = 1.dp)
     )

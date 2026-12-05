@@ -1646,3 +1646,17 @@ thread lane 的定位日志确认 pbPage 协议已成功（`rawPosts=17, replies
 
 ### 门禁
 `assembleDebug` PASS；`assembleRelease` PASS（R8）；`testDebugUnitTest` PASS。真机（vivo V2548A）走查：S16 帖 2 楼头部 `[等级][楼主][小吧主]`、5 楼预览 `[楼主][小吧主][4楼]`、68 楼预览/列表 `[层主][n楼]`、50/68 楼弹层顶部紧凑无空白。
+
+### 楼中楼样式对齐贴吧官方（2026-12-05 三轮，参照官方对照截图）
+
+- **官方参照**：用户提供官方客户端「8楼的回复」弹层与 pb 楼层页对照截图。官方要点：列表项 = 头像 | 昵称(黑粗体)+等级徽章 … 右侧拇指点赞/踩/回复图标组，正文黑色，底部仅 `MM-dd` 灰日期；楼层头部身份标签（蓝描边「楼主」/红描边「小吧主」）紧跟昵称、等级殿后；时间行 `日期 IP属地` 无「来自」前缀；弹层顶部楼层主体紧凑卡。
+- **落地改动**：
+  - 标签样式改官方描边小圆角（`AuthorChip` 支持 `borderColor`，形状 4dp）：楼主蓝描边 `#1E88E5`、层主橙描边 `#ED6C00`、吧主/小吧主红描边 `#E53935`、n楼保持灰 pill；统一组件 `SubPostRoleChips`（core-ui public），顺序 `[楼主|层主] [吧务] [等级] [n楼]` 全场景一致。
+  - 楼中楼列表项重构（`SubPostsPage.SubPostItem`）：弃用 `UserHeader+Card`，改官方三段式（名行含右侧 `AgreeThumb` 拇指点赞；正文复用 `contentRenders` 渲染；日期行）。
+  - 弹层顶部楼层主体：同官方布局（名行+标签+拇指 / 完整正文 / 日期行），`insets=false` 消除 status bar 空白。
+  - 时间行：`getDescText` 改 `MM-dd` + IP 属地；秒级时间戳补齐毫秒（此前直接 `Date(time)` 显示成 `01-22`）。
+  - 楼层头部（`UserNameText`）顺序同步：`昵称 [楼主|层主] [吧务] [等级]`。
+- **真机验证（vivo V2548A）**：5 楼弹层 `机车族科比 [层主(橙描边)] 11 [2楼] … 👍157 / 正文 / 12-04`；S16/水楼预览卡 `[楼主(蓝描边)] [小吧主?] [n楼]` 内联样式；弹层标题贴顶、主体卡紧凑。
+
+### 门禁
+`assembleDebug` PASS；`assembleRelease` PASS（R8）；`testDebugUnitTest` PASS。

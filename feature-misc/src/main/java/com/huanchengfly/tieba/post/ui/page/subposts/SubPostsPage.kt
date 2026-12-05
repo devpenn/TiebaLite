@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.requiredHeightIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -26,8 +28,10 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.OpenInBrowser
+import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,15 +48,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEach
-import com.huanchengfly.tieba.post.HostDisplayRuntime
 import com.huanchengfly.tieba.post.feature.misc.R as FeatureMiscR
 import com.huanchengfly.tieba.post.api.models.protos.SubPostList
 import com.huanchengfly.tieba.post.api.models.protos.User
 import com.huanchengfly.tieba.post.api.models.protos.bawuType
 import com.huanchengfly.tieba.post.api.models.protos.plainText
 import com.huanchengfly.tieba.post.api.models.protos.renders
-import com.huanchengfly.tieba.post.ui.widgets.compose.PostAgreeBtn
-import com.huanchengfly.tieba.post.ui.widgets.compose.UserNameText
 import com.huanchengfly.tieba.post.ui.models.SubPostItemData
 import com.huanchengfly.tieba.post.arch.ImmutableHolder
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
@@ -71,6 +72,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.routeDirection
 import com.huanchengfly.tieba.post.ui.widgets.compose.FeatureRoutes
 import com.huanchengfly.tieba.post.ui.widgets.compose.PostCard
 import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.SubPostRoleChips
 import com.huanchengfly.tieba.post.ui.widgets.compose.ThreadRouteRequest
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
 import com.huanchengfly.tieba.post.ui.widgets.compose.BlockTip
@@ -84,15 +86,14 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.MyLazyColumn
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyScaffold
 import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
 import com.huanchengfly.tieba.post.ui.widgets.compose.TitleCentredToolbar
-import com.huanchengfly.tieba.post.ui.widgets.compose.UserHeader
 import com.huanchengfly.tieba.post.ui.widgets.compose.VerticalDivider
 import com.huanchengfly.tieba.post.ui.widgets.compose.debounceClickable
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberMenuState
 import com.huanchengfly.tieba.post.ui.widgets.compose.states.StateScreen
 import com.huanchengfly.tieba.post.utils.AccountUtil.LocalAccount
-import com.huanchengfly.tieba.post.utils.DateTimeUtils
 import com.huanchengfly.tieba.post.utils.StringUtil
+import com.huanchengfly.tieba.post.utils.StringUtil.getShortNumString
 import com.huanchengfly.tieba.post.utils.appPreferences
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
@@ -450,48 +451,57 @@ internal fun SubPostsContent(
                     item(key = "Post$postId") {
                         post?.let {
                             if (isSheet) {
-                                // 弹层形态：楼层主体只保留紧凑头部 + 摘要，避免占掉大半个弹层。
+                                // 弹层形态：楼层主体按官方楼中楼页样式（名行+标签…点赞 / 完整正文 / 日期行）。
                                 Column {
-                                    UserHeader(
-                                        avatar = {
-                                            Avatar(
-                                                data = StringUtil.getAvatarUrl(
-                                                    it.get { author?.portrait }
-                                                        .takeIf { p -> !p.isNullOrEmpty() } ?: ""
+                                    Row(modifier = Modifier.fillMaxWidth()) {
+                                        Avatar(
+                                            data = StringUtil.getAvatarUrl(
+                                                it.get { author?.portrait }
+                                                    .takeIf { p -> !p.isNullOrEmpty() } ?: ""
+                                            ),
+                                            size = Sizes.Small,
+                                            contentDescription = null,
+                                            modifier = Modifier
+                                                .align(Alignment.Top)
+                                                .debounceClickable(
+                                                    onClick = {
+                                                        it.getNullableImmutable { author }?.let { user ->
+                                                            RouteRuntime.navigateUserProfile(user.get { id })
+                                                        }
+                                                    }
                                                 ),
-                                                size = Sizes.Small,
-                                                contentDescription = null,
-                                            )
-                                        },
-                                        name = {
-                                            UserNameText(
-                                                userName = StringUtil.getUsernameAnnotatedString(
-                                                    LocalContext.current,
-                                                    it.get { author?.name } ?: "",
-                                                    it.get { author?.nameShow }
+                                        )
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Text(
+                                            text = StringUtil.getUsernameAnnotatedString(
+                                                LocalContext.current,
+                                                it.get { author?.name } ?: "",
+                                                it.get { author?.nameShow }
+                                            ),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            style = MaterialTheme.typography.body2
+                                                .copy(fontWeight = FontWeight.Bold),
+                                            modifier = Modifier
+                                                .weight(1f, fill = false)
+                                                .debounceClickable(
+                                                    onClick = {
+                                                        it.getNullableImmutable { author }?.let { user ->
+                                                            RouteRuntime.navigateUserProfile(user.get { id })
+                                                        }
+                                                    }
                                                 ),
-                                                userLevel = it.get { author?.level_id } ?: 0,
-                                                isLz = thread?.get { author?.id } == it.get { author?.id },
-                                                bawuType = it.get { author?.bawuType },
-                                            )
-                                        },
-                                        desc = {
-                                            Text(
-                                                text = getDescText(
-                                                    it.get { time }.toLong(),
-                                                    it.get { author?.ip_address }
-                                                ),
-                                                fontSize = 12.sp,
-                                                color = ExtendedTheme.colors.textSecondary,
-                                            )
-                                        },
-                                        onClick = {
-                                            it.get { author }?.let { user ->
-                                                RouteRuntime.navigateUserProfile(user.id)
-                                            }
-                                        },
-                                    ) {
-                                        PostAgreeBtn(
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        SubPostRoleChips(
+                                            isLz = thread?.get { author?.id } == it.get { author?.id },
+                                            isFloorOwner = false,
+                                            bawuType = it.get { author?.bawuType },
+                                            floorLabel = null,
+                                            userLevel = it.get { author?.level_id } ?: 0,
+                                        )
+                                        Spacer(modifier = Modifier.weight(1f))
+                                        AgreeThumb(
                                             hasAgreed = it.get { agree?.hasAgree != 0 },
                                             agreeNum = it.get { agree?.diffAgreeNum ?: 0L },
                                             onClick = {
@@ -507,13 +517,22 @@ internal fun SubPostsContent(
                                             },
                                         )
                                     }
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier
+                                            .padding(top = 4.dp)
+                                            .fillMaxWidth(),
+                                    ) {
+                                        postContentRenders.fastForEach { render -> render.Render() }
+                                    }
                                     Text(
-                                        text = it.get { content.plainText },
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                        style = MaterialTheme.typography.body2
-                                            .copy(fontSize = 13.sp, color = ExtendedTheme.colors.text),
-                                        modifier = Modifier.padding(top = 4.dp),
+                                        text = getDescText(
+                                            it.get { time }.toLong(),
+                                            it.get { author?.ip_address }
+                                        ),
+                                        style = MaterialTheme.typography.caption,
+                                        color = ExtendedTheme.colors.textSecondary,
+                                        modifier = Modifier.padding(top = 6.dp),
                                     )
                                 }
                             } else {
@@ -656,9 +675,15 @@ private fun getDescText(
     time: Long?,
     ipAddress: String?
 ): String {
+    // 官方风格：仅日期（MM-dd）+ IP 属地（无“来自”前缀）；秒级时间戳补齐到毫秒。
     val texts = listOfNotNull(
-        time?.let { DateTimeUtils.getRelativeTimeString(HostDisplayRuntime.context(), it) },
-        ipAddress?.let { HostDisplayRuntime.context().getString(FeatureMiscR.string.text_ip_location, it) }
+        time?.takeIf { it > 0 }?.let {
+            var ts = it.toString()
+            while (ts.length < 13) ts += "0"
+            java.text.SimpleDateFormat("MM-dd", java.util.Locale.getDefault())
+                .format(java.util.Date(ts.toLong()))
+        },
+        ipAddress?.takeIf { it.isNotBlank() }
     )
     if (texts.isEmpty()) return ""
     return texts.joinToString(" ")
@@ -684,7 +709,7 @@ private fun SubPostItem(
     val navigator = LocalNavigator.current
     val account = LocalAccount.current
     val coroutineScope = rememberCoroutineScope()
-    val author = remember(subPost) { subPost.get { author }?.wrapImmutable() }
+    val authorHolder = remember(subPost) { subPost.getNullableImmutable { author } }
     val hasAgreed = remember(subPost) {
         subPost.get { agree?.hasAgree == 1 }
     }
@@ -748,60 +773,111 @@ private fun SubPostItem(
             },
             onClick = { onReplyClick(subPost.get()) }.takeUnless { context.appPreferences.hideReply || account == null }
         ) {
-            Card(
-                header = {
-                    if (author != null) {
-                        UserHeader(
-                            avatar = {
-                                Avatar(
-                                    data = StringUtil.getAvatarUrl(author.get { portrait }),
-                                    size = Sizes.Small,
-                                    contentDescription = null
-                                )
-                            },
-                            name = {
-                                UserNameText(
-                                    userName = StringUtil.getUsernameAnnotatedString(
-                                        LocalContext.current,
-                                        author.get { name },
-                                        author.get { nameShow }
-                                    ),
-                                    userLevel = author.get { level_id },
-                                    isLz = author.get { id } == threadAuthorId,
-                                    isFloorOwner = postAuthorId != null && author.get { id } == postAuthorId,
-                                    bawuType = author.get { bawuType },
-                                    floorLabel = floorLabel,
-                                )
-                            },
-                            desc = {
-                                Text(
-                                    text = getDescText(
-                                        subPost.get { time }.toLong(),
-                                        author.get { ip_address })
-                                )
-                            },
+            // 官方风格楼中楼列表项：头像 | 名字行(昵称+身份标签…右侧点赞) | 正文 | 日期行
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Avatar(
+                    data = StringUtil.getAvatarUrl(
+                        subPost.getNullableImmutable { author }?.get { portrait }
+                    ),
+                    size = Sizes.Small,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .align(Alignment.Top)
+                        .debounceClickable(
                             onClick = {
-                                onUserClick(author.get())
+                                authorHolder?.let { onUserClick(it.get()) }
                             }
-                        ) {
-                            PostAgreeBtn(
-                                hasAgreed = hasAgreed,
-                                agreeNum = agreeNum,
-                                onClick = { onAgree(subPost.get()) }
-                            )
-                        }
+                        ),
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = StringUtil.getUsernameAnnotatedString(
+                                LocalContext.current,
+                                subPost.get { author?.name } ?: "",
+                                subPost.get { author?.nameShow }
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.body2.copy(fontWeight = FontWeight.Bold),
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .debounceClickable(
+                                    onClick = {
+                                        authorHolder?.let { onUserClick(it.get()) }
+                                    }
+                                ),
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        SubPostRoleChips(
+                            isLz = authorHolder?.get { id } == threadAuthorId,
+                            isFloorOwner = postAuthorId != null && authorHolder?.get { id } == postAuthorId,
+                            bawuType = authorHolder?.get { bawuType },
+                            floorLabel = floorLabel,
+                            userLevel = authorHolder?.get { level_id } ?: 0,
+                        )
+                        Spacer(modifier = Modifier.weight(1f))
+                        AgreeThumb(
+                            hasAgreed = hasAgreed,
+                            agreeNum = agreeNum,
+                            onClick = { onAgree(subPost.get()) },
+                        )
                     }
-                },
-                content = {
                     Column(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier
-                            .padding(start = Sizes.Small + 8.dp)
-                            .fillMaxWidth()
+                            .padding(top = 4.dp)
+                            .fillMaxWidth(),
                     ) {
                         contentRenders.fastForEach { it.Render() }
                     }
+                    Text(
+                        text = getDescText(
+                            subPost.get { time }.toLong(),
+                            subPost.get { author?.ip_address }
+                        ),
+                        style = MaterialTheme.typography.caption,
+                        color = ExtendedTheme.colors.textSecondary,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
                 }
+            }
+        }
+    }
+}
+
+/** 官方风格点赞：拇指图标 + 数量，置右。 */
+@Composable
+private fun AgreeThumb(
+    hasAgreed: Boolean,
+    agreeNum: Long,
+    onClick: () -> Unit,
+) {
+    val tint = if (hasAgreed) {
+        ExtendedTheme.colors.accent
+    } else {
+        ExtendedTheme.colors.textSecondary
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier.debounceClickable(onClick = onClick),
+    ) {
+        Icon(
+            imageVector = if (hasAgreed) Icons.Rounded.ThumbUp else Icons.Outlined.ThumbUp,
+            contentDescription = stringResource(id = FeatureMiscR.string.title_agree),
+            tint = tint,
+            modifier = Modifier.size(16.dp),
+        )
+        if (agreeNum > 0) {
+            Text(
+                text = agreeNum.getShortNumString(),
+                style = MaterialTheme.typography.caption,
+                color = tint,
             )
         }
     }
