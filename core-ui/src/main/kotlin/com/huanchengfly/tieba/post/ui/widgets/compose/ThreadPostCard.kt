@@ -662,6 +662,7 @@ fun UserNameText(
     modifier: Modifier = Modifier,
     isLz: Boolean = false,
     bawuType: String? = null,
+    floorLabel: String? = null,
 ) {
     val text = buildAnnotatedString {
         append(userName)
@@ -670,6 +671,10 @@ fun UserNameText(
         if (!bawuType.isNullOrBlank()) {
             append(" ")
             appendInlineContent("Bawu", alternateText = bawuType)
+        }
+        if (!floorLabel.isNullOrBlank()) {
+            append(" ")
+            appendInlineContent("Floor", alternateText = floorLabel)
         }
         if (isLz) {
             append(" ")
@@ -689,6 +694,7 @@ fun UserNameText(
                 color = ExtendedTheme.colors.primary,
                 backgroundColor = ExtendedTheme.colors.primary.copy(alpha = 0.1f)
             ),
+            "Floor" to buildChipInlineContent(floorLabel ?: ""),
             "Lz" to buildChipInlineContent(stringResource(id = CoreUiR.string.tip_lz)),
         ),
         modifier = modifier
