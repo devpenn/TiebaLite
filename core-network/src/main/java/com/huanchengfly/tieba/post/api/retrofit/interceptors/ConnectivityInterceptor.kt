@@ -21,7 +21,14 @@ object ConnectivityInterceptor : Interceptor {
             (exception is SocketTimeoutException || exception is SocketException || exception is SSLHandshakeException) &&
                 NetworkRuntime.isNetworkConnected() -> throw NoConnectivityException(
                 NetworkRuntime.connectivityTimeoutMessage,
-            ).apply { initCause(exception) }
+            ).apply {
+                initCause(exception)
+                Log.w(
+                    TAG,
+                    "ConnectivityInterceptor masked: ${exception.javaClass.name}: ${exception.message}",
+                    exception,
+                )
+            }
 
             exception is IOException && !NetworkRuntime.isNetworkConnected() -> {
                 Log.w(

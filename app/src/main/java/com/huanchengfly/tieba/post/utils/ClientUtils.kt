@@ -1,6 +1,7 @@
 package com.huanchengfly.tieba.post.utils
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -17,6 +18,8 @@ import kotlinx.coroutines.withContext
 import java.lang.ref.WeakReference
 
 object ClientUtils {
+    private const val TAG = "ClientUtils"
+
     private const val CLIENT_ID = "client_id"
     private const val SAMPLE_ID = "sample_id"
     private const val BAIDU_ID = "baidu_id"
@@ -80,7 +83,7 @@ object ClientUtils {
     private suspend fun sync(context: Context) {
         TiebaApi.getInstance()
             .syncFlow(clientId)
-            .catch { it.printStackTrace() }
+            .catch { Log.w(TAG, "failed to sync client id", it) }
             .collect {
                 clientId = it.client.clientId
                 sampleId = it.wlConfig.sampleId

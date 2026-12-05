@@ -18,6 +18,7 @@ package com.huanchengfly.tieba.post.ui.widgets.compose
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.util.Log
 import android.os.Bundle
 import android.view.ViewGroup.LayoutParams
 import android.webkit.WebChromeClient
@@ -282,6 +283,10 @@ open class AccompanistWebViewClient : WebViewClient() {
 
         if (error != null) {
             state.errorsForCurrentRequest.add(WebViewError(request, error))
+            Log.w(
+                "WebViewClient",
+                "web error url=${request?.url} code=${error.errorCode} description=${error.description}"
+            )
         }
     }
 }

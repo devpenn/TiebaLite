@@ -34,6 +34,8 @@ object FailureResponseInterceptor : Interceptor {
                 gson.newJsonReader(bodyText.reader()),
                 CommonResponse::class.java
             )
+        }.onFailure { exception ->
+            Log.w(TAG, "failed to parse API error body", exception)
         }.getOrNull() ?: return response
 
         if (commonResponse.errorCode != null && commonResponse.errorCode != 0) {

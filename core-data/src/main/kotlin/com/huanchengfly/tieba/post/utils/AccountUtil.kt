@@ -2,6 +2,7 @@ package com.huanchengfly.tieba.post.utils
 
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import android.webkit.CookieManager
 import android.widget.Toast
 import androidx.compose.runtime.Composable
@@ -68,6 +69,8 @@ object AccountUtil {
             if (loginUser == -1) {
                 null
             } else getAccountInfo(loginUser)
+        }.onFailure { exception ->
+            Log.w(TAG, "failed to restore current account", exception)
         }.getOrNull()
         mutableCurrentAccountState.value = account
         mutableAllAccountsState.value = runBlocking(Dispatchers.IO) { DatabaseUtil.getAllAccounts() }
@@ -85,9 +88,14 @@ object AccountUtil {
 
     fun newAccount(uid: String, account: Account, callback: (Long) -> Unit) {
         AppScope.launch {
-            val newId = DatabaseUtil.upsertAccountByUid(account)
-            mutableAllAccountsState.value = DatabaseUtil.getAllAccounts()
-            callback(newId)
+            runCatching {
+                val newId = DatabaseUtil.upsertAccountByUid(account)
+                mutableAllAccountsState.value = DatabaseUtil.getAllAccounts()
+                callback(newId)
+            }.onFailure { exception ->
+                Log.e(TAG, "failed to save account uid=$uid", exception)
+                callback(-1L)
+            }
         }
     }
 
@@ -113,7 +121,10 @@ object AccountUtil {
     @JvmStatic
     fun switchAccount(context: Context, id: Int): Boolean {
         context.sendBroadcast(Intent().setAction(ACTION_SWITCH_ACCOUNT))
-        val account = runCatching { getAccountInfo(id) }.getOrNull() ?: return false
+        val account = runCatching { getAccountInfo(id) }
+            .onFailure { exception ->
+                Log.w(TAG, "failed to load account id=$id", exception)
+            }.getOrNull() ?: return false
         mutableCurrentAccountState.value = account
         AppScope.launch {
             emitGlobalEvent(GlobalEvent.AccountSwitched)
