@@ -572,3 +572,37 @@ settings 页面仍依赖尚未下沉的 `Dialogs`、`Toolbar`、`Avatars`、资�
 
 **等待 lane 派发：lanes/ 已就绪，共 6 条。**
 执行顺序：main → forum → user → search → misc → thread（thread 最后单独）。lane 分支建议：`feature/refactor-lane-m1/f1/u1/s1/x1/t-thread`。编排者创建 worktree 后把路径填入对应任务书即可派发；合并时总控按依赖序收口并统一更新 `:app` 聚合导航图。
+
+## P8 前置轮第一轮 / P7 顺序二次修正（2026-12-05）
+
+### 决策修正
+
+forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-heavy domain 仍会被 `:app` Wire 生成物、`TiebaApi` 聚合接口和单域 repository 卡住。因此撤销“P7 后置到 P8 后”的旧决策；P8 必须等 API 层治理完成后再派发。
+
+### 已完成前置
+
+1. **proto 下沉**：189 个 `.proto` 从 `:app` 迁到 `:core-proto/src/main/protos`，`:core-proto` 启用 Wire 并保留生成包 `com.huanchengfly.tieba.post.api.models.protos.**`；`:app` 移除本地 Wire 生成配置。proto 文件 R100。
+2. **DTO / smart-cast 收敛第一批**：`SearchThreadBean`、`ForumGuideBean` 迁 `:core-api`；`SearchThread`、`ForumGuide`、`ForumPage`、GeneralTabList、PbPage、Reply、User、Personalized/Hot 的跨模块 nullable 读取改为局部快照/requireNotNull，不改变 null 判断顺序或异常语义。
+3. **utils 第二波**：helios/CUID 原语到 `:core-model`；`DateTimeUtils` 到 `:core-ui`；`HistoryUtil`、`FollowedForumsCache` 到 `:core-data`；Reply 专属 View 情绪渲染保留 `:app`，通用 `StringUtil` 下沉 core-ui。
+4. **共享组件/路由契约**：`MyBackHandler`、`LazyLoad/LazyLoadHorizontalPager`、`LocalDestination` 下沉 core-ui；新增 `FeatureRoutes` route-builder 契约，配合既有 `RouteRuntime` 作为跨 feature 间接层。
+5. **六域预接线**：main/forum/user/search/misc/thread 全部加上 core 依赖、Serialization/Parcelize/KSP、Compose Destinations feature mode、稳定 navigation 导出列表；`:app` api 依赖六模块并聚合到 `AggregatedNavGraphs.root`。空 destination list 保证接线可编译，lane 合并后填充。
+6. **任务书重写**：六份任务书全部按真实 `@Destination` 修正，单域 repository 写入可写范围，明确 navigation 导出文件路径。
+
+### 自验结果
+
+| 门 | 结果 |
+|---|---|
+| `assembleDebug` | PASS |
+| `assembleRelease` | PASS，R8 执行，`shrinkResources=false` |
+| `testDebugUnitTest` | PASS |
+| proto/schema/version | diff 为空 |
+| core→app | core/feature build 无 `project(":app")` |
+
+提交：`17b83e0f`、`719028aa`、`634348d0`、`b38aee09`、`5ef32fa4`、`3ba0ce0d`。
+
+### 未完成阻断项（不得派发 API-heavy lane）
+
+- `ITiebaApi` 124 方法和 `MixedTiebaApiImpl` 尚未按调用面拆成 domain contract/impl。
+- Retrofit/interceptors/protocol request runtime 仍在 `:app/api`，未完成 `:core-network` 最终归属。
+- Lane A 剩余 8 个白名单模型与 HotTopicBean 只读访问器未全部收敛。
+- 因此当前 lanes/ 只是预接线后的重派草稿；在上述 A2/A3 完成并由总控复核前，不进入派发。
