@@ -99,6 +99,9 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedCardContainer
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedOriginThreadCard
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedThreadForumInfo
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedThreadMedia
+import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedCardFromPostInfoList
+import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedCardFromThreadBean
+import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedCardFromThreadInfo
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedCardPlaceholderSkeleton
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedThreadAgreeBtn
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedThreadReplyBtn
@@ -259,77 +262,17 @@ fun FeedCard(
     onClickForum: (SimpleForum) -> Unit = {},
     onClickOriginThread: (OriginThreadInfo) -> Unit = {},
     dislikeAction: @Composable () -> Unit = {},
-) {
-    Card(
-        header = {
-            val author = remember(item) { item.getNullableImmutable { author } }
-            author?.let {
-                ThreadUserHeader(
-                    userProvider = { it },
-                    timeProvider = { item.get { lastTimeInt } },
-                    onClick = {
-                        onClickUser(it.get())
-                    },
-                ) { dislikeAction() }
-            }
-        },
-        content = {
-            ThreadContent(
-                title = item.get { title },
-                abstractText = item.get { abstractText },
-                tabName = item.get { tabName },
-                showTitle = item.get { isNoTitle != 1 && title.isNotBlank() },
-                showAbstract = item.get { abstractText.isNotBlank() },
-                isGood = item.get { isGood == 1 },
-            )
-
-            FeedThreadMedia(
-                item = item,
-            )
-
-            item.getNullableImmutable { origin_thread_info }
-                .takeIf { item.get { is_share_thread } == 1 }?.let {
-                    FeedOriginThreadCard(
-                        originThreadInfo = it,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(ExtendedTheme.colors.floorCard)
-                            .debounceClickable(onClick = {
-                                onClickOriginThread(it.get())
-                            })
-                            .padding(16.dp)
-                    )
-                }
-
-            FeedThreadForumInfo(item = item, onClick = onClickForum)
-        },
-        action = {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                ThreadShareBtn(
-                    shareNum = item.get { shareNum }.toString(),
-                    onClick = {},
-                    modifier = Modifier.weight(1f)
-                )
-
-                ThreadReplyBtn(
-                    replyNum = item.get { replyNum }.toString(),
-                    onClick = { onClickReply(item.get()) },
-                    modifier = Modifier.weight(1f)
-                )
-
-                ThreadAgreeBtn(
-                    hasAgree = item.get { agree?.hasAgree == 1 },
-                    agreeNum = item.get { agreeNum }.toString(),
-                    onClick = { onAgree(item.get()) },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        },
-        onClick = { onClick(item.get()) },
-        modifier = modifier,
-    )
-}
-
+) = FeedCardFromThreadInfo(
+    item = item,
+    onClick = onClick,
+    onAgree = onAgree,
+    modifier = modifier,
+    onClickReply = onClickReply,
+    onClickUser = onClickUser,
+    onClickForum = onClickForum,
+    onClickOriginThread = onClickOriginThread,
+    dislikeAction = dislikeAction,
+)
 
 @Composable
 @JvmName("FeedCardForThreadBean")
@@ -342,64 +285,16 @@ fun FeedCard(
     onClickUser: (id: Long) -> Unit = {},
     onClickForum: (name: String) -> Unit = {},
     onClickOriginThread: (OriginThreadInfo) -> Unit = {},
-) {
-    Card(
-        header = {
-            UserHeader(
-                nameProvider = { item.get { threadInfo.author.name }.orEmpty() },
-                nameShowProvider = { item.get { threadInfo.author.showNickName } },
-                portraitProvider = { item.get { threadInfo.author.portrait } },
-                timeProvider = { item.get { threadInfo.createTime.toInt() } },
-                onClick = {
-                    onClickUser(item.get { threadInfo.userId })
-                },
-            )
-        },
-        content = {
-            ThreadContent(
-                title = item.get { threadInfo.title!! },
-                abstractText = item.get { threadInfo.abstractText },
-                showTitle = item.get { threadInfo.title?.isNotBlank() == true },
-                showAbstract = item.get { threadInfo.abstractText.isNotBlank() },
-            )
-
-            FeedThreadMedia(
-                forumId = item.get { threadInfo.forumId },
-                forumName = item.get { threadInfo.forumName },
-                threadId = item.get { threadInfo.threadId },
-            )
-            FeedThreadForumInfo(
-                forumName = item.get { threadInfo.forumName },
-                forumAvatar = item.get { threadInfo.avatar },
-                onClick = { onClickForum(item.get { threadInfo.forumName }) }
-            )
-        },
-        action = {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                ThreadShareBtn(
-                    shareNum = item.get { threadInfo.shareNum }.toString(),
-                    onClick = {},
-                    modifier = Modifier.weight(1f)
-                )
-
-                ThreadReplyBtn(
-                    replyNum = item.get { threadInfo.replyNum }.toString(),
-                    onClick = { onClickReply(item.get()) },
-                    modifier = Modifier.weight(1f)
-                )
-
-                ThreadAgreeBtn(
-                    hasAgree = item.get { threadInfo.agree.hasAgree == 1 },
-                    agreeNum = item.get { threadInfo.agreeNum }.toString(),
-                    onClick = { onAgree(item.get()) },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        },
-        onClick = { onClick(item.get()) },
-        modifier = modifier,
-    )
-}
+) = FeedCardFromThreadBean(
+    item = item,
+    onClick = onClick,
+    onAgree = onAgree,
+    modifier = modifier,
+    onClickReply = onClickReply,
+    onClickUser = onClickUser,
+    onClickForum = onClickForum,
+    onClickOriginThread = onClickOriginThread,
+)
 
 @Composable
 fun FeedCard(
@@ -411,110 +306,16 @@ fun FeedCard(
     onClickUser: (id: Long) -> Unit = {},
     onClickForum: (name: String) -> Unit = {},
     onClickOriginThread: (OriginThreadInfo) -> Unit = {},
-) {
-    Card(
-        header = {
-            UserHeader(
-                nameProvider = { item.get { user_name } },
-                nameShowProvider = { item.get { name_show } },
-                portraitProvider = { item.get { user_portrait } },
-                timeProvider = { item.get { create_time } },
-                onClick = {
-                    onClickUser(item.get { user_id })
-                },
-            )
-        },
-        content = {
-            ThreadContent(
-                title = item.get { title },
-                abstractText = item.get { abstractText },
-                showTitle = item.get { is_ntitle != 1 && title.isNotBlank() },
-                showAbstract = item.get { abstractText.isNotBlank() },
-            )
-
-            FeedThreadMedia(
-                forumId = item.get { forum_id },
-                forumName = item.get { forum_name },
-                threadId = item.get { thread_id },
-                medias = item.getImmutableList { media },
-                videoInfo = item.getNullableImmutable { video_info }
-            )
-
-            item.getNullableImmutable { origin_thread_info }
-                .takeIf { item.get { is_share_thread } == 1 }?.let {
-                    FeedOriginThreadCard(
-                        originThreadInfo = it,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(ExtendedTheme.colors.floorCard)
-                            .debounceClickable(onClick = {
-                                onClickOriginThread(it.get())
-                            })
-                            .padding(16.dp)
-                    )
-                }
-
-            FeedThreadForumInfo(
-                forumName = item.get { forum_name },
-                forumAvatar = null,
-                onClick = { onClickForum(item.get { forum_name }) }
-            )
-        },
-        action = {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                ThreadShareBtn(
-                    shareNum = item.get { share_num }.toString(),
-                    onClick = {},
-                    modifier = Modifier.weight(1f)
-                )
-
-                ThreadReplyBtn(
-                    replyNum = item.get { reply_num }.toString(),
-                    onClick = { onClickReply(item.get()) },
-                    modifier = Modifier.weight(1f)
-                )
-
-                ThreadAgreeBtn(
-                    hasAgree = item.get { agree?.hasAgree == 1 },
-                    agreeNum = item.get { agree_num }.toString(),
-                    onClick = { onAgree(item.get()) },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        },
-        onClick = { onClick(item.get()) },
-        modifier = modifier,
-    )
-}
-
-@Composable
-private fun ActionBtn(
-    icon: @Composable () -> Unit,
-    text: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-    color: Color = LocalContentColor.current,
-    onClick: (() -> Unit)? = null,
-) {
-    val clickableModifier =
-        if (onClick != null) Modifier.debounceClickable(onClick = onClick) else Modifier
-    Row(
-        modifier = clickableModifier
-            .padding(vertical = 16.dp)
-            .then(modifier),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        ProvideContentColor(color = color) {
-            Box(modifier = Modifier.size(18.dp)) {
-                icon()
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            ProvideTextStyle(value = MaterialTheme.typography.caption) {
-                text()
-            }
-        }
-    }
-}
+) = FeedCardFromPostInfoList(
+    item = item,
+    onClick = onClick,
+    onAgree = onAgree,
+    modifier = modifier,
+    onClickReply = onClickReply,
+    onClickUser = onClickUser,
+    onClickForum = onClickForum,
+    onClickOriginThread = onClickOriginThread,
+)
 
 @Composable
 fun VideoPlayer(
