@@ -40,7 +40,7 @@ import kotlinx.coroutines.flow.Flow
 import retrofit2.Call
 import java.io.File
 
-interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi, AuthProfileApi, ForumInteractionApi, ThreadContentApi, PostPublishApi, PbPageApi {
+interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi, AuthProfileApi, ForumInteractionApi, ThreadContentApi, PostPublishApi, PbPageApi, UserProfileApi {
     /**
      * 个性推荐（每页 15 贴）
      *
@@ -156,38 +156,6 @@ interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi, AuthProfileApi, For
      * @param uid 用户 ID
      * @param page 分页页码（从 1 开始）
      */
-    fun userLikeForum(
-        uid: String,
-        page: Int = 1
-    ): Call<UserLikeForumBean>
-
-
-    /**
-     * 查看用户的所有主题贴/回复
-     *
-     * @param uid 用户 ID
-     * @param page 分页页码（从 1 开始）
-     * @param isThread 是否查看主题贴
-     */
-    fun userPost(
-        uid: String,
-        page: Int = 1,
-        isThread: Boolean = true
-    ): Call<UserPostBean>
-
-
-    /**
-     * 查看图片
-     *
-     * @param forumId 吧 ID
-     * @param forumName 吧名
-     * @param threadId 贴 ID
-     * @param seeLz 是否只看楼主
-     * @param picId 图片 ID
-     * @param picIndex 图片索引
-     * @param objType 原页面类型（pb - 贴页面 frs - 吧页面 index - 首页推荐）
-     * @param prev 是否向前加载
-     */
     fun picPage(
         forumId: String,
         forumName: String,
@@ -228,19 +196,6 @@ interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi, AuthProfileApi, For
      * 用户信息
      *
      * @param uid 用户 ID
-     */
-    fun myProfileAsync(): Deferred<ApiResult<com.huanchengfly.tieba.post.api.models.web.Profile>>
-
-
-
-
-    /**
-     * 推荐“不感兴趣”
-     *
-     * **需登录**
-     *
-     * @param dislikeBean “不感兴趣”信息 [com.huanchengfly.tieba.post.models.DislikeBean]
-     * @param stoken stoken
      */
     fun webUploadPic(
         photoInfoBean: PhotoInfoBean,
@@ -626,17 +581,6 @@ interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi, AuthProfileApi, For
      *
      * @param uid 用户 ID
      */
-    fun userProfileFlow(
-        uid: Long
-    ): Flow<ProfileResponse>
-
-
-    /**
-     * 搜索联想
-     *
-     * @param keyword 关键词
-     * @param isForum 是否为吧
-     */
     fun getForumDetailFlow(
         forumId: Long,
     ): Flow<GetForumDetailResponse>
@@ -688,21 +632,6 @@ interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi, AuthProfileApi, For
      * @param uid 用户 ID
      * @param page 分页页码（从 1 开始）
      * @param isThread 是否查看主题贴
-     */
-    fun userPostFlow(
-        uid: Long,
-        page: Int = 1,
-        isThread: Boolean = true,
-    ): Flow<UserPostResponse>
-
-
-    fun userLikeForumFlow(
-        uid: String,
-        page: Int = 1,
-    ): Flow<UserLikeForumBean>
-
-    /**
-     * 获得当前用户信息（需登录）
      */
     fun getHistoryForumFlow(
         history: String,

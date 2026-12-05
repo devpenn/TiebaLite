@@ -22,6 +22,7 @@ import com.huanchengfly.tieba.post.api.interfaces.ForumInteractionApi
 import com.huanchengfly.tieba.post.api.interfaces.SearchApi
 import com.huanchengfly.tieba.post.api.interfaces.PostPublishApi
 import com.huanchengfly.tieba.post.api.interfaces.ThreadContentApi
+import com.huanchengfly.tieba.post.api.interfaces.UserProfileApi
 import com.huanchengfly.tieba.post.api.interfaces.ThreadStoreApi
 import com.huanchengfly.tieba.post.api.models.AgreeBean
 import com.huanchengfly.tieba.post.api.models.CheckReportBean
@@ -160,7 +161,7 @@ import java.io.FileInputStream
 import java.io.IOException
 import java.net.URLEncoder
 
-object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl, MessageApi by MixedMessageApiImpl, SearchApi by MixedSearchApiImpl, AuthProfileApi by MixedAuthProfileApiImpl, ForumInteractionApi by MixedForumInteractionApiImpl, ThreadContentApi by MixedThreadContentApiImpl, PostPublishApi by MixedPostPublishApiImpl {
+object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl, MessageApi by MixedMessageApiImpl, SearchApi by MixedSearchApiImpl, AuthProfileApi by MixedAuthProfileApiImpl, ForumInteractionApi by MixedForumInteractionApiImpl, ThreadContentApi by MixedThreadContentApiImpl, PostPublishApi by MixedPostPublishApiImpl, UserProfileApi by MixedUserProfileApiImpl {
 
     override fun personalized(loadType: Int, page: Int): Call<PersonalizedBean> =
         RetrofitTiebaApi.MINI_TIEBA_API.personalized(loadType, page)
@@ -209,10 +210,6 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
     }
 
 
-    override fun myProfileAsync(): Deferred<ApiResult<com.huanchengfly.tieba.post.api.models.web.Profile>> =
-        RetrofitTiebaApi.WEB_TIEBA_API.myProfileAsync("json", "", "")
-
-
     override fun forumPage(
         forumName: String, page: Int, sortType: ForumSortType, goodClassifyId: String?
     ): Call<ForumPageBean> =
@@ -248,26 +245,6 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
             ""
         )
     }
-
-
-    override fun userLikeForum(
-        uid: String, page: Int
-    ): Call<UserLikeForumBean> {
-        val myUid = AccountUtil.getUid()
-        return RetrofitTiebaApi.MINI_TIEBA_API.userLikeForum(
-            page = page,
-            uid = myUid,
-            friendUid = if (!TextUtils.equals(uid, myUid)) uid else null,
-            is_guest = if (!TextUtils.equals(uid, myUid)) "1" else null
-
-
-        )
-    }
-
-    override fun userPost(
-        uid: String, page: Int, isThread: Boolean
-    ): Call<UserPostBean> =
-        RetrofitTiebaApi.MINI_TIEBA_API.userPost(uid, page, if (isThread) 1 else 0)
 
 
     override fun picPage(
@@ -784,36 +761,6 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
         RetrofitTiebaApi.OFFICIAL_TIEBA_API.sync(clientId)
 
 
-    override fun userProfileFlow(uid: Long): Flow<ProfileResponse> {
-        val selfUid = AccountUtil.getUid()?.toLongOrNull()
-        val isSelf = selfUid == uid
-        return RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V12_API.profileFlow(
-            buildProtobufRequestBody(
-                ProfileRequest(
-                    ProfileRequestData(
-                        common = buildCommonRequest(clientVersion = ClientVersion.TIEBA_V12),
-                        friend_uid = uid.takeIf { !isSelf },
-                        friend_uid_portrait = "",
-                        has_plist = 1,
-                        is_from_usercenter = 1,
-                        is_guest = if (isSelf) 0 else 1,
-                        need_post_count = 1,
-                        page = 1,
-                        pn = 1,
-                        q_type = 0,
-                        rn = 20,
-                        scr_dip = App.ScreenInfo.DENSITY.toDouble(),
-                        scr_h = getScreenHeight(),
-                        scr_w = getScreenWidth(),
-                        uid = selfUid,
-                    )
-                ),
-                clientVersion = ClientVersion.TIEBA_V12
-            )
-        )
-    }
-
-
     override fun pbPageFlow(
         threadId: Long,
         page: Int,
@@ -991,43 +938,6 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
                 clientVersion = ClientVersion.TIEBA_V12,
                 needSToken = true
             )
-        )
-    }
-
-
-    override fun userPostFlow(uid: Long, page: Int, isThread: Boolean): Flow<UserPostResponse> {
-        return RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V12_API.userPostFlow(
-            buildProtobufRequestBody(
-                UserPostRequest(
-                    UserPostRequestData(
-                        uid = uid,
-                        rn = 20,
-                        is_thread = if (isThread) 1 else 0,
-                        need_content = 1,
-                        pn = page,
-                        common = buildCommonRequest(clientVersion = ClientVersion.TIEBA_V12),
-                        scr_w = getScreenWidth(),
-                        scr_h = getScreenHeight(),
-                        scr_dip = App.ScreenInfo.DENSITY.toDouble(),
-                        q_type = 1,
-                        is_view_card = if (isThread) 1 else 0,
-                        subtype = 0.takeUnless { isThread },
-                    )
-                ),
-                clientVersion = ClientVersion.TIEBA_V12,
-                needSToken = true
-            )
-        )
-    }
-
-
-    override fun userLikeForumFlow(uid: String, page: Int): Flow<UserLikeForumBean> {
-        val myUid = AccountUtil.getUid()
-        return RetrofitTiebaApi.OFFICIAL_TIEBA_API.userLikeForumFlow(
-            page = page,
-            uid = myUid,
-            friendUid = if (!TextUtils.equals(uid, myUid)) uid else null,
-            is_guest = if (!TextUtils.equals(uid, myUid)) "1" else null
         )
     }
 
