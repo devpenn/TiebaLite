@@ -606,3 +606,7 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 - Retrofit/interceptors/protocol request runtime 仍在 `:app/api`，未完成 `:core-network` 最终归属。
 - Lane A 剩余 8 个白名单模型与 HotTopicBean 只读访问器未全部收敛。
 - 因此当前 lanes/ 只是预接线后的重派草稿；在上述 A2/A3 完成并由总控复核前，不进入派发。
+
+## API 收尾进度更新
+
+`:core-network` 已承接 ApiResult、CallAdapter、converter、multipart、interceptors 与 protocol exception；`:app` 通过 `NetworkRuntime` 注入 UA/连通性/cookie/MD5/文案，保持行为入口不变。Retrofit domain interfaces 与 `RetrofitTiebaApi` 暂留 `:core-api` 消费侧。`ITiebaApi` 124 方法域拆分、Mixed impl 拆分、Lane A 剩余 8 模型/HotTopicBean 访问器仍未完成。当前不可声明 lanes/ 可派发。
