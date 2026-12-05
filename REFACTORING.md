@@ -955,6 +955,26 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 
 提交：`f2b0532d fix: restore login identity flow`。
 
+## D10/D11 静默失败诊断（2026-12-05）
+
+### 现象
+
+搜索入口和通知页进入即渲染 `ErrorScreen`（重新加载复现），logcat 无异常。两个 producer 原来都把异常转成 Failure partial，且没有任何日志，因此 UI 露出错误态而日志静默。
+
+### 日志补齐
+
+1. D10 主提交 `15c47240 fix(log): expose search init failures`：`SearchViewModel.Init` 的 `DatabaseUtil.getAllSearchHistories()` 失败现在记录 `search init failed` 与完整堆栈。
+2. D10 追加提交 `40b57534 fix(log): expose search tab failures`：搜索可见错误占位实际由 forum/thread/user 三个子 tab 的 `StateScreen` 承载；因此同时补齐 `SearchForumViewModel`、`SearchThreadViewModel`、`SearchUserViewModel` 的 refresh/load-more 失败 `Log.e`。这些日志带 keyword/sortType/page 上下文。
+3. D11 提交 `32ee5ca3 fix(log): expose notification failures`：`NotificationsListPartialChangeProducer` 的 Refresh 与 LoadMore 失败现在分别记录 type/page 与完整堆栈。
+
+### 静态对照
+
+- 与分叉点 `54681afc` 对比，`SearchViewModel.Init` 和通知 Refresh/LoadMore 的 catch 结构本身没有重构回归；静默日志是共同遗漏。
+- 正常页与故障页没有共享单一断裂点：`SearchViewModel.Init` 只依赖 Room 搜索历史；通知依赖 `NEW_TIEBA_API.replyMeFlow/atMeFlow`；搜索三个子 tab 分别依赖 hybrid/official JSON search API。它们的共同模式是“catch 转 Failure 但不日志”，不能在无真实异常前归因到同一数据源。
+- 当前 UI 承载审计：Search 的全局错误占位来自子 tab `StateScreen.isError`；`NotificationsListPage` 当前没有显式 `StateScreen/ErrorScreen`。若通知仍复现错误占位，真机日志除通知 producer 外还需要同时抓 D10/D11 的 tag 与 route/composition 树，以排除错误占位来自其他宿主组件。
+
+后续等待用户重进页面抓取：`SearchViewModel`、`SearchForumViewModel`、`SearchThreadViewModel`、`SearchUserViewModel`、`NotificationsListViewModel`。
+
 ## 登录诊断日志扩展与关键路径审计（2026-12-05）
 
 ### 诊断基线
