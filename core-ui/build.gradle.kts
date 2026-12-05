@@ -36,4 +36,5 @@ dependencies {
     implementation(libs.androidx.constraintlayout.compose)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.compose.destinations.core)
+    testImplementation(libs.junit.junit)
 }
