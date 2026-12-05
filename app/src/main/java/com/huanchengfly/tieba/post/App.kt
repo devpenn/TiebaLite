@@ -15,6 +15,7 @@ import android.webkit.WebView
 import com.huanchengfly.tieba.post.initializer.AppConfig
 import com.huanchengfly.tieba.post.initializer.AppScreenInfo
 import com.huanchengfly.tieba.post.initializer.ThemeDelegate
+import com.huanchengfly.tieba.post.initializer.startBackgroundInitialization
 import androidx.annotation.Keep
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatDelegate
@@ -50,7 +51,6 @@ import com.huanchengfly.tieba.post.utils.AccountUtil
 import com.huanchengfly.tieba.post.utils.AccountAuthGatewayBridge
 import com.huanchengfly.tieba.post.utils.AccountRuntime
 import com.huanchengfly.tieba.post.utils.AppIconUtil
-import com.huanchengfly.tieba.post.utils.BlockManager
 import com.huanchengfly.tieba.post.api.NetworkRuntime
 import com.huanchengfly.tieba.post.api.models.protos.ProtoTextRuntime
 import com.huanchengfly.tieba.post.api.models.protos.plainText
@@ -83,7 +83,6 @@ import com.huanchengfly.tieba.post.toMD5
 import com.huanchengfly.tieba.post.utils.ClientUtils
 import com.huanchengfly.tieba.post.utils.DataRuntime
 import com.huanchengfly.tieba.post.utils.CrashUtil
-import com.huanchengfly.tieba.post.utils.EmoticonManager
 import com.huanchengfly.tieba.post.utils.SharedPreferencesUtil
 import com.huanchengfly.tieba.post.utils.ThemeUtil
 import com.huanchengfly.tieba.post.utils.compose.calcStatusBarColor
@@ -91,8 +90,6 @@ import com.huanchengfly.tieba.post.utils.appPreferences
 import com.huanchengfly.tieba.post.utils.applicationMetaData
 import dagger.hilt.android.HiltAndroidApp
 import java.nio.ByteBuffer
-import kotlin.concurrent.thread
-import kotlinx.coroutines.runBlocking
 
 
 @HiltAndroidApp
@@ -167,12 +164,7 @@ class App : Application(), SketchFactory {
         ThemeUtils.init(ThemeDelegate)
         registerActivityLifecycleCallbacks(ClipBoardLinkDetector)
         registerActivityLifecycleCallbacks(OAIDGetter)
-        thread {
-            // 导出上次崩溃留档到 Download/TiebaLiteCrash（取证用，无日志则跳过）
-            runCatching { CrashUtil.exportLastCrash(this@App) }
-            runBlocking { BlockManager.init() }
-            EmoticonManager.init(this@App)
-        }
+        startBackgroundInitialization()
     }
 
     //解决魅族 Flyme 系统夜间模式强制反色
