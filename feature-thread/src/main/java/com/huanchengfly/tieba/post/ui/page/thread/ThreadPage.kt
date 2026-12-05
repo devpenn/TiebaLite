@@ -504,6 +504,30 @@ fun ThreadPage(
 
     val confirmDeleteDialogState = rememberDialogState()
     var deletePost by remember { mutableStateOf<ImmutableHolder<Post>?>(null) }
+    val renderPostCard: @Composable (PostItemData) -> Unit = { (item, blocked, renders, subPosts) ->
+        Container {
+            ThreadPagePostCard(
+                item = item,
+                contentRenders = renders,
+                subPosts = subPosts,
+                blocked = blocked,
+                curForumId = curForumId,
+                threadId = threadId,
+                author = author,
+                user = user,
+                thread = thread,
+                forum = forum,
+                anti = anti,
+                isImmersiveMode = isImmersiveMode,
+                viewModel = viewModel,
+                context = context,
+                onDeletePost = {
+                    deletePost = it
+                    confirmDeleteDialogState.show()
+                },
+            )
+        }
+    }
     ConfirmDialog(
         dialogState = confirmDeleteDialogState,
         onConfirm = {
@@ -633,172 +657,6 @@ fun ThreadPage(
         }
     )
 
-    @Composable
-    fun PostCard(
-        item: ImmutableHolder<Post>,
-        contentRenders: ImmutableList<PbContentRender>,
-        subPosts: ImmutableList<SubPostItemData>,
-        blocked: Boolean,
-    ) {
-        PostCard(
-            postHolder = item,
-            contentRenders = contentRenders,
-            subPosts = subPosts,
-            threadAuthorId = author?.get { id } ?: 0L,
-            blocked = blocked,
-            canDelete = { it.author_id == user.get { id } },
-            immersiveMode = isImmersiveMode,
-            isCollected = { it.id == thread?.get { collectMarkPid.toLongOrNull() } },
-            onUserClick = {
-                RouteRuntime.navigateUserProfile(it.id)
-            },
-            onAgree = {
-                val postHasAgreed =
-                    item.get { agree?.hasAgree == 1 }
-                viewModel.send(
-                    ThreadUiIntent.AgreePost(
-                        threadId = threadId,
-                        postId = item.get { id },
-                        agree = !postHasAgreed
-                    )
-                )
-            },
-            onReplyClick = {
-                RouteRuntime.navigateReply(
-                    ReplyRouteRequest(
-                        forumId = curForumId ?: 0,
-                        forumName = forum?.get { name } ?: "",
-                        threadId = threadId,
-                        postId = it.id,
-                        replyUserId = it.author?.id ?: it.author_id,
-                        replyUserName = it.author?.nameShow.takeIf { name -> !name.isNullOrEmpty() }
-                            ?: it.author?.name,
-                        replyUserPortrait = it.author?.portrait,
-                    )
-                )
-            },
-            onSubPostReplyClick = { post, subPost ->
-                RouteRuntime.navigateReply(
-                    ReplyRouteRequest(
-                        forumId = curForumId ?: 0,
-                        forumName = forum?.get { name } ?: "",
-                        threadId = threadId,
-                        postId = post.id,
-                        subPostId = subPost.id,
-                        replyUserId = subPost.author?.id ?: subPost.author_id,
-                        replyUserName = subPost.author?.nameShow.takeIf { name -> !name.isNullOrEmpty() }
-                            ?: subPost.author?.name,
-                        replyUserPortrait = subPost.author?.portrait,
-                    )
-                )
-            },
-            onOpenSubPosts = {
-                if (curForumId != null) {
-                    RouteRuntime.navigateSubPosts(
-                        SubPostsRouteRequest(
-                            forumId = curForumId,
-                            threadId = threadId,
-                            postId = item.get { id },
-                            subPostId = it,
-                            loadFromSubPost = false
-                        )
-                    )
-                }
-            },
-            onMenuCopyClick = {
-                HostActionRuntime.copy(context, it)
-            },
-            onMenuFavoriteClick = {
-                val isPostCollected =
-                    it.id == thread?.get { collectMarkPid.toLongOrNull() }
-                val fid = forum?.get { id } ?: forumId
-                val tbs = anti?.get { tbs }
-                if (fid != null) {
-                    if (isPostCollected) {
-                        viewModel.send(
-                            ThreadUiIntent.RemoveFavorite(
-                                threadId = threadId,
-                                forumId = fid,
-                                tbs = tbs
-                            )
-                        )
-                    } else {
-                        viewModel.send(
-                            ThreadUiIntent.AddFavorite(
-                                threadId = threadId,
-                                postId = it.id,
-                                floor = it.floor
-                            )
-                        )
-                    }
-                }
-            },
-            onMenuDeleteClick = {
-                deletePost = it.wrapImmutable()
-                confirmDeleteDialogState.show()
-            },
-        )
-    }
-
-    fun LazyListScope.latestPosts(desc: Boolean) {
-        if (latestPosts.isNotEmpty()) {
-            if (!desc) {
-                item("LatestPostsTip") {
-                    Container {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            VerticalDivider(modifier = Modifier.weight(1f))
-                            Text(
-                                text = stringResource(id = FeatureThreadR.string.below_is_latest_post),
-                                color = ExtendedTheme.colors.textSecondary,
-                                style = MaterialTheme.typography.caption,
-                            )
-                            VerticalDivider(modifier = Modifier.weight(1f))
-                        }
-                    }
-                }
-            }
-            items(
-                items = latestPosts,
-                key = { (item) -> "LatestPost_${item.get { id }}" }
-            ) { (item, blocked, renders, subPosts) ->
-                Container {
-                    PostCard(
-                        item,
-                        renders,
-                        subPosts,
-                        blocked
-                    )
-                }
-            }
-            if (desc) {
-                item("LatestPostsTip") {
-                    Container {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            VerticalDivider(modifier = Modifier.weight(1f))
-                            Text(
-                                text = stringResource(id = FeatureThreadR.string.above_is_latest_post),
-                                color = ExtendedTheme.colors.textSecondary,
-                                style = MaterialTheme.typography.caption,
-                            )
-                            VerticalDivider(modifier = Modifier.weight(1f))
-                        }
-                    }
-                }
-            }
-        }
-    }
 
     ProvideNavigator(navigator = navigator) {
         StateScreen(
@@ -1278,7 +1136,11 @@ fun ThreadPage(
                                     }
                                 }
                                 if (curSortType == ThreadSortType.SORT_TYPE_DESC) {
-                                    latestPosts(true)
+                                    threadLatestPosts(
+                                        desc = true,
+                                        latestPosts = latestPosts,
+                                        postCard = renderPostCard,
+                                    )
                                 }
                                 item(key = "LoadPreviousBtn") {
                                     if (hasPrevious) {
@@ -1356,17 +1218,23 @@ fun ThreadPage(
                                         key = { (item) -> "Post_${item.get { id }}" }
                                     ) { (item, blocked, renders, subPosts) ->
                                         Container {
-                                            PostCard(
-                                                item,
-                                                renders,
-                                                subPosts,
-                                                blocked
+                                            renderPostCard(
+                                                PostItemData(
+                                                    post = item,
+                                                    blocked = blocked,
+                                                    contentRenders = renders,
+                                                    subPosts = subPosts,
+                                                )
                                             )
                                         }
                                     }
                                 }
                                 if (curSortType != ThreadSortType.SORT_TYPE_DESC) {
-                                    latestPosts(false)
+                                    threadLatestPosts(
+                                        desc = false,
+                                        latestPosts = latestPosts,
+                                        postCard = renderPostCard,
+                                    )
                                 }
                             }
                         }
