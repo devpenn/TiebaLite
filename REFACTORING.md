@@ -691,3 +691,46 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 - `forum`：全新 `feature/refactor-lane-f1`。
 - `search`：全新 `feature/refactor-lane-s1`。
 - `misc`/`thread` 按任务书后置派发；thread 仍最后单独。
+
+## Lane F1 报告（2026-12-05）
+
+### 动了什么
+
+1. **纯移动（R100）**：`ui/page/forum/**` 共 12 个页面/ViewModel，以及 `FrsPageRepository.kt`、`GeneralTabListRepository.kt` 全部按原包路径迁入 `:feature-forum`。首个 commit 的 14 个移动均为 `R100`，`-w` diff 为 0 insertion / 0 deletion。
+2. **路由导出**：四个精确目的地 `ForumPage`、`ForumDetailPage`、`ForumRuleDetailPage`、`ForumSearchPostPage` 生成 `featureForumDestinations` 并由 `FeatureForumDestinations.kt` 导出；`@Destination` 参数、deep link、route 与函数名未改。
+3. **跨域导航接线**：forum 内部跳转只使用 forum 自身 generated destination；thread、subPosts、reply、userProfile 改为 `RouteRuntime.navigateThread/navigateSubPosts/navigateReply/navigateUserProfile` 与对应 request 快照。forum 源码不再 import 其他域 destination 或 `:app`。
+4. **宿主能力解耦**：分享改 `HostActionRuntime.share`；repository/搜索历史 ViewModel 的 `App.INSTANCE` 改为 `HostDisplayRuntime.context()`。桌面快捷方式所需的 `requestPinShortcut` 以 forum 局部实现承载（原 `HostActionRuntime` 只有 copy/share/sign/report，无 pin-shortcut 契约）。
+5. **最小构建适配**：补 `:feature-forum` 缺失的 Hilt annotation/KSP、DataStore、core、Sketch core、Compose tooling preview 依赖；新增 forum 局部 `ThreadItemData/distinctById` 以切断对仍留在 `:app/ui/models` 的共享模型引用。
+6. **资源收口**：补 2 个快捷方式文案；删除 `:app` 中 28 个 forum 迁移后已无 app 消费点的 string。其余同名 string 因 search/user/thread/main 等 `:app` 页面仍消费，未删除。
+7. **旧 app 聚合兼容**：在 `:feature-forum` 内为旧 `ui.page.destinations` 包路径提供 4 个 forum destination 只读兼容导出，避免本轮越权改 31 处 `:app` 消费点。forum 源码内部没有走该兼容包。
+
+### 决策理由
+
+1. `ThreadItemData` 同时被 main/forum 消费，但不在本 lane 可写范围，也无法移入 core；为满足“无 feature→app”，在 forum 域建立等价局部模型，行为保持 block 判断与 hidden 偏好一致。
+2. repository 仍使用静态缓存和协议对象结构；仅把 application context 访问改到已绑定的 host runtime，不改变缓存 key、过滤条件、请求参数和返回流。
+3. 跨域复杂参数（尤其是 `ThreadInfo` 预览）继续走 `RouteRuntime` request，避免 feature 间生成类型耦合；同域目的地允许 generated 类型，保证本轮只迁移 forum 且不扩大路由契约。
+4. 兼容导出是本 lane 可写范围内的最小编译适配，让 `:app` 聚合层保持既有 import；这不是 forum feature 对其他 feature 的依赖。
+
+### 自验结果
+
+| 门 / 审计 | 结果 |
+|---|---|
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleDebug` | PASS |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleRelease` | PASS，R8 执行；既有 Compose mapping tokenization warning |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew testDebugUnitTest` | PASS，16 tests / 0 failures / 0 errors / 0 skipped |
+| MVI grep | forum 无 `WhileSubscribed`；既有 `BaseViewModel` Eagerly 未改 |
+| proto / Room schema / `version.properties` | 与移动前基线 diff 为空 |
+| core/feature→app | 无 `project(":app")` |
+| forum forbidden imports | 无 `App`、`utils.TiebaUtil`、`utils.requestPinShortcut`、`ui.page.destinations.*` import |
+| R100 | 首个 commit `git show --find-renames`：14 files 全部 `R100` |
+
+### 本轮提交
+
+`5df7f14d`（forum sources 纯移动）、`3b33ac4f`（runtime/route/resource 最小适配）。
+
+### 待总控裁决
+
+1. **`ThreadItemData` 归属**：main/forum 双消费且已形成 forum 局部副本。建议后续下沉 core-ui/core-api 统一模型，或裁决 main lane 迁移时复用 forum 局部模型，避免长期重复。
+2. **destination 兼容导出生命周期**：`:app` 31 处旧包路径 import 当前由 `ForumDestinationExports.kt` 承接。总控可在合并后批量切到 feature generated 包，或保留为 `:app` 聚合兼容 API。
+3. **`HostActionRuntime` pin-shortcut 契约**：基座未提供 send-to-desktop 能力；本轮用 forum 局部实现保持行为。若 shortcut 会跨 user/main 域复用，应上提 runtime，并在 `:app` 绑定统一实现。
+4. **同名 string 未清理**：预复制的 46 条中有部分与 search/user/thread/main 仍共用；本轮只删除无消费点条目。待各域迁移完成后由总控统一删除共享残留。
