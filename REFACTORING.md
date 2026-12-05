@@ -1526,3 +1526,19 @@ thread lane 的定位日志确认 pbPage 协议已成功（`rawPosts=17, replies
 4. 新增 `CorePlainTextRuntimeTest`：安装 `::protoPlainText` 后构造带 `text` fragment 的 `Post`，断言 `post.content.plainText` 返回原始文本，证明宿主基例可完成、无 runtime 回环。
 
 提交：`991a8ef0 fix(core): break plain text recursion`。
+
+### D10/D11/D12 真机验证（2026-12-05）
+
+用户真机复测三项全部通过，确认 D10/D11/D12 是 `ProtoTextRuntime.plainText` 绑定递归这一根因的三个症状，`991a8ef0` 后症状全部消失：
+
+| 页面 / 链路 | 复测结果 | 结论 |
+|---|---|---|
+| 帖子回复列表 | 120 条回复完整渲染；楼中楼引用卡、楼层号、属地、点赞均正常 | D12 plainText 递归修复生效 |
+| 通知页 | 正常渲染历史通知列表 | D11 与 D12 同根因；plainText 递归波及通知 proto 渲染，修复连带生效 |
+| 搜索页 | 正常渲染；搜人实时结果返回 | D10 同根因连带修复生效 |
+
+处置记录：
+
+1. D10/D11 新增的 `SearchViewModel`、搜索子域、`NotificationsListViewModel` 失败日志全部保留，作为静默失败回归哨兵。
+2. 通知权限已通过 adb 授权。
+3. 用户登录态经 `install -r` 覆装后保留，验证通过。
