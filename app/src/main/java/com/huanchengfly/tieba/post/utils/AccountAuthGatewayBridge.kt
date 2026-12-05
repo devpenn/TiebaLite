@@ -2,7 +2,7 @@ package com.huanchengfly.tieba.post.utils
 
 import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.api.models.LoginBean
-import com.huanchengfly.tieba.post.models.database.Account
+import com.huanchengfly.tieba.post.api.models.protos.User as ProtoUser
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -16,31 +16,11 @@ class AccountAuthGatewayBridge @Inject constructor() : AccountAuthGateway {
     override fun initNickNameFlow(bduss: String, sToken: String): Flow<Unit> =
         TiebaApi.getInstance().initNickNameFlow(bduss, sToken).map { }
 
-    override fun fetchAccount(
-        bduss: String,
-        sToken: String,
-        cookie: String?,
-    ): Flow<Account> {
-        val base = Account(
-            bduss = bduss,
-            sToken = sToken,
-            cookie = cookie ?: "",
-            uid = "0",
-        )
+    override fun fetchUserInfo(uid: Long, bduss: String, sToken: String): Flow<ProtoUser> {
+        require(uid > 0) { "user id must be positive" }
         return TiebaApi.getInstance()
-            .getUserInfoFlow(0L, bduss, sToken)
+            .getUserInfoFlow(uid, bduss, sToken)
             .map { checkNotNull(it.data_?.user) }
-            .map { user ->
-                val uid = user.id
-                check(uid > 0)
-                check(user.name.isNotBlank())
-                base.copy(
-                    uid = uid.toString(),
-                    name = user.name,
-                    nameShow = user.nameShow,
-                    portrait = user.portrait,
-                )
-            }
     }
 
     override fun fetchZid(): Flow<String> = SofireUtils.fetchZid()

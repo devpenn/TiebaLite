@@ -156,10 +156,40 @@ object AccountUtil {
         sToken: String,
         cookie: String? = null
     ): Flow<Account> {
-        return AccountRuntime.requireAuthGateway()
+        return createAccountFetchFlow(
+            gateway = AccountRuntime.requireAuthGateway(),
+            bduss = bduss,
+            sToken = sToken,
+            cookie = cookie,
+            existingAccountByUid = ::getAccountInfoByUid,
+            persistAccount = { account ->
+                DatabaseUtil.upsertAccountByUid(account)
+                mutableAllAccountsState.value = DatabaseUtil.getAllAccounts()
+            },
+            onUserInfoFailure = { account, exception ->
+                Log.w(
+                    TAG,
+                    "failed to supplement account uid=${account.uid}; completing with login identity",
+                    exception,
+                )
+            }
+        )
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    internal fun createAccountFetchFlow(
+        gateway: AccountAuthGateway,
+        bduss: String,
+        sToken: String,
+        cookie: String?,
+        existingAccountByUid: (String) -> Account?,
+        persistAccount: suspend (Account) -> Unit,
+        onUserInfoFailure: (Account, Throwable) -> Unit = { _, _ -> },
+    ): Flow<Account> {
+        return gateway
             .loginFlow(bduss, sToken)
-            .zip(AccountRuntime.requireAuthGateway().initNickNameFlow(bduss, sToken)) { loginBean, _ ->
-                getAccountInfoByUid(loginBean.user.id)?.apply {
+            .zip(gateway.initNickNameFlow(bduss, sToken)) { loginBean, _ ->
+                existingAccountByUid(loginBean.user.id)?.apply {
                     this.bduss = bduss
                     this.sToken = sToken
                     this.cookie = cookie ?: getBdussCookie(bduss)
@@ -175,11 +205,23 @@ object AccountUtil {
                 )
                     .requireLoginIdentity(requireTbs = true)
             }
-            .zip(AccountRuntime.requireAuthGateway().fetchAccount(bduss, sToken, cookie)) { base, account ->
-                account
-                    .withIdentityFrom(base)
-                    .requireLoginIdentity(requireTbs = true)
+            .zip(gateway.fetchZid()) { account, zid ->
+                account.apply { this.zid = zid }
             }
+            .flatMapConcat { account ->
+                gateway.fetchUserInfo(account.uid.toLong(), account.bduss, account.sToken)
+                    .map { user ->
+                        account.apply {
+                            nameShow = user.nameShow
+                            portrait = user.portrait
+                        }
+                    }
+                    .catch { exception ->
+                        onUserInfoFailure(account, exception)
+                        emit(account)
+                    }
+            }
+            .onEach(persistAccount)
             .flowOn(Dispatchers.IO)
     }
 
