@@ -923,6 +923,38 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 | MVI grep | feature-misc 无 `SharingStarted.WhileSubscribed` |
 | proto / Room schema / version.properties | 本轮无 diff |
 
+## 登录 300000 根因修复：恢复 loginBean 身份链（2026-12-05）
+
+### 根因（上游分叉点实锤）
+
+对比分叉点 `54681afc` 的原版 `AccountUtil.fetchAccountFlow` 后确认：重构后的 `AccountAuthGatewayBridge.fetchAccount` 是登录 300000 的根因，不是服务端风控必然失败。
+
+1. **网关桥接丢 uid**：桥接签名只有 `bduss/sToken/cookie`，于是构造 `uid="0"` 的 Account 并调用 `getUserInfoFlow(0L, ...)`。百度查不到用户 0，返回 300000「未知错误」。
+2. **上游容错丢失**：原版 `getUserInfoFlow(account.uid.toLong(), ...).map { checkNotNull(it.data_?.user) }.catch { emit(account) }` 允许资料补全失败（包括 300000）后用 loginBean 身份完成登录；缺陷版网关把 `checkNotNull + check(uid > 0) + check(name 非空)` 放在必经路径，资料接口异常被提升为登录失败。
+3. **tbs 身份源丢失**：原版身份来自 `loginBean.user.id/name/portrait` 与 `loginBean.anti.tbs`，资料接口只补 `nameShow/portrait`。缺陷版网关另行造 Account，返回结果没有稳定携带 loginBean 的 tbs。
+
+此前 D4 的“失败显式暴露、空壳身份禁止入库”方向保留，但校验收敛到 loginBean 建档阶段；资料补全层恢复上游 catch 容错。
+
+### 修复
+
+提交 `f2b0532d fix: restore login identity flow`：
+
+1. `AccountAuthGateway.fetchAccount(bduss, sToken, cookie): Flow<Account>` 改为 `fetchUserInfo(uid, bduss, sToken): Flow<ProtoUser>`。网关只按真实 uid 拉 proto user，缺失 user 时 `checkNotNull` 抛错，不再造半空 Account。
+2. `AccountAuthGatewayBridge` 使用调用方传入的真实 uid 调 `getUserInfoFlow`，入口 `require(uid > 0)`；删除原桥接层的 `uid=0` Account、`check(name)` 与吞错语义。
+3. `AccountUtil.fetchAccountFlow` 恢复原版链路：`loginFlow → zip initNickNameFlow → 用 loginBean 建/更新 base（uid/name/tbs/portrait）→ zip fetchZid → flatMapConcat fetchUserInfo 补 nameShow/portrait → catch { emit(base + zid) } → onEach 入库 + 刷新 allAccounts`。
+4. D4 校验保留在 base 建档后：`uid > 0 && name 非空 && tbs 非空`，否则抛 `TiebaLocalException`，不进入资料补全、不入库。
+5. 资料补全失败记录 `AccountUtil failed to supplement account uid=...` 后以上游语义回落到 loginBean 身份。
+6. grep 全仓确认旧 `AccountAuthGateway.fetchAccount` 消费点已清零；唯一网关实现为 `AccountAuthGatewayBridge`。
+
+### 单测
+
+新增 `AccountLoginFlowTest`：
+
+1. `userInfoFailureCompletesLoginWithLoginIdentity`：资料接口抛 300000 时，flow 仍以 loginBean 的 uid/name/portrait/tbs 完成，携带 zid 并入库。
+2. `emptyLoginUserThrowsBeforeUserInfoRequest`：loginBean 是 uid=0/name 空的空壳时抛 `TiebaLocalException`，且不发起 `fetchUserInfo`、不触发入库。
+
+提交：`f2b0532d fix: restore login identity flow`。
+
 ## 登录诊断日志扩展与关键路径审计（2026-12-05）
 
 ### 诊断基线
