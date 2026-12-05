@@ -2,9 +2,6 @@ package com.huanchengfly.tieba.post.ui.page.forum
 
 import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
 import android.content.Context
-import android.content.Intent
-import android.graphics.Typeface
-import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.interaction.MutableInteractionSource
