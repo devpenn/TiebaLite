@@ -3,7 +3,6 @@ package com.huanchengfly.tieba.post.ui.page.forum
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material.MaterialTheme
 import com.huanchengfly.tieba.post.ui.widgets.compose.ScrollableTabRow
@@ -66,7 +65,6 @@ internal fun ForumTabs(
                                 contentColor = ExtendedTheme.colors.primary,
                                 edgePadding = 0.dp,
                                 modifier = modifier
-                                    .wrapContentWidth(align = Alignment.Start)
                             ) {
                                 var currentSortType by remember {
                                     mutableIntStateOf(
