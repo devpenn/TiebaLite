@@ -534,3 +534,41 @@ settings 页面仍依赖尚未下沉的 `Dialogs`、`Toolbar`、`Avatars`、资�
 ### 待总控处理
 
 无共享禁区变更，无需总控补刀。repository 仍按范围要求留在 `:app`，等待后续数据域任务处理。
+
+## P8 settings 验证抽取（2026-12-05）
+
+### 变换内容
+
+1. `ui/page/settings/**` 11 个源文件、`ui/common/prefs/**` 偏好 DSL、`CustomThemeDialog`、settings 专用 arrays/drawable/layout/strings 物理迁入 `:feature-settings`；原 Kotlin package 保持不变，降低调用面漂移。
+2. `@Destination` 声明随页面迁移。feature KSP 使用 `mode=destinations` + `moduleName=featureSettings`，只导出 `featureSettingsDestinations`；`:app` 新增 `AggregatedNavGraphs.root` 按 route 合并 app 生成 root 与 feature 目的地，`DestinationsNavHost` 只消费聚合图。
+3. `:feature-settings` 通过 Hilt `SettingsBridgeEntryPoint` 消费 `SettingsBridge`/`SettingsBlockRepository`；`:app` 以 `AppSettingsBridge`/`AppSettingsBlockRepository` + `@Binds` 绑定既有实现。feature 不 import `:app`，AppUpdater 暂留 `:app`，About 只依赖枚举化 check 接口。
+4. 主题页消费 bridge 的 theme state / switch / color resolver；自定义主题对话框改为外部传入初始色并由 bridge 展示，保持 UI 行为一致。BlockList 的失败 toast 改为 feature 事件在页面内等价展示，仍为短 toast。
+5. 基座补齐：prefs DSL 按当前只有 settings 使用而随 settings；`Container/LazyLists/Tabs/States/Buttons/Errors/LeadingIcon/NavigatorProvider`、toast/goToActivity/battery/photo-picker、异常模型、CommonResponse/ErrorMsgAdapter、TranslationUtil、HttpConstant、AppPreferencesUtils、LauncherIcons、共享 strings/raw 等多域面迁入 core。ThemeUtil 仍留 `:app`，以 bridge 解耦。
+6. settings-only resources 迁 feature；被 app manifest 继续使用的 launcher mipmap 采用 feature 本地副本参与 About 展示，manifest 资源仍由 `:app` 主导。`dialog_custom_theme` 布局的局部色/color state/drawable 补入 feature 以通过 library resource link。
+
+### 决策理由
+
+- 粒度按变更边界：settings 页面 + 偏好 DSL 是一个用户可独立变更域；被 main/user/settings 共用的 LeadingIcon、状态屏、导航 provider、平台 helper 下沉 core-ui，防止 feature lane 复制。
+- 多模块导航不采用 feature 生成 NavGraph 抢占 root；feature 只导出目的地列表，`:app` 是唯一图聚合点，保住「壳聚合导航」边界。
+- `AppPreferencesUtils` 下沉 `:core-data` 是为了让 feature 页面共享既有 DataStore 门面；其中 app 图标/主题默认值改为 `PreferenceDefaults` 常量，字面量零变更。
+- `TranslationUtil` 下沉 `:core-network`，CommonResponse/异常/HTTP 常量下沉 `:core-api`，为 P7 域治理提前清除 core 依赖死角；Lane A 暂缓清单中的 `CommonResponse` 现已解决。
+- feature 本地复制少量 dialog 布局默认色是为 library resource link 独立通过；值与 `:app` 完全一致，运行时合并仍可由 app 同名资源覆盖，不改变夜间/主题行为。
+
+### 自验结果
+
+| 门 | 结果 |
+|---|---|
+| `./gradlew assembleDebug` | PASS，BUILD SUCCESSFUL in 2m18s |
+| `./gradlew assembleRelease` | PASS，BUILD SUCCESSFUL in 4m13s；R8 执行，`shrinkResources=false` |
+| `./gradlew testDebugUnitTest` | PASS，BUILD SUCCESSFUL in 46s |
+| 移动审计 | 先提交 55 条 `R100` 纯移动；第二个 commit 承载最小适配与边界新增 |
+| 红线 grep | main 源码仅 `MainActivityV2` 与 `core-arch/BaseViewModel` 命中 `SharingStarted.Eagerly`，无 `WhileSubscribed` |
+| schema/proto/version | 工作树与 HEAD diff 为空 |
+| core 反向依赖 | core-*/build.gradle.kts、feature-*/build.gradle.kts 无 `project(":app")` |
+
+提交：`b47aa2ec refactor(settings): pure move settings surfaces and shared primitives`、`97d6878b fix(settings): adapt feature boundaries and host bridges`。
+
+## 当前状态
+
+**等待 lane 派发：lanes/ 已就绪，共 6 条。**
+执行顺序：main → forum → user → search → misc → thread（thread 最后单独）。lane 分支建议：`feature/refactor-lane-m1/f1/u1/s1/x1/t-thread`。编排者创建 worktree 后把路径填入对应任务书即可派发；合并时总控按依赖序收口并统一更新 `:app` 聚合导航图。
