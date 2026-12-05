@@ -107,6 +107,7 @@ dependencies {
     implementation(project(":core-model"))
     implementation(project(":core-arch"))
     implementation(project(":core-ui"))
+    api(project(":core-network"))
     implementation(project(":core-api"))
     implementation(project(":core-data"))
     implementation(project(":feature-settings"))

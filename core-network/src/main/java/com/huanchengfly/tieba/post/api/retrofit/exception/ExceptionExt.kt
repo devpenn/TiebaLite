@@ -1,8 +1,7 @@
 package com.huanchengfly.tieba.post.api.retrofit.exception
 
-import com.huanchengfly.tieba.post.App
-import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
 import com.huanchengfly.tieba.post.api.Error
+import com.huanchengfly.tieba.post.api.NetworkRuntime
 
 fun Throwable.getErrorCode(): Int {
     return if (this is TiebaException) {
@@ -14,7 +13,7 @@ fun Throwable.getErrorCode(): Int {
 
 fun Throwable.getErrorMessage(): String {
     return if (message.isNullOrEmpty()) {
-        App.INSTANCE.getString(CoreUiR.string.error_unknown)
+        NetworkRuntime.unknownErrorMessage
     } else {
         message!!
     }

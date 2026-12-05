@@ -1,9 +1,7 @@
 package com.huanchengfly.tieba.post.api.retrofit.interceptors
 
-import com.huanchengfly.tieba.post.App
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.api.NetworkRuntime
 import com.huanchengfly.tieba.post.api.retrofit.exception.NoConnectivityException
-import com.huanchengfly.tieba.post.utils.isNetworkConnected
 import okhttp3.Interceptor
 import okhttp3.Response
 import java.io.IOException
@@ -18,14 +16,12 @@ object ConnectivityInterceptor : Interceptor {
         val exception = response.exceptionOrNull()
 
         return when {
-            (exception is SocketTimeoutException || exception is SocketException || exception is SSLHandshakeException) && isNetworkConnected() -> throw NoConnectivityException(
-                App.INSTANCE.getString(R.string.connectivity_timeout)
+            (exception is SocketTimeoutException || exception is SocketException || exception is SSLHandshakeException) && NetworkRuntime.isNetworkConnected() -> throw NoConnectivityException(
+                NetworkRuntime.connectivityTimeoutMessage
             )
 
-            exception is IOException && !isNetworkConnected() -> throw NoConnectivityException(
-                App.INSTANCE.getString(
-                    R.string.no_internet_connectivity
-                )
+            exception is IOException && !NetworkRuntime.isNetworkConnected() -> throw NoConnectivityException(
+                NetworkRuntime.noInternetMessage
             )
 
             else -> response.getOrThrow()

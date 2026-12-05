@@ -53,6 +53,10 @@ import com.huanchengfly.tieba.post.utils.AccountAuthGatewayBridge
 import com.huanchengfly.tieba.post.utils.AccountRuntime
 import com.huanchengfly.tieba.post.utils.AppIconUtil
 import com.huanchengfly.tieba.post.utils.BlockManager
+import com.huanchengfly.tieba.post.api.NetworkRuntime
+import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
+import com.huanchengfly.tieba.post.utils.isNetworkConnected
+import com.huanchengfly.tieba.post.toMD5
 import com.huanchengfly.tieba.post.utils.ClientUtils
 import com.huanchengfly.tieba.post.utils.DataRuntime
 import com.huanchengfly.tieba.post.utils.CrashUtil
@@ -98,6 +102,14 @@ class App : Application(), SketchFactory {
         INSTANCE = this
         super.onCreate()
         DataRuntime.init(this)
+        NetworkRuntime.userAgentProvider = { Config.userAgent }
+        NetworkRuntime.unknownErrorMessage = getString(CoreUiR.string.error_unknown)
+        NetworkRuntime.connectivityTimeoutMessage = getString(R.string.connectivity_timeout)
+        NetworkRuntime.noInternetMessage = getString(R.string.no_internet_connectivity)
+        NetworkRuntime.isNetworkConnected = { isNetworkConnected() }
+        NetworkRuntime.baiduIdProvider = { ClientUtils.baiduId }
+        NetworkRuntime.saveBaiduId = { ClientUtils.saveBaiduId(this, it) }
+        NetworkRuntime.md5 = { it.toMD5() }
         AccountRuntime.authGateway = AccountAuthGatewayBridge()
         CrashUtil.CrashHandler.getInstance().init(this)
         warmUpDataStore()

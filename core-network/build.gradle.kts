@@ -7,6 +7,10 @@ android {
 }
 
 dependencies {
+    api(project(":core-model"))
+    api(project(":core-proto"))
+    api(project(":core-data"))
+    implementation(project(":core-api"))
     implementation(libs.okhttp3.core)
     implementation(libs.retrofit2.core)
     implementation(libs.retrofit2.converter.wire)

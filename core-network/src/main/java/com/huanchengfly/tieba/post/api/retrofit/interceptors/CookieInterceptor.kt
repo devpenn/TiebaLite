@@ -1,7 +1,6 @@
 package com.huanchengfly.tieba.post.api.retrofit.interceptors
 
-import com.huanchengfly.tieba.post.App
-import com.huanchengfly.tieba.post.utils.ClientUtils
+import com.huanchengfly.tieba.post.api.NetworkRuntime
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import okhttp3.Interceptor
@@ -19,11 +18,9 @@ object CookieInterceptor : Interceptor {
                 if (cookieName.equals(
                         "BAIDUID",
                         ignoreCase = true
-                    ) && ClientUtils.baiduId.isNullOrEmpty()
+                    ) && NetworkRuntime.baiduIdProvider().isNullOrEmpty()
                 ) {
-                    MainScope().launch {
-                        ClientUtils.saveBaiduId(App.INSTANCE, cookieValue)
-                    }
+                    MainScope().launch { NetworkRuntime.saveBaiduId(cookieValue) }
                 }
             }
         }

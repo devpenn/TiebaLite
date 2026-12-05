@@ -2,7 +2,7 @@ package com.huanchengfly.tieba.post.api.retrofit.interceptors
 
 import com.huanchengfly.tieba.post.api.*
 import com.huanchengfly.tieba.post.api.retrofit.body.MyMultipartBody
-import com.huanchengfly.tieba.post.toMD5
+import com.huanchengfly.tieba.post.api.NetworkRuntime
 import okhttp3.FormBody
 import okhttp3.Interceptor
 import okhttp3.Response
@@ -89,5 +89,5 @@ class SortAndSignInterceptor(private val appSecret: String) : Interceptor {
     }
 
     internal fun calculateSign(sortedQuery: String, appSecret: String) =
-        (sortedQuery + appSecret).toMD5()
+        NetworkRuntime.md5(sortedQuery + appSecret)
 }
