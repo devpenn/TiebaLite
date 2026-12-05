@@ -62,7 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastForEachIndexed
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
+import com.huanchengfly.tieba.post.feature.search.R as FeatureSearchR
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.emitGlobalEvent
 import com.huanchengfly.tieba.post.arch.emitGlobalEventSuspend
@@ -72,7 +73,7 @@ import com.huanchengfly.tieba.post.models.database.SearchHistory
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.TiebaLiteTheme
 import com.huanchengfly.tieba.post.ui.page.ProvideNavigator
-import com.huanchengfly.tieba.post.ui.page.destinations.SearchPageDestination
+import com.huanchengfly.tieba.post.ui.page.search.destinations.SearchPageDestination
 import com.huanchengfly.tieba.post.ui.page.search.forum.SearchForumPage
 import com.huanchengfly.tieba.post.ui.page.search.thread.SearchThreadPage
 import com.huanchengfly.tieba.post.ui.page.search.thread.SearchThreadSortType
@@ -191,7 +192,7 @@ fun SearchPage(
                     id = "forum",
                     text = {
                         Text(
-                            text = stringResource(id = R.string.title_search_forum),
+                            text = stringResource(id = FeatureSearchR.string.title_search_forum),
                             fontWeight = if (it) FontWeight.Bold else FontWeight.Normal
                         )
                     },
@@ -201,7 +202,7 @@ fun SearchPage(
                     id = "thread",
                     text = {
                         Text(
-                            text = stringResource(id = R.string.title_search_thread),
+                            text = stringResource(id = FeatureSearchR.string.title_search_thread),
                             fontWeight = if (it) FontWeight.Bold else FontWeight.Normal
                         )
                     },
@@ -213,9 +214,9 @@ fun SearchPage(
                     },
                     supportSort = true,
                     sortTypes = persistentMapOf(
-                        context.getString(R.string.title_search_order_new) to SearchThreadSortType.SORT_TYPE_NEWEST,
-                        context.getString(R.string.title_search_order_old) to SearchThreadSortType.SORT_TYPE_OLDEST,
-                        context.getString(R.string.title_search_order_relevant) to SearchThreadSortType.SORT_TYPE_RELATIVE,
+                        context.getString(FeatureSearchR.string.title_search_order_new) to SearchThreadSortType.SORT_TYPE_NEWEST,
+                        context.getString(FeatureSearchR.string.title_search_order_old) to SearchThreadSortType.SORT_TYPE_OLDEST,
+                        context.getString(FeatureSearchR.string.title_search_order_relevant) to SearchThreadSortType.SORT_TYPE_RELATIVE,
                     ),
                     selectedSortType = { searchThreadSortType },
                     onSelectedSortTypeChange = { searchThreadSortType = it }
@@ -224,7 +225,7 @@ fun SearchPage(
                     id = "user",
                     text = {
                         Text(
-                            text = stringResource(id = R.string.title_search_user),
+                            text = stringResource(id = FeatureSearchR.string.title_search_user),
                             fontWeight = if (it) FontWeight.Bold else FontWeight.Normal
                         )
                     },
@@ -342,7 +343,7 @@ private fun SearchSuggestionList(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Search,
-                        contentDescription = stringResource(id = R.string.desc_search_sug, it),
+                        contentDescription = stringResource(id = FeatureSearchR.string.desc_search_sug, it),
                         tint = ExtendedTheme.colors.text
                     )
 
@@ -472,14 +473,14 @@ private fun SearchHistoryList(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = stringResource(id = R.string.title_search_history),
+                text = stringResource(id = FeatureSearchR.string.title_search_history),
                 modifier = Modifier
                     .weight(1f),
                 style = MaterialTheme.typography.subtitle1
             )
             if (hasItem) {
                 Text(
-                    text = stringResource(id = R.string.button_clear_all),
+                    text = stringResource(id = FeatureSearchR.string.button_clear_all),
                     modifier = Modifier.debounceClickable(onClick = onClear),
                     style = MaterialTheme.typography.button
                 )
@@ -529,7 +530,11 @@ private fun SearchHistoryList(
                     )
                     Text(
                         text = stringResource(
-                            id = if (expanded) R.string.button_expand_less_history else R.string.button_expand_more_history
+                            id = if (expanded) {
+                FeatureSearchR.string.button_expand_less_history
+            } else {
+                FeatureSearchR.string.button_expand_more_history
+            }
                         ),
                         style = MaterialTheme.typography.button,
                         fontWeight = FontWeight.Bold
@@ -545,7 +550,7 @@ private fun SearchHistoryList(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = stringResource(id = R.string.tip_empty),
+                    text = stringResource(id = FeatureSearchR.string.tip_empty),
                     color = ExtendedTheme.colors.textDisabled,
                     fontSize = 16.sp
                 )
@@ -568,7 +573,7 @@ private fun SearchTopBar(
         onKeywordSubmit = onKeywordSubmit,
         placeholder = {
             Text(
-                text = stringResource(id = R.string.hint_search),
+                text = stringResource(id = FeatureSearchR.string.hint_search),
                 color = ExtendedTheme.colors.onTopBarSurface.copy(alpha = ContentAlpha.medium)
             )
         },
@@ -586,7 +591,7 @@ private fun SearchTopBar(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = stringResource(id = R.string.button_back)
+                    contentDescription = stringResource(id = CoreUiR.string.button_back)
                 )
             }
         },

@@ -27,7 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.search.R as FeatureSearchR
 import com.huanchengfly.tieba.post.api.models.SearchUserBean
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.onGlobalEvent
@@ -35,8 +35,8 @@ import com.huanchengfly.tieba.post.arch.pageViewModel
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
-import com.huanchengfly.tieba.post.ui.page.destinations.UserProfilePageDestination
 import com.huanchengfly.tieba.post.ui.page.search.SearchUiEvent
+import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
 import com.huanchengfly.tieba.post.ui.widgets.compose.Chip
 import com.huanchengfly.tieba.post.ui.widgets.compose.ErrorScreen
@@ -138,7 +138,7 @@ fun SearchUserPage(
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {
                             Chip(
-                                text = stringResource(id = R.string.title_exact_match),
+                                text = stringResource(id = FeatureSearchR.string.title_exact_match),
                                 invertColor = true
                             )
                         }
@@ -150,7 +150,7 @@ fun SearchUserPage(
                                 onClick = {
                                     val id = it.id?.toLongOrNull()
                                     if (id != null) {
-                                        navigator.navigate(UserProfilePageDestination(id))
+                                        RouteRuntime.navigateUserProfile(id)
                                     }
                                 }
                             )
@@ -166,7 +166,7 @@ fun SearchUserPage(
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {
                             Chip(
-                                text = stringResource(id = R.string.title_fuzzy_match_user),
+                                text = stringResource(id = FeatureSearchR.string.title_fuzzy_match_user),
                                 invertColor = false
                             )
                         }
@@ -177,7 +177,7 @@ fun SearchUserPage(
                             onClick = {
                                 val id = it.id?.toLongOrNull()
                                 if (id != null) {
-                                    navigator.navigate(UserProfilePageDestination(id))
+                                    RouteRuntime.navigateUserProfile(id)
                                 }
                             }
                         )

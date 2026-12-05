@@ -32,7 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.search.R as FeatureSearchR
 import com.huanchengfly.tieba.post.api.models.SearchForumBean
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.onGlobalEvent
@@ -40,8 +40,8 @@ import com.huanchengfly.tieba.post.arch.pageViewModel
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
-import com.huanchengfly.tieba.post.ui.page.destinations.ForumPageDestination
 import com.huanchengfly.tieba.post.ui.page.search.SearchUiEvent
+import com.huanchengfly.tieba.post.ui.widgets.compose.FeatureRoutes
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
 import com.huanchengfly.tieba.post.ui.widgets.compose.Chip
 import com.huanchengfly.tieba.post.ui.widgets.compose.ErrorScreen
@@ -51,6 +51,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.MyLazyColumn
 import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
 import com.huanchengfly.tieba.post.ui.widgets.compose.debounceClickable
 import com.huanchengfly.tieba.post.ui.widgets.compose.states.StateScreen
+import com.ramcosta.composedestinations.spec.Direction
 import kotlinx.collections.immutable.persistentListOf
 
 @OptIn(ExperimentalMaterialApi::class, ExperimentalFoundationApi::class)
@@ -143,7 +144,7 @@ fun SearchForumPage(
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {
                             Chip(
-                                text = stringResource(id = R.string.title_exact_match),
+                                text = stringResource(id = FeatureSearchR.string.title_exact_match),
                                 invertColor = true
                             )
                         }
@@ -152,7 +153,9 @@ fun SearchForumPage(
                         SearchForumItem(
                             item = exactMatchForum!!,
                             onClick = {
-                                navigator.navigate(ForumPageDestination(exactMatchForum!!.forumName.orEmpty()))
+                                navigator.navigate(
+                                    Direction(FeatureRoutes.forum(exactMatchForum!!.forumName.orEmpty()))
+                                )
                             }
                         )
                     }
@@ -166,7 +169,7 @@ fun SearchForumPage(
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {
                             Chip(
-                                text = stringResource(id = R.string.title_fuzzy_match),
+                                text = stringResource(id = FeatureSearchR.string.title_fuzzy_match),
                                 invertColor = false
                             )
                         }
@@ -175,7 +178,7 @@ fun SearchForumPage(
                         SearchForumItem(
                             item = it,
                             onClick = {
-                                navigator.navigate(ForumPageDestination(it.forumName.orEmpty()))
+                                navigator.navigate(Direction(FeatureRoutes.forum(it.forumName.orEmpty())))
                             }
                         )
                     }
@@ -200,8 +203,8 @@ private fun SearchForumItem(
     iconColor: Color = ExtendedTheme.colors.primary,
     onClick: () -> Unit,
 ) {
-    val postNumSting = stringResource(id = R.string.forum_concern_num, item.postNum)
-    val concernNumString = stringResource(id = R.string.forum_concern_num, item.concernNum)
+    val postNumSting = stringResource(id = FeatureSearchR.string.forum_concern_num, item.postNum)
+    val concernNumString = stringResource(id = FeatureSearchR.string.forum_concern_num, item.concernNum)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -220,7 +223,7 @@ private fun SearchForumItem(
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = stringResource(id = R.string.title_forum, item.forumNameShow.orEmpty()),
+                text = stringResource(id = FeatureSearchR.string.title_forum, item.forumNameShow.orEmpty()),
                 style = MaterialTheme.typography.subtitle1,
                 maxLines = 1,
                 modifier = Modifier

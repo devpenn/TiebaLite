@@ -1,8 +1,8 @@
 package com.huanchengfly.tieba.post.ui.page.search
 
-import com.huanchengfly.tieba.post.App
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.search.R as FeatureSearchR
 import com.huanchengfly.tieba.post.utils.DatabaseUtil
+import com.huanchengfly.tieba.post.utils.DataRuntime
 import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.api.models.protos.searchSug.SearchSugResponse
 import com.huanchengfly.tieba.post.api.retrofit.exception.getErrorCode
@@ -41,15 +41,15 @@ class SearchViewModel :
     override fun dispatchEvent(partialChange: SearchPartialChange): UiEvent? =
         when (partialChange) {
             is SearchPartialChange.ClearSearchHistory.Success -> CommonUiEvent.Toast(
-                App.INSTANCE.getString(R.string.toast_clear_success)
+                DataRuntime.requireContext().getString(FeatureSearchR.string.toast_clear_success)
             )
 
             is SearchPartialChange.ClearSearchHistory.Failure -> CommonUiEvent.Toast(
-                App.INSTANCE.getString(R.string.toast_clear_failure, partialChange.errorMessage)
+                DataRuntime.requireContext().getString(FeatureSearchR.string.toast_clear_failure, partialChange.errorMessage)
             )
 
             is SearchPartialChange.DeleteSearchHistory.Failure -> CommonUiEvent.Toast(
-                App.INSTANCE.getString(R.string.toast_delete_failure, partialChange.errorMessage)
+                DataRuntime.requireContext().getString(FeatureSearchR.string.toast_delete_failure, partialChange.errorMessage)
             )
 
             is SearchPartialChange.SubmitKeyword -> SearchUiEvent.KeywordChanged(partialChange.keyword)
