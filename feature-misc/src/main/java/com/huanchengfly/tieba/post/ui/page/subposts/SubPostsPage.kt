@@ -487,103 +487,35 @@ internal fun SubPostsContent(
                     item(key = "Post$postId") {
                         post?.let {
                             if (isSheet) {
-                                // 弹层形态楼层主体：与回复条目同网格（头像|内容列），card 底色通栏。
-                                // 上翻露出时形成「楼层卡」区隔带（对齐官方楼层消息的灰底带）。
+                                // 弹层楼层主体复用子回复的消息行骨架；
+                                // 只有身份徽章、正文和点赞目标略有差异。
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .background(ExtendedTheme.colors.card)
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                        .padding(vertical = 12.dp),
                                 ) {
-                                    Row(modifier = Modifier.fillMaxWidth()) {
-                                        Avatar(
-                                            data = StringUtil.getAvatarUrl(
-                                                it.get { author?.portrait }
-                                                    .takeIf { p -> !p.isNullOrEmpty() } ?: ""
-                                            ),
-                                            size = Sizes.Small,
-                                            contentDescription = null,
-                                            modifier = Modifier
-                                                .align(Alignment.Top)
-                                                .debounceClickable(
-                                                    onClick = {
-                                                        it.getNullableImmutable { author }?.let { user ->
-                                                            RouteRuntime.navigateUserProfile(user.get { id })
-                                                        }
-                                                    }
-                                                ),
-                                        )
-                                        Spacer(modifier = Modifier.width(12.dp))
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                modifier = Modifier.fillMaxWidth(),
-                                            ) {
-                                                // 名字+标签占满剩余宽度并截断，点赞固定贴右端不随内容浮动
-                                                Row(
-                                                    modifier = Modifier.weight(1f),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                ) {
-                                                    PostNicknameText(
-                                                        text = StringUtil.getUsernameAnnotatedString(
-                                                            LocalContext.current,
-                                                            it.get { author?.name } ?: "",
-                                                            it.get { author?.nameShow }
-                                                        ),
-                                                        modifier = Modifier
-                                                            .debounceClickable(
-                                                                onClick = {
-                                                                    it.getNullableImmutable { author }?.let { user ->
-                                                                        RouteRuntime.navigateUserProfile(user.get { id })
-                                                                    }
-                                                                }
-                                                            ),
-                                                    )
-                                                    Spacer(modifier = Modifier.width(4.dp))
-                                                    SubPostRoleChips(
-                                                        isLz = thread?.get { author?.id } == it.get { author?.id },
-                                                        isFloorOwner = false,
-                                                        bawuType = it.get { author?.bawuType },
-                                                        floorLabel = null,
-                                                        userLevel = it.get { author?.level_id } ?: 0,
-                                                    )
-                                                }
-                                                Spacer(modifier = Modifier.width(8.dp))
-                                                PostAgreeBtn(
-                                                    hasAgreed = it.get { agree?.hasAgree != 0 },
-                                                    agreeNum = it.get { agree?.diffAgreeNum ?: 0L },
-                                                    onClick = {
-                                                        val hasAgreed = it.get { agree?.hasAgree != 0 }
-                                                        viewModel.send(
-                                                            SubPostsUiIntent.Agree(
-                                                                forumId,
-                                                                threadId,
-                                                                post?.get { id } ?: postId,
-                                                                agree = !hasAgreed
-                                                            )
-                                                        )
-                                                    },
+                                    SubPostsMessageRow(
+                                        author = it.getNullableImmutable { author },
+                                        contentRenders = postContentRenders,
+                                        time = it.get { time }.toLong(),
+                                        ipAddress = it.get { author?.ip_address },
+                                        threadAuthorId = thread?.get { author?.id },
+                                        hasAgreed = it.get { agree?.hasAgree != 0 },
+                                        agreeNum = it.get { agree?.diffAgreeNum ?: 0L },
+                                        onAgree = {
+                                            val hasAgreed = it.get { agree?.hasAgree != 0 }
+                                            viewModel.send(
+                                                SubPostsUiIntent.Agree(
+                                                    forumId,
+                                                    threadId,
+                                                    post?.get { id } ?: postId,
+                                                    agree = !hasAgreed
                                                 )
-                                            }
-                                            Column(
-                                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                                modifier = Modifier
-                                                    .padding(top = 6.dp)
-                                                    .fillMaxWidth(),
-                                            ) {
-                                                postContentRenders.fastForEach { render -> render.Render() }
-                                            }
-                                            Text(
-                                                text = getDescText(
-                                                    it.get { time }.toLong(),
-                                                    it.get { author?.ip_address }
-                                                ),
-                                                style = MaterialTheme.typography.caption,
-                                                color = ExtendedTheme.colors.textSecondary,
-                                                modifier = Modifier.padding(top = 6.dp),
                                             )
-                                        }
-                                    }
+                                        },
+                                        onUserClick = { RouteRuntime.navigateUserProfile(it.id) },
+                                    )
                                 }
                             } else {
                             Column {
@@ -647,7 +579,7 @@ internal fun SubPostsContent(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
@@ -861,11 +793,6 @@ private fun SubPostItem(
     val subPost = item.subPost
     val blocked = item.blocked
     val contentRenders = remember(subPost) { subPost.get { content.renders } }
-    // 昵称灰色唯一来源（与帖子页/预览/楼中楼名行同源）
-    val prefixColor = PostNicknameSpanStyle().color
-    val styledContentRenders = remember(contentRenders, prefixColor) {
-        contentRenders.withStyledReplyPrefix(prefixColor)
-    }
     val context = LocalContext.current
     val navigator = LocalNavigator.current
     val account = LocalAccount.current
@@ -891,7 +818,7 @@ private fun SubPostItem(
                     Modifier
                 }
             )
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(vertical = 14.dp),
     ) {
             LongClickMenu(
             menuState = menuState,
@@ -942,81 +869,123 @@ private fun SubPostItem(
             },
             onClick = { onReplyClick(subPost.get()) }.takeUnless { context.appPreferences.hideReply || account == null }
         ) {
-            // 官方风格楼中楼列表项：头像 | 名字行(昵称+身份标签…右侧固定点赞) | 正文 | 日期行
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Avatar(
-                    data = StringUtil.getAvatarUrl(
-                        subPost.getNullableImmutable { author }?.get { portrait }
-                    ),
-                    size = Sizes.Small,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .align(Alignment.Top)
-                        .debounceClickable(
+            // 楼中楼列表项：与父回复共用同一个数据驱动消息组件。
+            SubPostsMessageRow(
+                author = authorHolder,
+                contentRenders = contentRenders,
+                time = subPost.get { time }.toLong(),
+                ipAddress = subPost.get { author?.ip_address },
+                threadAuthorId = threadAuthorId,
+                floorOwnerId = postAuthorId,
+                floorLabel = floorLabel,
+                hasAgreed = hasAgreed,
+                agreeNum = agreeNum,
+                onAgree = { onAgree(subPost.get()) },
+                onUserClick = onUserClick,
+            )
+        }
+    }
+}
+
+/**
+ * 官方风格消息组件：楼中楼父回复与子回复的唯一数据入口。
+ *
+ * 组件内部统一处理头像、昵称、等级、身份标签、点赞心、正文和回复人名样式；
+ * 调用方只区分数据来源和点赞目标，不再各自拼布局。
+ */
+@Composable
+private fun SubPostsMessageRow(
+    author: ImmutableHolder<User>?,
+    contentRenders: List<PbContentRender>,
+    time: Long,
+    ipAddress: String?,
+    hasAgreed: Boolean,
+    agreeNum: Long,
+    threadAuthorId: Long? = null,
+    floorOwnerId: Long? = null,
+    floorLabel: String? = null,
+    modifier: Modifier = Modifier,
+    onAgree: () -> Unit = {},
+    onUserClick: (User) -> Unit = {},
+) {
+    // 回复人名置灰、保留可点击注解，统一在这里处理；父回复无“回复 xx”前缀时原样渲染。
+    val prefixColor = PostNicknameSpanStyle().color
+    val styledContentRenders = remember(contentRenders, prefixColor) {
+        contentRenders.withStyledReplyPrefix(prefixColor)
+    }
+    // 所有共同字段（头像、昵称、正文、时间、点赞）都由组件统一缩进，
+    // 父回复/子回复不管外层是卡片还是列表项，都落在同一条竖向轴上。
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+    ) {
+        Avatar(
+            data = StringUtil.getAvatarUrl(author?.get { portrait }),
+            size = Sizes.Small,
+            contentDescription = null,
+            modifier = Modifier
+                .align(Alignment.Top)
+                .debounceClickable(
+                    onClick = {
+                        author?.let { onUserClick(it.get()) }
+                    }
+                ),
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // 名字+徽章占满剩余宽度并截断；点赞固定贴右端，不随正文浮动。
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PostNicknameText(
+                        text = StringUtil.getUsernameAnnotatedString(
+                            LocalContext.current,
+                            author?.get { name } ?: "",
+                            author?.get { nameShow }
+                        ),
+                        modifier = Modifier.debounceClickable(
                             onClick = {
-                                authorHolder?.let { onUserClick(it.get()) }
+                                author?.let { onUserClick(it.get()) }
                             }
                         ),
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        // 名字+标签占满剩余宽度并截断，点赞固定贴右端不随内容浮动
-                        Row(
-                            modifier = Modifier.weight(1f),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            PostNicknameText(
-                                text = StringUtil.getUsernameAnnotatedString(
-                                    LocalContext.current,
-                                    subPost.get { author?.name } ?: "",
-                                    subPost.get { author?.nameShow }
-                                ),
-                                modifier = Modifier
-                                    .debounceClickable(
-                                        onClick = {
-                                            authorHolder?.let { onUserClick(it.get()) }
-                                        }
-                                    ),
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            SubPostRoleChips(
-                                isLz = authorHolder?.get { id } == threadAuthorId,
-                                isFloorOwner = postAuthorId != null && authorHolder?.get { id } == postAuthorId,
-                                bawuType = authorHolder?.get { bawuType },
-                                floorLabel = floorLabel,
-                                userLevel = authorHolder?.get { level_id } ?: 0,
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        PostAgreeBtn(
-                            hasAgreed = hasAgreed,
-                            agreeNum = agreeNum,
-                            onClick = { onAgree(subPost.get()) },
-                        )
-                    }
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier
-                            .padding(top = 6.dp)
-                            .fillMaxWidth(),
-                    ) {
-                        styledContentRenders.fastForEach { it.Render() }
-                    }
-                    Text(
-                        text = getDescText(
-                            subPost.get { time }.toLong(),
-                            subPost.get { author?.ip_address }
-                        ),
-                        style = MaterialTheme.typography.caption,
-                        color = ExtendedTheme.colors.textSecondary,
-                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    SubPostRoleChips(
+                        isLz = author?.get { id } == threadAuthorId,
+                        isFloorOwner = floorOwnerId != null && author?.get { id } == floorOwnerId,
+                        bawuType = author?.get { bawuType },
+                        floorLabel = floorLabel,
+                        userLevel = author?.get { level_id } ?: 0,
                     )
                 }
+                Spacer(modifier = Modifier.width(8.dp))
+                PostAgreeBtn(
+                    hasAgreed = hasAgreed,
+                    agreeNum = agreeNum,
+                    bare = true,
+                    onClick = onAgree,
+                )
             }
+            Column(
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier
+                    .padding(top = 5.dp)
+                    .fillMaxWidth(),
+            ) {
+                styledContentRenders.fastForEach { it.Render() }
+            }
+            Text(
+                text = getDescText(time, ipAddress),
+                style = MaterialTheme.typography.caption,
+                color = ExtendedTheme.colors.textSecondary,
+                modifier = Modifier.padding(top = 5.dp),
+            )
         }
     }
 }

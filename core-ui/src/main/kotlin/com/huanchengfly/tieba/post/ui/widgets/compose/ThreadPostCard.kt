@@ -228,7 +228,8 @@ fun PostAgreeBtn(
     hasAgreed: Boolean,
     agreeNum: Long,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    bare: Boolean = false,
 ) {
     val animatedColor by animateColorAsState(
         targetValue = if (hasAgreed) ExtendedTheme.colors.accent else ExtendedTheme.colors.textSecondary,
@@ -237,16 +238,29 @@ fun PostAgreeBtn(
     Button(
         onClick = onClick,
         shape = RoundedCornerShape(4.dp),
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+        contentPadding = if (bare) {
+            PaddingValues(horizontal = 4.dp, vertical = 4.dp)
+        } else {
+            PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+        },
         colors = ButtonDefaults.buttonColors(
-            backgroundColor = ExtendedTheme.colors.background,
+            backgroundColor = if (bare) Color.Transparent else ExtendedTheme.colors.background,
             contentColor = animatedColor
         ),
-        modifier = modifier
+        modifier = if (bare) {
+            modifier.width(56.dp)
+        } else {
+            modifier
+        }
     ) {
         Row(
+            modifier = if (bare) Modifier.fillMaxWidth() else Modifier,
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = if (bare) {
+                Arrangement.spacedBy(4.dp)
+            } else {
+                Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
+            }
         ) {
             Icon(
                 imageVector = if (hasAgreed) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
@@ -254,7 +268,8 @@ fun PostAgreeBtn(
                 tint = animatedColor,
                 modifier = Modifier.size(16.dp)
             )
-            if (agreeNum > 0) {
+            // 楼中楼 bare 模式使用固定点赞槽：0 也要占位显示，保证所有心形/数字几何一致。
+            if (bare || agreeNum > 0) {
                 Text(
                     text = agreeNum.getShortNumString(),
                     color = animatedColor,
