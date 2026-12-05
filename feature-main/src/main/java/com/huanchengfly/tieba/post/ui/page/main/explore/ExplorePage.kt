@@ -26,8 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEachIndexed
 import com.huanchengfly.tieba.post.feature.main.R as FeatureMainR
-import com.huanchengfly.tieba.post.feature.main.navigation.routeDirection
 import com.huanchengfly.tieba.post.ui.widgets.compose.FeatureRoutes
+import com.huanchengfly.tieba.post.ui.widgets.compose.routeDirection
 import com.huanchengfly.tieba.post.arch.GlobalEvent
 import com.huanchengfly.tieba.post.arch.emitGlobalEvent
 import com.huanchengfly.tieba.post.arch.onGlobalEvent

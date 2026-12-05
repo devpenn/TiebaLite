@@ -20,8 +20,8 @@ import com.huanchengfly.tieba.post.arch.UiState
 import com.huanchengfly.tieba.post.arch.wrapImmutable
 import com.huanchengfly.tieba.post.models.DislikeBean
 import com.huanchengfly.tieba.post.repository.PersonalizedRepository
-import com.huanchengfly.tieba.post.feature.main.model.ThreadItemData
-import com.huanchengfly.tieba.post.feature.main.model.distinctById
+import com.huanchengfly.tieba.post.ui.models.ThreadItemData
+import com.huanchengfly.tieba.post.ui.models.distinctById
 import com.huanchengfly.tieba.post.utils.appPreferences
 import com.huanchengfly.tieba.post.utils.FollowedForumsCache
 import dagger.hilt.android.lifecycle.HiltViewModel

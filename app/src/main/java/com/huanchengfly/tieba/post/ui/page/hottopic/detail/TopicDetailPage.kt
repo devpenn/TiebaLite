@@ -58,9 +58,9 @@ import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.ProvideNavigator
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.loadMoreIndicator
-import com.huanchengfly.tieba.post.ui.page.destinations.ForumPageDestination
+import com.huanchengfly.tieba.post.ui.page.forum.destinations.ForumPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.UserProfilePageDestination
+import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
 import com.huanchengfly.tieba.post.ui.widgets.compose.BackNavigationIcon
 import com.huanchengfly.tieba.post.ui.widgets.compose.Container
@@ -352,9 +352,7 @@ fun TopicDetailPage(
                                                         )
                                                     },
                                                     onClickUser = {
-                                                        navigator.navigate(
-                                                            UserProfilePageDestination(item.threadInfo.userId)
-                                                        )
+                                                        RouteRuntime.navigateUserProfile(item.threadInfo.userId)
                                                     },
                                                 )
                                                 if (index < relateThread.size - 1) {

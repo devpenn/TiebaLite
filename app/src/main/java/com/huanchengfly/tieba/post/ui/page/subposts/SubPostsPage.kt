@@ -57,12 +57,12 @@ import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.ProvideNavigator
 import com.huanchengfly.tieba.post.ui.page.destinations.CopyTextDialogPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.UserProfilePageDestination
 import com.huanchengfly.tieba.post.ui.page.reply.ReplyArgs
 import com.huanchengfly.tieba.post.ui.page.reply.ReplyDialog
 import com.huanchengfly.tieba.post.ui.page.thread.PostAgreeBtn
 import com.huanchengfly.tieba.post.ui.page.thread.PostCard
 import com.huanchengfly.tieba.post.ui.page.thread.UserNameText
+import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
 import com.huanchengfly.tieba.post.ui.widgets.compose.BlockTip
 import com.huanchengfly.tieba.post.ui.widgets.compose.BlockableContent
@@ -441,7 +441,7 @@ internal fun SubPostsContent(
                                     canDelete = { it.author_id == account?.uid?.toLongOrNull() || it.author?.id == account?.uid?.toLongOrNull() || thread?.get { author?.id } ==  account?.uid?.toLongOrNull() },
                                         showSubPosts = false,
                                     onUserClick = {
-                                        navigator.navigate(UserProfilePageDestination(it.id))
+                                        RouteRuntime.navigateUserProfile(it.id)
                                     },
                                     onAgree = {
                                         val hasAgreed = it.get { agree?.hasAgree != 0 }
@@ -509,7 +509,7 @@ internal fun SubPostsContent(
                             canDelete = { it.author_id == account?.uid?.toLongOrNull() || it.author?.id == account?.uid?.toLongOrNull() || thread?.get { author?.id } ==  account?.uid?.toLongOrNull() },
                             threadAuthorId = thread?.get { author?.id },
                             onUserClick = {
-                                navigator.navigate(UserProfilePageDestination(it.id))
+                                RouteRuntime.navigateUserProfile(it.id)
                             },
                             onAgree = {
                                 val hasAgreed = it.agree?.hasAgree != 0

@@ -15,8 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.huanchengfly.tieba.post.feature.main.R as FeatureMainR
-import com.huanchengfly.tieba.post.feature.main.navigation.routeDirection
 import com.huanchengfly.tieba.post.ui.widgets.compose.FeatureRoutes
+import com.huanchengfly.tieba.post.ui.widgets.compose.routeDirection
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.ProvideNavigator

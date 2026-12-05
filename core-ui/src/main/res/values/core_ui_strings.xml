@@ -102,4 +102,9 @@
 
     <string name="emoticon">表情 %s</string>
     <string name="tag_video">[视频]</string>
+
+
+
+    <string name="launcher_not_support_pin_shortcut">启动器不支持创建快捷方式</string>
+    <string name="load_shortcut_icon_fail">加载图标失败</string>
 </resources>

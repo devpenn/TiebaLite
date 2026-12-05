@@ -46,9 +46,9 @@ import androidx.compose.ui.unit.sp
 import com.eygraber.compose.placeholder.material.placeholder
 import com.huanchengfly.tieba.post.feature.main.R as FeatureMainR
 import com.huanchengfly.tieba.post.api.ClientVersion
-import com.huanchengfly.tieba.post.feature.main.navigation.routeDirection
+import com.huanchengfly.tieba.post.ui.widgets.compose.FeatureRoutes
+import com.huanchengfly.tieba.post.ui.widgets.compose.routeDirection
 import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
-import com.huanchengfly.tieba.post.feature.main.navigation.FallbackRoutes
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.pageViewModel
 import com.huanchengfly.tieba.post.models.database.Account
@@ -306,7 +306,7 @@ fun UserPage(
                             .background(color = ExtendedTheme.colors.chip)
                             .padding(vertical = 18.dp),
                         onFollowClick = {
-                            navigator.navigate(FallbackRoutes.FOLLOW_LIST.routeDirection())
+                            navigator.navigate(FeatureRoutes.followList().routeDirection())
                         }
                     )
                 } else if (isLoading) {
@@ -335,7 +335,7 @@ fun UserPage(
                         icon = ImageVector.vectorResource(id = FeatureMainR.drawable.ic_favorite),
                         text = stringResource(id = FeatureMainR.string.title_my_collect),
                         onClick = {
-                            navigator.navigate(FallbackRoutes.ThreadStorePageDestination)
+                            navigator.navigate(FeatureRoutes.threadStore().routeDirection())
                         }
                     )
                 }
@@ -343,14 +343,14 @@ fun UserPage(
                     icon = ImageVector.vectorResource(id = FeatureMainR.drawable.ic_outline_watch_later_24),
                     text = stringResource(id = FeatureMainR.string.title_history),
                     onClick = {
-                        navigator.navigate(FallbackRoutes.HistoryPageDestination)
+                        navigator.navigate(FeatureRoutes.history().routeDirection())
                     }
                 )
                 ListMenuItem(
                     icon = ImageVector.vectorResource(id = FeatureMainR.drawable.ic_brush_24),
                     text = stringResource(id = FeatureMainR.string.title_theme),
                     onClick = {
-                        navigator.navigate(FallbackRoutes.AppThemePageDestination)
+                        navigator.navigate(FeatureRoutes.appTheme().routeDirection())
                     }
                 ) {
                     Text(
@@ -385,12 +385,12 @@ fun UserPage(
                 ListMenuItem(
                     icon = ImageVector.vectorResource(id = FeatureMainR.drawable.ic_settings_24),
                     text = stringResource(id = FeatureMainR.string.my_info_settings),
-                    onClick = { navigator.navigate(FallbackRoutes.SettingsPageDestination) },
+                    onClick = { navigator.navigate(FeatureRoutes.settings().routeDirection()) },
                 )
                 ListMenuItem(
                     icon = ImageVector.vectorResource(id = FeatureMainR.drawable.ic_info_black_24),
                     text = stringResource(id = FeatureMainR.string.my_info_about),
-                    onClick = { navigator.navigate(FallbackRoutes.AboutPageDestination) },
+                    onClick = { navigator.navigate(FeatureRoutes.about().routeDirection()) },
                 )
             }
 

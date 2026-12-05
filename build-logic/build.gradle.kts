@@ -10,6 +10,7 @@ dependencies {
     implementation(libs.logic.android.gradle.plugin)
     implementation(libs.logic.compose.compiler.gradle.plugin)
     implementation(libs.logic.kotlin.gradle.plugin)
+    implementation(libs.logic.kotlin.gradle.plugin)
     implementation(libs.logic.ksp.gradle.plugin)
 }
 

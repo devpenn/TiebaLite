@@ -356,7 +356,7 @@ private suspend fun sendToDesktop(
     onSuccess: () -> Unit = {},
     onFailure: (String) -> Unit = {}
 ) {
-    requestPinShortcut(
+    HostActionRuntime.pin(
         context,
         "forum_${forum.id}",
         forum.avatar,

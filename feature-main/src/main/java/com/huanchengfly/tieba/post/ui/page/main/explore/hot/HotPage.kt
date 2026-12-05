@@ -39,11 +39,10 @@ import androidx.compose.ui.unit.sp
 import com.eygraber.compose.placeholder.material.placeholder
 import com.huanchengfly.tieba.post.feature.main.R as FeatureMainR
 import com.huanchengfly.tieba.post.api.models.protos.hasAgree
-import com.huanchengfly.tieba.post.feature.main.navigation.routeDirection
 import com.huanchengfly.tieba.post.ui.widgets.compose.FeatureRoutes
+import com.huanchengfly.tieba.post.ui.widgets.compose.routeDirection
 import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
 import com.huanchengfly.tieba.post.ui.widgets.compose.ThreadRouteRequest
-import com.huanchengfly.tieba.post.feature.main.navigation.FallbackRoutes
 import com.huanchengfly.tieba.post.arch.GlobalEvent
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.onGlobalEvent
@@ -141,7 +140,7 @@ fun HotPage(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     modifier = Modifier.padding(vertical = 8.dp)
                                         .debounceClickable(onClick =  {
-                                            navigator.navigate((FallbackRoutes.TOPIC_DETAIL + "/${item.get { topicId }}?topicName=${item.get { topicName }}").routeDirection())
+                                            navigator.navigate(FeatureRoutes.topicDetail(item.get { topicId }.toString(), item.get { topicName }).routeDirection())
                                         })
                                 ) {
                                     Text(
@@ -201,7 +200,7 @@ fun HotPage(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .debounceClickable( onClick =  {
-                                                navigator.navigate(FallbackRoutes.HotTopicListPageDestination)
+                                                navigator.navigate(FeatureRoutes.hotTopicList().routeDirection())
                                             })
                                             .padding(vertical = 8.dp)
                                     ) {

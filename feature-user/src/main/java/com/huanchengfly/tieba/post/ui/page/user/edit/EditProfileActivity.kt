@@ -98,6 +98,14 @@ import java.io.File
 
 @AndroidEntryPoint
 class EditProfileActivity : AppCompatActivity() {
+    private val portraitLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == Activity.RESULT_OK) {
+                val uri = result.data?.data
+                if (uri != null) onPortraitPicked(uri)
+            }
+        }
+
     private val uCropLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             if (it.resultCode == Activity.RESULT_OK) {
@@ -208,12 +216,16 @@ class EditProfileActivity : AppCompatActivity() {
             }
 
             EditProfileEvent.UploadPortrait.Pick -> {
+                val launchPortrait: () -> Unit = {
+                    EditProfileHostRuntime.portraitIntent(this)?.let { portraitLauncher.launch(it) }
+                    Unit
+                }
                 if (EditProfileHostRuntime.isPhotoPickerPreferred()) {
-                    EditProfileHostRuntime.pickPortrait(this, ::onPortraitPicked)
+                    launchPortrait()
                 } else {
                     EditProfileHostRuntime.requestStoragePermission(
                         this,
-                        { EditProfileHostRuntime.pickPortrait(this, ::onPortraitPicked) },
+                        launchPortrait,
                         { toastShort(FeatureUserR.string.toast_no_permission_upload_portrait) }
                     )
                 }

@@ -16,10 +16,25 @@ object FeatureRoutes {
     const val THREAD = "thread_page"
     const val SUB_POSTS = "sub_posts_page"
     const val REPLY = "reply_page"
+    const val APP_THEME = "app_theme_page"
+    const val SETTINGS = "settings_page"
+    const val ABOUT = "about_page"
+    const val FOLLOW_LIST = "follow_list_page"
+    const val HOT_TOPIC_LIST = "hot_topic_list_page"
+    const val TOPIC_DETAIL = "topic_detail_page"
 
     fun forum(forumName: String): String = "forum_page/${encode(forumName)}"
     fun userProfile(uid: Long): String = "user_profile_page/$uid"
     fun history(): String = "history_page"
+    fun threadStore(): String = THREAD_STORE
+    fun appTheme(): String = APP_THEME
+    fun settings(): String = SETTINGS
+    fun about(): String = ABOUT
+    fun followList(): String = FOLLOW_LIST
+    fun hotTopicList(): String = HOT_TOPIC_LIST
+    fun topicDetail(topicId: String, topicName: String? = null): String =
+        "$TOPIC_DETAIL/$topicId" + (topicName?.let { "?topicName=${encode(it)}" } ?: "")
+
     fun web(url: String, title: String? = null): String =
         "web_view_page?url=${encode(url)}" + (title?.let { "&title=${encode(it)}" } ?: "")
 
@@ -81,3 +96,9 @@ object FeatureRoutes {
     private fun encodeNullableLong(value: Long?): String =
         value?.toString() ?: "null"
 }
+
+data class RouteDirection(
+    override val route: String,
+) : com.ramcosta.composedestinations.spec.Direction
+
+fun String.routeDirection(): com.ramcosta.composedestinations.spec.Direction = RouteDirection(this)
