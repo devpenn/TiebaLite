@@ -1,6 +1,6 @@
 package com.huanchengfly.tieba.post.utils;
 
-import static com.huanchengfly.tieba.post.ExtensionsKt.pendingIntentFlagMutable;
+import static com.huanchengfly.tieba.post.AppPlatformExtensionsKt.pendingIntentFlagMutable;
 
 import android.annotation.SuppressLint;
 import android.app.AlarmManager;

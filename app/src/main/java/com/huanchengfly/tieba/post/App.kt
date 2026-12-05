@@ -151,9 +151,6 @@ class App : Application(), SketchFactory {
         }
         ProtoTextRuntime.registerEmoticon = { id, name -> EmoticonManager.registerEmoticon(id, name) }
         ProtoTextRuntime.plainText = { contents -> contents.plainText }
-        HostActionRuntime.copyText = { context, text -> TiebaUtil.copyText(context, text) }
-        HostActionRuntime.shareText = { context, text, title -> TiebaUtil.shareText(context, text, title) }
-        HostActionRuntime.startSign = { context -> TiebaUtil.startSign(context) }
                 AccountRuntime.authGateway = AccountAuthGatewayBridge()
         CrashUtil.CrashHandler.getInstance().init(this)
         warmUpDataStore()

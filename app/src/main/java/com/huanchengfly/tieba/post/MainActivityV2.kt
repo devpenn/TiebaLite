@@ -535,10 +535,10 @@ class MainActivityV2 : BaseComposeActivity() {
                 HostActionRuntime.shareText = { context, text, title -> TiebaUtil.shareText(context, text, title) }
                 HostActionRuntime.startSign = { context -> TiebaUtil.startSign(context) }
                 HostActionRuntime.reportPost = { context, postId, onUrl ->
-                    val destinationsNavigator = navController.toDestinationsNavigator()
-                    TiebaUtil.reportPost(context, destinationsNavigator, postId) { url ->
-                        destinationsNavigator.navigate(WebViewPageDestination(url))
-                        onUrl(url)
+                    lifecycleScope.launch {
+                        val destinationsNavigator = navController.toDestinationsNavigator()
+                        TiebaUtil.reportPost(context, destinationsNavigator, postId)
+                        onUrl("")
                     }
                 }
                 RouteRuntime.onNavigateUserProfile = { uid ->
