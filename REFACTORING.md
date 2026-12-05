@@ -199,7 +199,7 @@
 2. App 运行时初始化绑定已由 `6782e1a0` 抽取到独立初始化层；该工作不再作为 P9 APP-INITIALIZER lane 的主体。
 3. 前任总控在处理 `MiscPostCard` 去重时上下文耗尽，留下 stash 与未跟踪的 `core-ui` 新组件；接续总控已恢复并补齐该 WIP，独立提交为 `60f9fa54`，删除 `MiscPostCard` 与 app 侧死代码，统一使用 `core-ui` 的 `ThreadPostCard` / `SubPostItemData`。
 4. 接续 WIP 三道门全绿：`assembleDebug` PASS（25s）、`assembleRelease` PASS（2m2s，R8 执行且资源收缩关闭）、`testDebugUnitTest` PASS（11s）；Eagerly、proto/Room schema/version、feature→app 审计干净。
-5. 下一步是核验并提交六份 `LANE-P9-*.md`，按源码事实修正 APP-INITIALIZER 剩余范围，然后声明 P9 可派发。
+5. 六份 `LANE-P9-*.md` 已按源码事实核验并提交；P9 可派发，等待编排者分配 worktree / 分支。
 
 ## P4 测试 lane 合并（2026-12-05）
 
@@ -937,3 +937,37 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 3. **MiscPostCard 局部渲染闭包**：SubPosts 依赖 thread 域 `PostCard/PostAgreeBtn/UserNameText`，而 thread lane 尚未派发。为避免 feature→feature/app 反向依赖，misc 内暂建局部渲染实现并切 HostActionRuntime。thread lane 抽取 ThreadPage 时应上收或去重该闭包。
 4. **Compose Destinations 生成 facade**：其他多包 feature 后续若与 app 同根生成 generic `Destination.kt`/`NavArgsGetters.kt`，可在总控收口统一采用 convention 内 rename 或 `codeGenPackageName + :app` import 批量切换。
 5. **`FeatureRoutes.thread` store-extra**：如采纳共享 `ThreadStoreRouteExtra`，应连同 app `ThreadPageExtra` 类型归属一起裁决，避免跨模块 `Any?` cast 膨胀。
+
+## P9 派发准备（2026-12-05）
+
+### 变换内容
+
+1. `60f9fa54` 完成 WIP 合流：删除 `MiscPostCard`，SubPosts 与 Thread 统一消费 `core-ui.ThreadPostCard`，`SubPostItemData` 收敛到 `core-ui.ui.models`；同时删除 app 侧无人消费的 `Post.subPosts` 扩展。
+2. `462f3cc5` 修正总控台账：P8 六域完成、App 初始化已抽取、前任上下文爆仓与本次接续记录入库。
+3. `516cc7d2` 提交六份 P9 任务书；`APP-INITIALIZER` 改写为总控亲自执行的剩余工作，不按已完成任务派发。
+4. `ThreadPage.kt` 当前 2181 行、`ThreadViewModel.kt` 1325 行、`FeedCard.kt` 1109 行、`ForumPage.kt` 1231 行、`UserProfilePage.kt` 1194 行；`App.kt` 937 行、`AppInitializers.kt` 142 行。
+
+### P9 可写范围与并行组
+
+| Lane / task | 模块归属 | 执行约束 |
+|---|---|---|
+| `FEEDCARD` | `core-ui` | 可并行 |
+| `FORUM-PAGE` | `feature-forum` | 可并行 |
+| `USER-PROFILE-PAGE` | `feature-user` | 可并行 |
+| `THREAD-PAGE` + `THREAD-VIEWMODEL` | `feature-thread` | 同域必须合并同 lane 或串行；禁止两个 worktree 同时动该域 |
+| `APP-INITIALIZER` | `:app` | 总控亲自执行；代码边界独立，可与上述 lane 并行，但台账由总控收口 |
+
+### 自验结果
+
+| 门 / 审计 | 结果 |
+|---|---|
+| `assembleDebug` | PASS（WIP 后独立跑 25s；P9 文档提交后综合跑 UP-TO-DATE） |
+| `assembleRelease` | PASS（WIP 后独立跑 2m2s，R8 执行；P9 文档提交后综合跑 UP-TO-DATE） |
+| `testDebugUnitTest` | PASS（WIP 后独立跑 11s；P9 文档提交后综合跑 UP-TO-DATE） |
+| MVI grep | 无 `stateIn(...WhileSubscribed...)` |
+| proto / Room schema / version.properties | 本轮无 diff |
+| feature/core→app | 无 `project(":app")` |
+
+### 当前状态（最新）
+
+**P9 可派发。** 编排者可创建 worktree / 分支；`THREAD-PAGE` 与 `THREAD-VIEWMODEL` 按同一域协调，其余 lane 可并行。总控现在暂停，等待派发指令。
