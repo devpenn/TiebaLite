@@ -94,6 +94,8 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.video.rememberVideoPlayerC
 import com.huanchengfly.tieba.post.utils.DateTimeUtils
 import com.huanchengfly.tieba.post.utils.EmoticonUtil.emoticonString
 import com.huanchengfly.tieba.post.ui.widgets.compose.ImageRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedUserHeader
+import com.huanchengfly.tieba.post.ui.widgets.compose.feed.ThreadUserHeader
 import com.huanchengfly.tieba.post.utils.StringUtil
 import com.huanchengfly.tieba.post.utils.StringUtil.getShortNumString
 import com.huanchengfly.tieba.post.utils.appPreferences
@@ -115,50 +117,6 @@ private val ImmutableHolder<Media>.url: String
     )
 
 @Composable
-private fun UserHeader(
-    userProvider: () -> ImmutableHolder<User>,
-    timeProvider: () -> Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable RowScope.() -> Unit,
-) {
-    val context = LocalContext.current
-    val user = remember(userProvider) { userProvider() }
-    val time = remember(timeProvider) { timeProvider() }
-    UserHeader(
-        avatar = {
-            Avatar(
-                data = user.get { StringUtil.getAvatarUrl(portrait) },
-                size = Sizes.Small,
-                contentDescription = stringResource(id = CoreUiR.string.user_portrait)
-            )
-        },
-        name = {
-            Text(
-                text = StringUtil.getUsernameAnnotatedString(
-                    context = LocalContext.current,
-                    username = user.get { name },
-                    nickname = user.get { nameShow },
-                    color = LocalContentColor.current
-                ),
-                color = ExtendedTheme.colors.text
-            )
-        },
-        onClick = onClick,
-        desc = {
-            Text(
-                text = DateTimeUtils.getRelativeTimeString(
-                    context,
-                    time.toString()
-                )
-            )
-        },
-        content = content,
-        modifier = modifier
-    )
-}
-
-@Composable
 fun UserHeader(
     nameProvider: () -> String,
     nameShowProvider: () -> String,
@@ -167,45 +125,15 @@ fun UserHeader(
     modifier: Modifier = Modifier,
     timeProvider: (() -> Int)? = null,
     content: @Composable RowScope.() -> Unit = {},
-) {
-    val context = LocalContext.current
-    val name = remember(nameProvider) { nameProvider() }
-    val nameShow = remember(nameShowProvider) { nameShowProvider() }
-    val portrait = remember(portraitProvider) { portraitProvider() }
-    val time = remember(timeProvider) { timeProvider?.invoke() }
-    UserHeader(
-        avatar = {
-            Avatar(
-                data = StringUtil.getAvatarUrl(portrait),
-                size = Sizes.Small,
-                contentDescription = stringResource(id = CoreUiR.string.user_portrait)
-            )
-        },
-        name = {
-            Text(
-                text = StringUtil.getUsernameAnnotatedString(
-                    context = LocalContext.current,
-                    username = name,
-                    nickname = nameShow,
-                    color = LocalContentColor.current
-                ),
-                color = ExtendedTheme.colors.text
-            )
-        },
-        onClick = onClick,
-        desc = (@Composable {
-            Text(
-                text = DateTimeUtils.getRelativeTimeString(
-                    context,
-                    time.toString()
-                )
-            )
-        }).takeIf { time != null },
-        content = content,
-        modifier = modifier
-    )
-}
-
+) = FeedUserHeader(
+    nameProvider = nameProvider,
+    nameShowProvider = nameShowProvider,
+    portraitProvider = portraitProvider,
+    onClick = onClick,
+    modifier = modifier,
+    timeProvider = timeProvider,
+    content = content,
+)
 
 @Composable
 fun Card(
@@ -765,7 +693,7 @@ fun FeedCard(
         header = {
             val author = remember(item) { item.getNullableImmutable { author } }
             author?.let {
-                UserHeader(
+                ThreadUserHeader(
                     userProvider = { it },
                     timeProvider = { item.get { lastTimeInt } },
                     onClick = {
