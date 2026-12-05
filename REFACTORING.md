@@ -1174,3 +1174,29 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 1. **feature 测试依赖归属**：本 lane 在 `feature-thread/build.gradle.kts` 追加 `testImplementation(libs.junit.junit)`。任务书清单位置为最小必要适配；若总控希望测试依赖进入 feature convention plugin，请将该行上收并删除模块级重复。
 2. **原嵌套 PartialChange API 名称**：`Init`、`Load`、`AgreePost` 等由 `ThreadViewModel.ThreadPartialChange.Init` 变为同包 top-level `internal Init`。模块外无访问面；总控合并时确认无反射/源码级旧路径依赖。
 3. **PostCard 提取为显式参数闭包**：ThreadMenu/BottomBar/PostCard 的业务动作由局部闭包改为组件参数。未改协议与交互，但建议总控在真实 thread/subPosts 页冒烟一次。
+
+## P10 性能基线（2026-12-05）
+
+### 测量手段裁决
+
+不新建 benchmark 模块；本机已有无线 ADB 真机，直接用 `adb shell am start -W`、`dumpsys gfxinfo`、`dumpsys meminfo` 建立低成本可复跑基线。设备为 vivo `V2548A`（Android 17，debug build），`MainActivityV2` 冷启动；帧率窗口为主页 12 次垂直滚动（144Hz 显示模式）。宏基准/Profiler 留给后续需要归因单帧耗时或启动 CPU 火焰时再引入。
+
+### 基线数据
+
+| 指标 | 基线 |
+|---|---|
+| 冷启动 TotalTime | 6 次 COLD：977/995/984/964/960/968ms，中位数 **973ms** |
+| 冷启动 WaitTime | 同批次 979/997/985/967/962/970ms，中位数 **976ms** |
+| 修复后单次复验 | `NotifyJobService` 注入修复后 COLD TotalTime **991ms** / WaitTime **993ms** |
+| 滚动帧吞吐 | 1224 frames / 约 14s 窗口 ≈ **87.4 fps**（含滚动间歇） |
+| Janky frames | **4 / 1224 = 0.33%**；legacy 34 = 2.78% |
+| 帧耗时 P50/P90/P95/P99 | 5 / 8 / 9 / 32ms |
+| deadline missed | 4 |
+| 内存（主页滚动后） | TOTAL PSS **295,285 KB**；TOTAL RSS 468,676KB；Swap PSS 140KB |
+
+### 边界
+
+1. debug build 未做 R8/Baseline Profile，数据代表当前 debug 基线，不代表 release 上限。
+2. 真机后台已有账号数据；启动包含该状态，不是空白首装。
+3. 帧窗口含输入间歇，`87.4 fps` 是吞吐而非连续满帧率；优化对比必须保持同一脚本/设备/刷新率。
+4. `NotifyJobService` 在基线期间暴露未注入 `ITiebaApi` 的崩溃，已按 `cf70855a` 修复。
