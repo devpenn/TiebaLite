@@ -40,7 +40,7 @@ import kotlinx.coroutines.flow.Flow
 import retrofit2.Call
 import java.io.File
 
-interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi, AuthProfileApi, ForumInteractionApi, ThreadContentApi {
+interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi, AuthProfileApi, ForumInteractionApi, ThreadContentApi, PostPublishApi {
     /**
      * 个性推荐（每页 15 贴）
      *
@@ -622,32 +622,6 @@ interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi, AuthProfileApi, For
 
 
     /**
-     * 回贴（App 接口）
-     *
-     * **需登录**
-     *
-     * @param forumId 吧 ID（不可为null，0）
-     * @param forumName 吧名
-     * @param threadId 贴子 ID
-     * @param tbs tbs
-     * @param content 回复内容
-     * @param postId 回复楼 ID，为空则回复贴子
-     * @param replyUserId 楼中楼回复用户 ID
-     */
-    fun addPostFlow(
-        content: String,
-        forumId: String,
-        forumName: String,
-        threadId: String,
-        tbs: String? = null,
-        nameShow: String? = null,
-        postId: String? = null,
-        subPostId: String? = null,
-        replyUserId: String? = null
-    ): Flow<AddPostResponse>
-
-
-    /**
      * 用户信息（Flow）
      *
      * @param uid 用户 ID
@@ -779,25 +753,6 @@ interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi, AuthProfileApi, For
     fun getHistoryForumFlow(
         history: String,
     ): Flow<GetHistoryForumResponse>
-
-
-    /**
-     * 发帖
-     * @param threadContent 帖子内容
-     * @param kw 吧名
-     * @param fid 吧id
-     * @param title 标题(无标题是留空)
-     * @param isHide 个人主页显示(0,显示 1,仅自己可见)
-     * @param isTitle 是否有标题(0,有标题 1,无标题)
-     */
-    fun addThreadFlow(
-        threadContent: String,
-        kw: String,
-        fid: String,
-        title: String,
-        isHide: Int,
-        isTitle: Int,
-    ): Flow<AddThreadResponse>
 
 
     /**

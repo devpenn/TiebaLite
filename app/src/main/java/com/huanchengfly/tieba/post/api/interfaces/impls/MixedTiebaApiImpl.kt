@@ -20,6 +20,7 @@ import com.huanchengfly.tieba.post.api.interfaces.MessageApi
 import com.huanchengfly.tieba.post.api.interfaces.AuthProfileApi
 import com.huanchengfly.tieba.post.api.interfaces.ForumInteractionApi
 import com.huanchengfly.tieba.post.api.interfaces.SearchApi
+import com.huanchengfly.tieba.post.api.interfaces.PostPublishApi
 import com.huanchengfly.tieba.post.api.interfaces.ThreadContentApi
 import com.huanchengfly.tieba.post.api.interfaces.ThreadStoreApi
 import com.huanchengfly.tieba.post.api.models.AgreeBean
@@ -159,7 +160,7 @@ import java.io.FileInputStream
 import java.io.IOException
 import java.net.URLEncoder
 
-object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl, MessageApi by MixedMessageApiImpl, SearchApi by MixedSearchApiImpl, AuthProfileApi by MixedAuthProfileApiImpl , ForumInteractionApi by MixedForumInteractionApiImpl , ThreadContentApi by MixedThreadContentApiImpl {
+object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl, MessageApi by MixedMessageApiImpl, SearchApi by MixedSearchApiImpl, AuthProfileApi by MixedAuthProfileApiImpl, ForumInteractionApi by MixedForumInteractionApiImpl, ThreadContentApi by MixedThreadContentApiImpl, PostPublishApi by MixedPostPublishApiImpl {
 
     override fun personalized(loadType: Int, page: Int): Call<PersonalizedBean> =
         RetrofitTiebaApi.MINI_TIEBA_API.personalized(loadType, page)
@@ -783,64 +784,6 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
         RetrofitTiebaApi.OFFICIAL_TIEBA_API.sync(clientId)
 
 
-    override fun addPostFlow(
-        content: String,
-        forumId: String,
-        forumName: String,
-        threadId: String,
-        tbs: String?,
-        nameShow: String?,
-        postId: String?,
-        subPostId: String?,
-        replyUserId: String?
-    ): Flow<AddPostResponse> {
-        return RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_POST_API
-            .addPostFlow(
-                buildProtobufRequestBody(
-                    AddPostRequest(
-                        AddPostRequestData(
-                            anonymous = "1",
-                            barrage_time = "0".takeIf { postId.isNullOrEmpty() },
-                            can_no_forum = "0",
-                            common = buildCommonRequest(
-                                clientVersion = ClientVersion.TIEBA_V12_POST,
-                                tbs = tbs ?: AccountUtil.getAccountInfo { this.tbs }
-                            ),
-                            content = content,
-                            entrance_type = "0",
-                            fid = forumId,
-                            floor_num = "0",
-                            kw = forumName,
-                            is_ad = "0",
-                            is_addition = "0",
-                            is_barrage = "0",
-                            is_feedback = "0",
-                            is_giftpost = "0",
-                            is_pictxt = "0",
-                            is_show_bless = 0,
-                            is_twzhibo_thread = "0",
-                            name_show = nameShow ?: AccountUtil.getAccountInfo { this.nameShow }
-                                .orEmpty(),
-                            new_vcode = "1",
-                            post_from = if (postId.isNullOrEmpty() && subPostId.isNullOrEmpty()) "13" else if (subPostId.isNullOrEmpty()) "0" else null,
-                            quote_id = postId,
-                            reply_uid = replyUserId.takeIf { !postId.isNullOrEmpty() },
-                            repostid = postId,
-                            sub_post_id = subPostId,
-                            show_custom_figure = 0,
-                            takephoto_num = "0",
-                            tid = threadId,
-                            v_fid = "".takeIf { postId.isNullOrEmpty() },
-                            v_fname = "".takeIf { postId.isNullOrEmpty() },
-                            vcode_tag = "12",
-                        )
-                    ),
-                    clientVersion = ClientVersion.TIEBA_V12_POST
-                )
-            )
-    }
-
-
     override fun userProfileFlow(uid: Long): Flow<ProfileResponse> {
         val selfUid = AccountUtil.getUid()?.toLongOrNull()
         val isSelf = selfUid == uid
@@ -1103,47 +1046,6 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
             )
         )
     }
-
-
-    override fun addThreadFlow(
-        threadContent: String,
-        kw: String,
-        fid: String,
-        title: String,
-        isHide: Int,
-        isTitle: Int
-    ): Flow<AddThreadResponse> =
-        RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_POST_API
-            .addThreadFlow(
-                buildProtobufRequestBody(
-                    AddThreadRequest(
-                        AddThreadRequestData(
-                            anonymous = "1",
-                            can_no_forum = "0",
-                            common = buildCommonRequest(
-                                clientVersion = ClientVersion.TIEBA_V12_POST,
-                                tbs = AccountUtil.getAccountInfo { this.tbs }
-                            ),
-                            content = threadContent,
-                            entrance_type = "0",
-                            fid = fid,
-                            is_hide = isHide.toString(),
-                            is_ntitle = isTitle.toString(),
-                            is_pictxt = "0",
-                            is_show_bless = 0,
-                            kw = kw,
-                            name_show = AccountUtil.getAccountInfo { this.nameShow }
-                                .orEmpty(),
-                            new_vcode = "1",
-                            show_custom_figure = 0,
-                            takephoto_num = "0",
-                            title = title,
-                            vcode_tag = "12",
-                        )
-                    ),
-                    clientVersion = ClientVersion.TIEBA_V12_POST
-                )
-            )
 
 
     override fun setUserBlackFlow(
