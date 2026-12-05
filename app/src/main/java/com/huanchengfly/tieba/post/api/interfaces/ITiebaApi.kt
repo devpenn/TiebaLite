@@ -40,7 +40,7 @@ import kotlinx.coroutines.flow.Flow
 import retrofit2.Call
 import java.io.File
 
-interface ITiebaApi : ThreadStoreApi {
+interface ITiebaApi : ThreadStoreApi, MessageApi {
     /**
      * 个性推荐（每页 15 贴）
      *
@@ -51,6 +51,7 @@ interface ITiebaApi : ThreadStoreApi {
         loadType: Int,
         page: Int = 1
     ): Call<PersonalizedBean>
+
 
     /**
      * 个性推荐（每页 15 贴）
@@ -63,6 +64,7 @@ interface ITiebaApi : ThreadStoreApi {
         page: Int = 1
     ): Deferred<ApiResult<PersonalizedBean>>
 
+
     /**
      * 个性推荐（每页 15 贴）
      *
@@ -74,6 +76,7 @@ interface ITiebaApi : ThreadStoreApi {
         page: Int = 1
     ): Flow<PersonalizedBean>
 
+
     /**
      * 个性推荐（每页 15 贴）
      *
@@ -84,6 +87,7 @@ interface ITiebaApi : ThreadStoreApi {
         loadType: Int,
         page: Int = 1
     ): Flow<PersonalizedResponse>
+
 
     /**
      * 给贴子/回复点赞
@@ -99,6 +103,7 @@ interface ITiebaApi : ThreadStoreApi {
         postId: String,
         opType: Int
     ): Call<AgreeBean>
+
 
     /**
      * 给贴子/回复点赞/取消点赞
@@ -117,6 +122,7 @@ interface ITiebaApi : ThreadStoreApi {
         agreeType: Int = 2,
     ): Flow<AgreeBean>
 
+
     /**
      * 给贴子/回复点踩
      *
@@ -131,6 +137,7 @@ interface ITiebaApi : ThreadStoreApi {
         postId: String,
         opType: Int
     ): Call<AgreeBean>
+
 
     /**
      * 给贴子/回复点踩
@@ -147,6 +154,7 @@ interface ITiebaApi : ThreadStoreApi {
         opType: Int
     ): Flow<AgreeBean>
 
+
     /**
      * 关注吧列表
      *
@@ -155,6 +163,7 @@ interface ITiebaApi : ThreadStoreApi {
      * **返回列表限制200个吧**
      */
     fun forumRecommend(): Call<ForumRecommend>
+
 
     /**
      * 关注吧列表
@@ -165,6 +174,7 @@ interface ITiebaApi : ThreadStoreApi {
      */
     fun forumRecommendAsync(): Deferred<ApiResult<ForumRecommend>>
 
+
     /**
      * 关注吧列表
      *
@@ -173,6 +183,7 @@ interface ITiebaApi : ThreadStoreApi {
      * **返回列表限制200个吧**
      */
     fun forumRecommendFlow(): Flow<ForumRecommend>
+
 
     /**
      * 吧页面
@@ -189,6 +200,7 @@ interface ITiebaApi : ThreadStoreApi {
         goodClassifyId: String? = null
     ): Call<ForumPageBean>
 
+
     /**
      * 吧页面（异步）
      *
@@ -203,6 +215,7 @@ interface ITiebaApi : ThreadStoreApi {
         sortType: ForumSortType = ForumSortType.REPLY_TIME,
         goodClassifyId: String? = null
     ): Deferred<ApiResult<ForumPageBean>>
+
 
     /**
      * 楼中楼页面
@@ -219,6 +232,7 @@ interface ITiebaApi : ThreadStoreApi {
         subPostId: String?
     ): Call<SubFloorListBean>
 
+
     /**
      * 获取首页关注吧列表（网页版接口）
      *
@@ -230,6 +244,7 @@ interface ITiebaApi : ThreadStoreApi {
         page: Int = 0
     ): Deferred<ApiResult<ForumHome>>
 
+
     /**
      * 查看用户关注的吧列表
      *
@@ -240,6 +255,7 @@ interface ITiebaApi : ThreadStoreApi {
         uid: String,
         page: Int = 1
     ): Call<UserLikeForumBean>
+
 
     /**
      * 查看用户的所有主题贴/回复
@@ -253,6 +269,7 @@ interface ITiebaApi : ThreadStoreApi {
         page: Int = 1,
         isThread: Boolean = true
     ): Call<UserPostBean>
+
 
     /**
      * 查看图片
@@ -277,6 +294,7 @@ interface ITiebaApi : ThreadStoreApi {
         prev: Boolean
     ): Call<PicPageBean>
 
+
     /**
      * 查看图片
      *
@@ -300,6 +318,7 @@ interface ITiebaApi : ThreadStoreApi {
         prev: Boolean
     ): Flow<PicPageBean>
 
+
     /**
      * 用户信息
      *
@@ -308,6 +327,7 @@ interface ITiebaApi : ThreadStoreApi {
     fun profile(
         uid: String
     ): Call<ProfileBean>
+
 
     /**
      * 用户信息（Flow）
@@ -318,10 +338,12 @@ interface ITiebaApi : ThreadStoreApi {
         uid: String
     ): Flow<Profile>
 
+
     /**
      * 用户信息（异步）
      */
     fun myProfileAsync(): Deferred<ApiResult<com.huanchengfly.tieba.post.api.models.web.Profile>>
+
 
     /**
      * 取关一个吧
@@ -338,6 +360,7 @@ interface ITiebaApi : ThreadStoreApi {
         tbs: String
     ): Call<CommonResponse>
 
+
     /**
      * 取关一个吧
      *
@@ -352,6 +375,7 @@ interface ITiebaApi : ThreadStoreApi {
         forumName: String,
         tbs: String
     ): Flow<CommonResponse>
+
 
     /**
      * 关注一个吧
@@ -368,6 +392,7 @@ interface ITiebaApi : ThreadStoreApi {
         tbs: String
     ): Call<LikeForumResultBean>
 
+
     /**
      * 关注一个吧
      *
@@ -383,6 +408,7 @@ interface ITiebaApi : ThreadStoreApi {
         tbs: String
     ): Flow<LikeForumResultBean>
 
+
     /**
      * 吧签到
      *
@@ -395,6 +421,7 @@ interface ITiebaApi : ThreadStoreApi {
         forumName: String,
         tbs: String
     ): Deferred<ApiResult<SignResultBean>>
+
 
     /**
      * 吧签到
@@ -411,6 +438,7 @@ interface ITiebaApi : ThreadStoreApi {
         tbs: String
     ): Flow<SignResultBean>
 
+
     /**
      * 删除自己的贴子
      *
@@ -426,6 +454,7 @@ interface ITiebaApi : ThreadStoreApi {
         threadId: String,
         tbs: String
     ): Call<CommonResponse>
+
 
     /**
      * 删除/隐藏贴子
@@ -447,6 +476,7 @@ interface ITiebaApi : ThreadStoreApi {
         delMyThread: Boolean,
         isHide: Boolean
     ): Flow<CommonResponse>
+
 
     /**
      * 删除贴子中的回复
@@ -470,6 +500,7 @@ interface ITiebaApi : ThreadStoreApi {
         delMyPost: Boolean
     ): Call<CommonResponse>
 
+
     /**
      * 删除贴子中的回复
      *
@@ -492,6 +523,7 @@ interface ITiebaApi : ThreadStoreApi {
         delMyPost: Boolean = true
     ): Flow<CommonResponse>
 
+
     /**
      * 吧内搜索
      *
@@ -510,6 +542,7 @@ interface ITiebaApi : ThreadStoreApi {
         page: Int = 1,
         pageSize: Int = 30
     ): Call<SearchPostBean>
+
 
     /**
      * 吧内搜索（异步）
@@ -530,6 +563,7 @@ interface ITiebaApi : ThreadStoreApi {
         pageSize: Int = 30
     ): Deferred<ApiResult<SearchPostBean>>
 
+
     /**
      * 搜索用户
      *
@@ -538,6 +572,7 @@ interface ITiebaApi : ThreadStoreApi {
     fun searchUser(
         keyword: String,
     ): Call<SearchUserBean>
+
 
     /**
      * 搜索用户
@@ -548,98 +583,15 @@ interface ITiebaApi : ThreadStoreApi {
         keyword: String,
     ): Flow<SearchUserBean>
 
-    /**
-     * 消息提醒数
-     *
-     * **需登录**
-     */
-    fun msg(): Call<MsgBean>
 
-    /**
-     * 消息提醒数
-     *
-     * **需登录**
-     */
-    fun msgFlow(): Flow<MsgBean>
 
-    /**
-     * 回复我的消息列表
-     *
-     * **需登录**
-     *
-     * @param page 分页页码（从 1 开始）
-     */
-    fun replyMe(
-        page: Int = 1
-    ): Call<MessageListBean>
 
-    /**
-     * 回复我的消息列表（异步）
-     *
-     * **需登录**
-     *
-     * @param page 分页页码（从 1 开始）
-     */
-    fun replyMeAsync(
-        page: Int = 1
-    ): Deferred<ApiResult<MessageListBean>>
 
-    /**
-     * 回复我的消息列表
-     *
-     * **需登录**
-     *
-     * @param page 分页页码（从 1 开始）
-     * @return Flow
-     */
-    fun replyMeFlow(
-        page: Int = 1
-    ): Flow<MessageListBean>
 
-    /**
-     * 提到我的消息列表
-     *
-     * **需登录**
-     *
-     * @param page 分页页码（从 1 开始）
-     */
-    fun atMe(
-        page: Int = 1
-    ): Call<MessageListBean>
 
-    /**
-     * 提到我的消息列表（异步）
-     *
-     * **需登录**
-     *
-     * @param page 分页页码（从 1 开始）
-     */
-    fun atMeAsync(
-        page: Int = 1
-    ): Deferred<ApiResult<MessageListBean>>
 
-    /**
-     * 提到我的消息列表
-     *
-     * **需登录**
-     *
-     * @param page 分页页码（从 1 开始）
-     * @return Flow
-     */
-    fun atMeFlow(
-        page: Int = 1
-    ): Flow<MessageListBean>
 
-    /**
-     * 赞我的消息列表
-     *
-     * **需登录**
-     *
-     * @param page 分页页码（从 1 开始）
-     */
-    fun agreeMe(
-        page: Int = 1
-    ): Call<MessageListBean>
+
 
     /**
      * 贴页面
@@ -656,6 +608,7 @@ interface ITiebaApi : ThreadStoreApi {
         reverse: Boolean = false
     ): Call<ThreadContentBean>
 
+
     /**
      * 贴页面
      *
@@ -670,6 +623,7 @@ interface ITiebaApi : ThreadStoreApi {
         seeLz: Boolean = false,
         reverse: Boolean = false
     ): Call<ThreadContentBean>
+
 
     /**
      * 贴页面
@@ -686,6 +640,7 @@ interface ITiebaApi : ThreadStoreApi {
         reverse: Boolean = false
     ): Deferred<ApiResult<ThreadContentBean>>
 
+
     /**
      * 贴页面
      *
@@ -700,6 +655,7 @@ interface ITiebaApi : ThreadStoreApi {
         seeLz: Boolean = false,
         reverse: Boolean = false
     ): Deferred<ApiResult<ThreadContentBean>>
+
 
     /**
      * 推荐“不感兴趣”
@@ -714,6 +670,7 @@ interface ITiebaApi : ThreadStoreApi {
         stoken: String
     ): Call<CommonResponse>
 
+
     /**
      * 推荐“不感兴趣”
      *
@@ -725,6 +682,7 @@ interface ITiebaApi : ThreadStoreApi {
     fun submitDislikeFlow(
         dislikeBean: DislikeBean
     ): Flow<CommonResponse>
+
 
     /**
      * 关注用户（web 接口）
@@ -739,6 +697,7 @@ interface ITiebaApi : ThreadStoreApi {
         tbs: String
     ): Call<CommonResponse>
 
+
     /**
      * 取关用户（web 接口）
      *
@@ -751,6 +710,7 @@ interface ITiebaApi : ThreadStoreApi {
         portrait: String,
         tbs: String
     ): Call<CommonResponse>
+
 
     /**
      * 关注用户（客户端接口）
@@ -765,6 +725,7 @@ interface ITiebaApi : ThreadStoreApi {
         tbs: String
     ): Flow<FollowBean>
 
+
     /**
      * 取关用户（客户端接口）
      *
@@ -777,6 +738,7 @@ interface ITiebaApi : ThreadStoreApi {
         portrait: String,
         tbs: String
     ): Flow<CommonResponse>
+
 
     /**
      * 关注列表（客户端接口）
@@ -791,6 +753,7 @@ interface ITiebaApi : ThreadStoreApi {
         uid: Long? = null,
     ): Flow<FollowListBean>
 
+
     /**
      * 获取用户所有关注（客户端接口，自动翻页聚合）
      *
@@ -800,7 +763,6 @@ interface ITiebaApi : ThreadStoreApi {
      */
     fun getAllFollowFlow(uid: Long? = null): Flow<FollowListBean>
 
-    fun hotMessageList(): Call<HotMessageListBean>
 
     /**
      * 登录用户信息
@@ -811,6 +773,7 @@ interface ITiebaApi : ThreadStoreApi {
         cookie: String
     ): Call<MyInfoBean>
 
+
     /**
      * 登录用户信息
      *
@@ -819,6 +782,7 @@ interface ITiebaApi : ThreadStoreApi {
     fun myInfoAsync(
         cookie: String
     ): Deferred<ApiResult<MyInfoBean>>
+
 
     /**
      * 登录用户信息
@@ -829,6 +793,7 @@ interface ITiebaApi : ThreadStoreApi {
         cookie: String
     ): Flow<MyInfoBean>
 
+
     /**
      * 搜索吧
      *
@@ -838,6 +803,7 @@ interface ITiebaApi : ThreadStoreApi {
         keyword: String,
     ): Call<SearchForumBean>
 
+
     /**
      * 搜索吧
      *
@@ -846,6 +812,7 @@ interface ITiebaApi : ThreadStoreApi {
     fun searchForumFlow(
         keyword: String,
     ): Flow<SearchForumBean>
+
 
     /**
      * 搜索贴
@@ -862,6 +829,7 @@ interface ITiebaApi : ThreadStoreApi {
         filter: SearchThreadFilter,
     ): Call<SearchThreadBean>
 
+
     /**
      * 搜索主题贴
      *
@@ -874,6 +842,7 @@ interface ITiebaApi : ThreadStoreApi {
         page: Int,
         sort: Int,
     ): Flow<SearchThreadBean>
+
 
     /**
      * 话题详情
@@ -898,6 +867,7 @@ interface ITiebaApi : ThreadStoreApi {
         lastId: String,
     ): Flow<TopicDetailBean>
 
+
     /**
      * 吧内搜索
      *
@@ -919,6 +889,7 @@ interface ITiebaApi : ThreadStoreApi {
         pageSize: Int = 20,
     ): Flow<SearchThreadBean>
 
+
     /**
      * 上传图片（web 接口）
      *
@@ -927,6 +898,7 @@ interface ITiebaApi : ThreadStoreApi {
     fun webUploadPic(
         photoInfoBean: PhotoInfoBean,
     ): Call<WebUploadPicBean>
+
 
 
     /**
@@ -955,6 +927,7 @@ interface ITiebaApi : ThreadStoreApi {
         pn: String,
         bsk: String
     ): Call<WebReplyResultBean>
+
 
     /**
      * 回贴 - 回复别人的回复（web 接口）
@@ -986,6 +959,7 @@ interface ITiebaApi : ThreadStoreApi {
         pn: String,
         bsk: String
     ): Call<WebReplyResultBean>
+
 
     /**
      * 回贴 - 回复楼中楼（web 接口）
@@ -1020,6 +994,7 @@ interface ITiebaApi : ThreadStoreApi {
         bsk: String
     ): Call<WebReplyResultBean>
 
+
     /**
      * 回贴 - 回复主题贴（web 接口）（异步）
      *
@@ -1046,6 +1021,7 @@ interface ITiebaApi : ThreadStoreApi {
         pn: String,
         bsk: String
     ): Deferred<ApiResult<WebReplyResultBean>>
+
 
     /**
      * 回贴 - 回复别人的回复（web 接口）（异步）
@@ -1077,6 +1053,7 @@ interface ITiebaApi : ThreadStoreApi {
         pn: String,
         bsk: String
     ): Deferred<ApiResult<WebReplyResultBean>>
+
 
     /**
      * 回贴 - 回复楼中楼（web 接口）（异步）
@@ -1111,6 +1088,7 @@ interface ITiebaApi : ThreadStoreApi {
         bsk: String
     ): Deferred<ApiResult<WebReplyResultBean>>
 
+
     /**
      * 吧页面（web 接口）
      *
@@ -1127,6 +1105,7 @@ interface ITiebaApi : ThreadStoreApi {
         sortType: ForumSortType = ForumSortType.REPLY_TIME,
         pageSize: Int = 30
     ): Call<ForumBean>
+
 
     /**
      * 吧页面（web 接口）
@@ -1145,6 +1124,7 @@ interface ITiebaApi : ThreadStoreApi {
         pageSize: Int = 30
     ): Deferred<ApiResult<ForumBean>>
 
+
     /**
      * 获取举报贴子/回贴页面 URL
      *
@@ -1153,6 +1133,7 @@ interface ITiebaApi : ThreadStoreApi {
     fun checkReportPost(
         postId: String,
     ): Call<CheckReportBean>
+
 
     /**
      * 获取举报贴子/回贴页面 URL
@@ -1163,10 +1144,12 @@ interface ITiebaApi : ThreadStoreApi {
         postId: String,
     ): Deferred<ApiResult<CheckReportBean>>
 
+
     /**
      * 获得当前用户昵称（需登录）
      */
     fun initNickNameFlow(): Flow<InitNickNameBean>
+
 
     /**
      * 获得用户昵称
@@ -1176,10 +1159,12 @@ interface ITiebaApi : ThreadStoreApi {
         sToken: String,
     ): Flow<InitNickNameBean>
 
+
     /**
      * 更新登录信息（需登录）
      */
     fun loginFlow(): Flow<LoginBean>
+
 
     /**
      * 登录
@@ -1188,6 +1173,7 @@ interface ITiebaApi : ThreadStoreApi {
         bduss: String,
         sToken: String
     ): Flow<LoginBean>
+
 
     /**
      * 修改个人资料
@@ -1206,6 +1192,7 @@ interface ITiebaApi : ThreadStoreApi {
         nickName: String,
     ): Flow<CommonResponse>
 
+
     /**
      * 上传头像
      *
@@ -1216,10 +1203,12 @@ interface ITiebaApi : ThreadStoreApi {
         file: File
     ): Flow<CommonResponse>
 
+
     /**
      * 获取吧列表
      */
     fun getForumListFlow(): Flow<GetForumListBean>
+
 
     /**
      * 一键签到（官方）
@@ -1228,6 +1217,7 @@ interface ITiebaApi : ThreadStoreApi {
         forumIds: String,
         tbs: String
     ): Flow<MSignBean>
+
 
     /**
      * 关注动态
@@ -1242,6 +1232,7 @@ interface ITiebaApi : ThreadStoreApi {
         loadType: Int
     ): Flow<UserLikeResponse>
 
+
     /**
      * 首页热榜
      *
@@ -1251,10 +1242,12 @@ interface ITiebaApi : ThreadStoreApi {
         tabCode: String
     ): Flow<HotThreadListResponse>
 
+
     /**
      * 话题榜
      */
     fun topicListFlow(): Flow<TopicListResponse>
+
 
     /**
      * 关注吧列表
@@ -1269,6 +1262,7 @@ interface ITiebaApi : ThreadStoreApi {
         sortType: Int = 1
     ): Flow<ForumRecommendResponse>
 
+
     /**
      * 关注吧列表_V12版本
      *
@@ -1281,6 +1275,7 @@ interface ITiebaApi : ThreadStoreApi {
     fun forumGuideNewFlow(
         sortType: Int = 2
     ): Flow<ForumGuideResponse>
+
 
 
     /**
@@ -1300,6 +1295,7 @@ interface ITiebaApi : ThreadStoreApi {
         goodClassifyId: Int? = null
     ): Flow<FrsPageResponse>
 
+
     /**
      * 吧页面 - 贴子列表
      *
@@ -1316,6 +1312,7 @@ interface ITiebaApi : ThreadStoreApi {
         threadIds: String = "",
     ): Flow<ThreadListResponse>
 
+
     /**
      * 吧页面 - 通用标签列表
      */
@@ -1331,6 +1328,7 @@ interface ITiebaApi : ThreadStoreApi {
         lastThreadId: Long = 0,
         isDefaultNavTab: Int = 0,
     ): Flow<GeneralTabListResponse>
+
 
     fun syncFlow(clientId: String? = null): Flow<Sync>
 
@@ -1360,6 +1358,7 @@ interface ITiebaApi : ThreadStoreApi {
         replyUserId: String? = null
     ): Flow<AddPostResponse>
 
+
     /**
      * 用户信息（Flow）
      *
@@ -1368,6 +1367,7 @@ interface ITiebaApi : ThreadStoreApi {
     fun userProfileFlow(
         uid: Long
     ): Flow<ProfileResponse>
+
 
     /**
      * 贴子页（Flow）
@@ -1396,6 +1396,7 @@ interface ITiebaApi : ThreadStoreApi {
         lastPostId: Long? = null,
     ): Flow<PbPageResponse>
 
+
     /**
      * 楼中楼页面
      *
@@ -1413,6 +1414,7 @@ interface ITiebaApi : ThreadStoreApi {
         subPostId: Long = 0L,
     ): Flow<PbFloorResponse>
 
+
     /**
      * 搜索联想
      *
@@ -1424,6 +1426,7 @@ interface ITiebaApi : ThreadStoreApi {
         isForum: Boolean = false,
     ): Flow<SearchSugResponse>
 
+
     /**
      * 获取吧信息
      *
@@ -1432,6 +1435,7 @@ interface ITiebaApi : ThreadStoreApi {
     fun getForumDetailFlow(
         forumId: Long,
     ): Flow<GetForumDetailResponse>
+
 
     /**
      * 获取吧务信息
@@ -1442,6 +1446,7 @@ interface ITiebaApi : ThreadStoreApi {
         forumId: Long,
     ): Flow<GetBawuInfoResponse>
 
+
     /**
      * 获取吧等级信息
      *
@@ -1450,6 +1455,7 @@ interface ITiebaApi : ThreadStoreApi {
     fun getLevelInfoFlow(
         forumId: Long,
     ): Flow<GetLevelInfoResponse>
+
 
     /**
      * 获取吧成员信息
@@ -1460,6 +1466,7 @@ interface ITiebaApi : ThreadStoreApi {
         forumId: Long,
     ): Flow<GetMemberInfoResponse>
 
+
     /**
      * 获取吧规
      *
@@ -1468,6 +1475,7 @@ interface ITiebaApi : ThreadStoreApi {
     fun forumRuleDetailFlow(
         forumId: Long,
     ): Flow<ForumRuleDetailResponse>
+
 
     /**
      * 查看用户的所有主题贴/回复
@@ -1482,6 +1490,7 @@ interface ITiebaApi : ThreadStoreApi {
         isThread: Boolean = true,
     ): Flow<UserPostResponse>
 
+
     fun userLikeForumFlow(
         uid: String,
         page: Int = 1,
@@ -1492,6 +1501,7 @@ interface ITiebaApi : ThreadStoreApi {
      */
     fun getUserInfoFlow(): Flow<GetUserInfoResponse>
 
+
     /**
      * 获得用户信息
      */
@@ -1501,12 +1511,14 @@ interface ITiebaApi : ThreadStoreApi {
         sToken: String?,
     ): Flow<GetUserInfoResponse>
 
+
     /**
      * 获取吧浏览历史信息
      */
     fun getHistoryForumFlow(
         history: String,
     ): Flow<GetHistoryForumResponse>
+
 
     /**
      * 发帖
@@ -1526,6 +1538,7 @@ interface ITiebaApi : ThreadStoreApi {
         isTitle: Int,
     ): Flow<AddThreadResponse>
 
+
     /**
      * 禁止用户互动（转、评、赞踩、@）
      * @param blackUid 用户id
@@ -1539,6 +1552,7 @@ interface ITiebaApi : ThreadStoreApi {
     ): Flow<CommonResponse>
 
 
+
     /**
      * 查询单个用户的拉黑信息
      * @param blackUid 被查询用户portrait
@@ -1546,6 +1560,7 @@ interface ITiebaApi : ThreadStoreApi {
     fun getUserBlackInfoFlow(
         blackUid: Long
     ): Flow<GetUserBlackInfoBean>
+
 
     /**
      * 关注吧列表(分页)
@@ -1563,6 +1578,7 @@ interface ITiebaApi : ThreadStoreApi {
         topForumNum: Int? = 0,
     ): Flow<ForumGuideBean>
 
+
     /**
      * 关注吧列表
      * @param sortType 排序方式
@@ -1572,6 +1588,7 @@ interface ITiebaApi : ThreadStoreApi {
         sortType: Int? = 3,
         callFrom: Int? = 3,
     ): Flow<ForumGuideBean>
+
 
     /**
      * 投票
@@ -1584,6 +1601,7 @@ interface ITiebaApi : ThreadStoreApi {
         threadId: Long,
         option: String,
     ): Flow<CommonResponse>
+
 
     /**
      * 投票
