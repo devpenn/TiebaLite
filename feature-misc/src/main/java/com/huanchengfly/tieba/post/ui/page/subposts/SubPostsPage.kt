@@ -678,6 +678,7 @@ private fun SubPostItem(
                                     userLevel = author.get { level_id },
                                     isLz = author.get { id } == threadAuthorId,
                                     bawuType = author.get { bawuType },
+                                    floorLabel = subPost.get { floor }.takeIf { it > 0 }?.let { "${it}楼" },
                                 )
                             },
                             desc = {

@@ -1592,3 +1592,13 @@ thread lane 的定位日志确认 pbPage 协议已成功（`rawPosts=17, replies
 ### 话题榜拉伸尺寸回调兜底（2026-12-05）
 
 `HotTopicWidgetReceiverBase` 覆盖 `onAppWidgetOptionsChanged`：先调用 Glance 原生 resize 处理新 options，再按 `GlanceId` 强制 update 一次；两个 provider Manifest 同步声明 `APPWIDGET_UPDATE_OPTIONS`，覆盖 vivo 拉伸后不主动触发重渲染的场景。
+### D15/D16/D17 帖子 UI 改动（2026-12-05）
+
+| 任务 | 实现与提交 | 影响边界 |
+|---|---|---|
+| D15 楼主标签截断 | `f71714f4`：`buildChipInlineContent` 对 CJK 文本测量宽度加 25% placeholder 余量，避免“楼主”最后一字被 inline placeholder 裁切。 | 共享 chip 渲染；不改文案、数据、点击行为。 |
+| D16 查看全部楼中楼改为底部面板 | `cf295f8a`：`SubPostsRouteRequest` 增加 `isSheet`；ThreadPage 内“查看全部”(`subPostId == 0`) 设置 `isSheet=true`；App 宿主据此路由到既有 `SubPostsSheetPageDestination`。正常点击单条楼中楼仍走原页面路由。 | 复用既有 `SubPostsContent`/`SubPostsViewModel` 加载、分页、点赞、回复、删除逻辑；仅切换展示路由形态；返回/下滑由既有 bottom sheet 手势承接。 |
+| D17 楼中楼层号标签 | `7b5f1f5b`：`UserNameText` 支持通用 `floorLabel` inline chip；楼中楼列表按 `SubPostList.floor` 传“2楼/3楼”。 | 标签样式复用现有 chip 组件；不影响内容渲染、排序、分页。 |
+
+### 门禁
+`assembleDebug` PASS；`assembleRelease` PASS（R8 执行）；`testDebugUnitTest` PASS；feature-thread reducer 10/10 PASS。`ThreadPage.kt=600`，`ThreadViewModel.kt=507`（本轮 D15-D17 未触碰这两份聚合文件行数目标外的核心主体）。

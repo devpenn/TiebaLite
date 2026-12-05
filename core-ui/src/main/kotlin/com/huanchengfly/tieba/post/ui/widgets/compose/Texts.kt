@@ -308,7 +308,9 @@ fun buildChipInlineContent(
             padding.calculateBottomPadding().value.dpToPxFloat()
     val fontSize = textHeightPx.pxToSpFloat().sp
     val textWidthPx = textSize.width
-    val widthPx = textWidthPx +
+    // CJK chips (“楼主”) can be measured narrower than their rendered glyphs in inline text.
+    // Reserve a small safety margin so the last character is not clipped by the placeholder.
+    val widthPx = (textWidthPx * 1.25f) +
             padding.calculateStartPadding(LocalLayoutDirection.current).value.dpToPxFloat() +
             padding.calculateEndPadding(LocalLayoutDirection.current).value.dpToPxFloat()
     val widthSp = widthPx.pxToSpFloat().sp
