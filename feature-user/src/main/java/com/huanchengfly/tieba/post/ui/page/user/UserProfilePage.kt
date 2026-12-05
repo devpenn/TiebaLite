@@ -275,4 +275,3 @@ private fun UserProfileContent(
         }
     }
 }
-
