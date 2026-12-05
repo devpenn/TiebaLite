@@ -39,7 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.misc.R as FeatureMiscR
 import com.huanchengfly.tieba.post.api.models.ThreadStoreBean
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.onEvent
@@ -48,11 +48,11 @@ import com.huanchengfly.tieba.post.dpToPxFloat
 import com.huanchengfly.tieba.post.pxToSp
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
-import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
-import com.huanchengfly.tieba.post.ui.page.thread.ThreadPageFrom
-import com.huanchengfly.tieba.post.ui.page.thread.ThreadPageFromStoreExtra
-import com.huanchengfly.tieba.post.ui.page.thread.ThreadSortType
+import com.huanchengfly.tieba.post.ui.widgets.compose.HostActionRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.routeDirection
+import com.huanchengfly.tieba.post.ui.widgets.compose.FeatureRoutes
 import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.ThreadRouteRequest
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
 import com.huanchengfly.tieba.post.ui.widgets.compose.BackNavigationIcon
 import com.huanchengfly.tieba.post.ui.widgets.compose.ErrorScreen
@@ -120,13 +120,13 @@ fun ThreadStorePage(
     viewModel.onEvent<ThreadStoreUiEvent.Delete.Failure> {
         scaffoldState.snackbarHostState.showSnackbar(
             context.getString(
-                R.string.delete_store_failure,
+                FeatureMiscR.string.delete_store_failure,
                 it.errorMsg
             )
         )
     }
     viewModel.onEvent<ThreadStoreUiEvent.Delete.Success> {
-        scaffoldState.snackbarHostState.showSnackbar(context.getString(R.string.delete_store_success))
+        scaffoldState.snackbarHostState.showSnackbar(context.getString(FeatureMiscR.string.delete_store_success))
     }
     MyScaffold(
         backgroundColor = Color.Transparent,
@@ -135,7 +135,7 @@ fun ThreadStorePage(
             TitleCentredToolbar(
                 title = {
                     Text(
-                        text = stringResource(id = R.string.title_my_collect),
+                        text = stringResource(id = FeatureMiscR.string.title_my_collect),
                         fontWeight = FontWeight.Bold, style = MaterialTheme.typography.h6
                     )
                 },
@@ -189,17 +189,13 @@ fun ThreadStorePage(
                                     }
                                 },
                                 onClick = {
-                                    navigator.navigate(
-                                        ThreadPageDestination(
+                                    RouteRuntime.navigateThread(
+                                        ThreadRouteRequest(
                                             threadId = info.threadId.toLong(),
                                             postId = info.markPid.toLong(),
                                             seeLz = context.appPreferences.collectThreadSeeLz,
-                                            sortType = if(context.appPreferences.collectThreadDescSort) ThreadSortType.SORT_TYPE_DESC else ThreadSortType.SORT_TYPE_DEFAULT,
-                                            from = ThreadPageFrom.FROM_STORE,
-                                            extra = ThreadPageFromStoreExtra(
-                                                maxPid = info.maxPid.toLong(),
-                                                maxFloor = info.postNo.toInt()
-                                            )
+                                            sortType = if (context.appPreferences.collectThreadDescSort) 1 else 0,
+                                            from = "store_thread"
                                         )
                                     )
                                 },
@@ -242,7 +238,7 @@ private fun StoreItem(
     LongClickMenu(
         menuContent = {
             DropdownMenuItem(onClick = onDelete) {
-                Text(text = stringResource(id = R.string.title_collect_on))
+                Text(text = stringResource(id = FeatureMiscR.string.title_collect_on))
             }
         },
         onClick = onClick
@@ -282,7 +278,7 @@ private fun StoreItem(
                 }
             }
             val updateTip = stringResource(
-                id = R.string.tip_thread_store_update,
+                id = FeatureMiscR.string.tip_thread_store_update,
                 info.postNo
             )
             val result = remember {
@@ -327,7 +323,7 @@ private fun StoreItem(
             )
             if (isDeleted) {
                 Text(
-                    text = stringResource(id = R.string.tip_thread_store_deleted),
+                    text = stringResource(id = FeatureMiscR.string.tip_thread_store_deleted),
                     fontSize = 12.sp,
                     color = ExtendedTheme.colors.textDisabled
                 )

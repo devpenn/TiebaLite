@@ -49,16 +49,18 @@ import androidx.core.content.getSystemService
 import androidx.core.location.LocationManagerCompat
 import androidx.core.net.toUri
 import android.Manifest
-import com.huanchengfly.tieba.post.App
-import com.huanchengfly.tieba.post.R
+import androidx.appcompat.app.AlertDialog
+import com.huanchengfly.tieba.post.feature.misc.R as FeatureMiscR
+import com.huanchengfly.tieba.post.HostDisplayRuntime
 import com.huanchengfly.tieba.post.arch.GlobalEvent
 import com.huanchengfly.tieba.post.arch.onGlobalEvent
-import com.huanchengfly.tieba.post.components.dialogs.PermissionDialog
-import com.huanchengfly.tieba.post.models.PermissionBean
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
+import com.huanchengfly.tieba.post.ui.widgets.compose.routeDirection
+import com.huanchengfly.tieba.post.ui.widgets.compose.ThreadRouteRequest
+import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.FeatureRoutes
+import com.huanchengfly.tieba.post.ui.widgets.compose.HostActionRuntime
 import com.huanchengfly.tieba.post.ui.common.theme.utils.ThemeUtils
-import com.huanchengfly.tieba.post.ui.page.forum.destinations.ForumPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
 import com.huanchengfly.tieba.post.ui.widgets.compose.AccompanistWebChromeClient
 import com.huanchengfly.tieba.post.ui.widgets.compose.AccompanistWebViewClient
 import com.huanchengfly.tieba.post.ui.widgets.compose.BackNavigationIcon
@@ -72,12 +74,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.rememberMenuState
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberSaveableWebViewState
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberWebViewNavigator
 import com.huanchengfly.tieba.post.utils.AccountUtil
-import com.huanchengfly.tieba.post.utils.DialogUtil
-import com.huanchengfly.tieba.post.utils.PermissionUtils
-import com.huanchengfly.tieba.post.utils.PermissionUtils.PermissionData
-import com.huanchengfly.tieba.post.utils.TiebaUtil
 import com.huanchengfly.tieba.post.utils.appPreferences
-import com.huanchengfly.tieba.post.utils.compose.launchActivityForResult
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.CoroutineScope
@@ -108,7 +105,7 @@ fun WebViewPage(
     val displayPageTitle by remember {
         derivedStateOf {
             pageTitle.ifEmpty {
-                context.getString(R.string.title_default)
+                context.getString(FeatureMiscR.string.title_default)
             }
         }
     }
@@ -192,11 +189,11 @@ fun WebViewPage(
                             DropdownMenuItem(
                                 onClick = {
                                     val url = webViewState.webView?.url ?: initialUrl
-                                    TiebaUtil.copyText(context, url)
+                                    HostActionRuntime.copy(context, url)
                                     dismiss()
                                 }
                             ) {
-                                Text(text = stringResource(id = R.string.title_copy_link))
+                                Text(text = stringResource(id = FeatureMiscR.string.title_copy_link))
                             }
                             DropdownMenuItem(
                                 onClick = {
@@ -210,7 +207,7 @@ fun WebViewPage(
                                     dismiss()
                                 }
                             ) {
-                                Text(text = stringResource(id = R.string.title_open_in_browser))
+                                Text(text = stringResource(id = FeatureMiscR.string.title_open_in_browser))
                             }
                             DropdownMenuItem(
                                 onClick = {
@@ -218,7 +215,7 @@ fun WebViewPage(
                                     dismiss()
                                 }
                             ) {
-                                Text(text = stringResource(id = R.string.title_refresh))
+                                Text(text = stringResource(id = FeatureMiscR.string.title_refresh))
                             }
                         },
                         menuState = menuState,
@@ -230,7 +227,7 @@ fun WebViewPage(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = stringResource(id = R.string.btn_more)
+                                contentDescription = stringResource(id = FeatureMiscR.string.btn_more)
                             )
                         }
                     }
@@ -285,7 +282,7 @@ open class MyWebViewClient(
     protected val nativeNavigator: DestinationsNavigator? = null,
 ) : AccompanistWebViewClient() {
     val context: Context
-        get() = state.webView?.context ?: App.INSTANCE
+        get() = state.webView?.context ?: HostDisplayRuntime.context()
 
     private fun interceptWebViewRequest(
         webView: WebView,
@@ -310,22 +307,16 @@ open class MyWebViewClient(
                         newUri.getQueryParameter("kw") ?: newUri.getQueryParameter("word")
                     val threadId = newUri.getQueryParameter("kz")?.toLongOrNull()
                     if (threadId != null) {
-                        nativeNavigator?.navigate(
-                            ThreadPageDestination(threadId)
-                        )
+                        nativeNavigator?.navigate(FeatureRoutes.thread(threadId).routeDirection())
                         true
                     } else if (forumName != null) {
-                        nativeNavigator?.navigate(
-                            ForumPageDestination(forumName)
-                        )
+                        nativeNavigator?.navigate(FeatureRoutes.forum(forumName).routeDirection())
                         true
                     } else false
                 } else if (path.startsWith("/p/")) {
                     val threadId = path.substring(3).toLongOrNull()
                     if (threadId != null) {
-                        nativeNavigator?.navigate(
-                            ThreadPageDestination(threadId)
-                        )
+                        nativeNavigator?.navigate(FeatureRoutes.thread(threadId).routeDirection())
                         true
                     } else false
                 } else false
@@ -344,19 +335,19 @@ open class MyWebViewClient(
                                         .setToolbarColor(
                                             ThemeUtils.getColorByAttr(
                                                 context,
-                                                R.attr.colorToolbar
+                                                FeatureMiscR.attr.colorToolbar
                                             )
                                         )
                                         .setNavigationBarColor(
                                             ThemeUtils.getColorByAttr(
                                                 context,
-                                                R.attr.colorNavBar
+                                                FeatureMiscR.attr.colorNavBar
                                             )
                                         )
                                         .setNavigationBarDividerColor(
                                             ThemeUtils.getColorByAttr(
                                                 context,
-                                                R.attr.colorDivider
+                                                FeatureMiscR.attr.colorDivider
                                             )
                                         )
                                         .build()
@@ -405,20 +396,17 @@ open class MyWebViewClient(
         val appName = if (resolves.size == 1) {
             resolves[0].loadLabel(context.packageManager)
         } else {
-            context.getString(R.string.name_multi_app)
+            context.getString(FeatureMiscR.string.name_multi_app)
         }
         val scheme = intent.scheme ?: ""
-        PermissionDialog(
+        MiscWebViewRuntime.permissionDialog(
             context,
-            PermissionBean(
-                PermissionDialog.CustomPermission.PERMISSION_START_APP,
-                "${host}_${scheme}",
-                context.getString(R.string.title_start_app_permission, host, appName),
-                R.drawable.ic_round_exit_to_app
-            )
+            permissionId = MiscWebViewRuntime.PERMISSION_START_APP,
+            data = "${host}_${scheme}",
+            title = context.getString(FeatureMiscR.string.title_start_app_permission, host, appName),
+            iconRes = FeatureMiscR.drawable.ic_round_exit_to_app,
+            onGranted = { context.startActivity(intent) }
         )
-            .setOnGrantedCallback { context.startActivity(intent) }
-            .show()
     }
 
     private fun launchThirdPartyApp(
@@ -469,7 +457,7 @@ class MyWebChromeClient(
     private val contextWeakReference = WeakReference(context)
 
     val context: Context
-        get() = state.webView?.context ?: contextWeakReference.get() ?: App.INSTANCE
+        get() = state.webView?.context ?: contextWeakReference.get() ?: HostDisplayRuntime.context()
 
     private var uploadMessage: ValueCallback<Array<Uri>>? = null
 
@@ -494,49 +482,40 @@ class MyWebChromeClient(
         callback: GeolocationPermissions.Callback?,
     ) {
         if (origin == null || callback == null) return
-        PermissionDialog(
+        MiscWebViewRuntime.permissionDialog(
             context,
-            PermissionBean(
-                PermissionDialog.CustomPermission.PERMISSION_LOCATION,
+            permissionId = MiscWebViewRuntime.PERMISSION_LOCATION,
+            data = origin,
+            title = context.getString(
+                FeatureMiscR.string.title_ask_permission,
                 origin,
-                context.getString(
-                    R.string.title_ask_permission,
-                    origin,
-                    context.getString(R.string.common_permission_location)
-                ),
-                R.drawable.ic_round_location_on
-            )
-        )
-            .setOnGrantedCallback { isForever: Boolean ->
-                PermissionUtils.askPermission(
+                context.getString(FeatureMiscR.string.common_permission_location)
+            ),
+            iconRes = FeatureMiscR.drawable.ic_round_location_on,
+            onGranted = { isForever ->
+                MiscWebViewRuntime.ask(
                     context,
-                    PermissionData(
-                        listOf(
-                            Manifest.permission.ACCESS_COARSE_LOCATION,
-                            Manifest.permission.ACCESS_FINE_LOCATION
-                        ),
-                        context.getString(R.string.usage_webview_location_permission)
+                    listOf(
+                        Manifest.permission.ACCESS_COARSE_LOCATION,
+                        Manifest.permission.ACCESS_FINE_LOCATION
                     ),
-                    R.string.tip_no_permission,
-                    {
+                    context.getString(FeatureMiscR.string.usage_webview_location_permission),
+                    onGranted = {
                         if (isEnabledLocationFunction()) {
                             callback.invoke(origin, true, isForever)
                         } else {
                             callback.invoke(origin, false, false)
                         }
+                    },
+                    onDenied = {
+                        callback.invoke(origin, false, false)
                     }
-                ) {
-                    callback.invoke(origin, false, false)
-                }
-            }
-            .setOnDeniedCallback {
-                callback.invoke(
-                    origin,
-                    false,
-                    false
                 )
+            },
+            onDenied = {
+                callback.invoke(origin, false, false)
             }
-            .show()
+        )
     }
 
     override fun onShowFileChooser(
@@ -547,7 +526,7 @@ class MyWebChromeClient(
         if (webView == null || filePathCallback == null || fileChooserParams == null) return false
         uploadMessage?.onReceiveValue(null)
         uploadMessage = filePathCallback
-        launchActivityForResult(id, fileChooserParams.createIntent())
+        launchMiscActivityForResult(id, fileChooserParams.createIntent())
         return true
     }
 
@@ -557,9 +536,9 @@ class MyWebChromeClient(
         message: String?,
         result: JsResult?,
     ): Boolean {
-        DialogUtil.build(view?.context ?: context)
+        AlertDialog.Builder(view?.context ?: context)
             .setMessage(message)
-            .setPositiveButton(R.string.button_sure_default) { _, _ ->
+            .setPositiveButton(FeatureMiscR.string.button_sure_default) { _, _ ->
                 result?.confirm()
             }
             .setCancelable(false)
@@ -577,25 +556,23 @@ class MyWebChromeClient(
         val context = view.context ?: context
         if ("ClipboardGuardCopyRequest".equals(message, ignoreCase = true)) {
             val uri = Uri.parse(url)
-            if (uri != null && uri.host != null) {
-                PermissionDialog(
+            val requestHost = uri?.host
+            if (requestHost != null) {
+                MiscWebViewRuntime.permissionDialog(
                     context,
-                    PermissionBean(
-                        PermissionDialog.CustomPermission.PERMISSION_CLIPBOARD_COPY,
-                        uri.host,
-                        context.getString(
-                            R.string.title_ask_permission_clipboard_copy,
-                            uri.host
-                        ),
-                        R.drawable.ic_round_file_copy
-                    )
+                    permissionId = MiscWebViewRuntime.PERMISSION_CLIPBOARD_COPY,
+                    data = requestHost,
+                    title = context.getString(
+                        FeatureMiscR.string.title_ask_permission_clipboard_copy,
+                        requestHost
+                    ),
+                    iconRes = FeatureMiscR.drawable.ic_round_file_copy,
+                    onGranted = { result.confirm() },
+                    onDenied = { result.cancel() }
                 )
-                    .setOnGrantedCallback { result.confirm() }
-                    .setOnDeniedCallback { result.cancel() }
-                    .show()
             }
         } else {
-            DialogUtil.build(view.context)
+            AlertDialog.Builder(view.context)
                 .setTitle("Confirm")
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok) { _, _ ->

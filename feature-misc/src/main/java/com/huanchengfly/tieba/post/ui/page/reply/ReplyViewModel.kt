@@ -5,8 +5,8 @@ import android.util.Log
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import com.huanchengfly.tieba.post.App
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.HostDisplayRuntime
+import com.huanchengfly.tieba.post.feature.misc.R as FeatureMiscR
 import com.huanchengfly.tieba.post.api.models.UploadPictureResultBean
 import com.huanchengfly.tieba.post.api.models.protos.addPost.AddPostResponse
 import com.huanchengfly.tieba.post.api.models.protos.addThread.AddThreadResponse
@@ -20,9 +20,8 @@ import com.huanchengfly.tieba.post.arch.PartialChangeProducer
 import com.huanchengfly.tieba.post.arch.UiEvent
 import com.huanchengfly.tieba.post.arch.UiIntent
 import com.huanchengfly.tieba.post.arch.UiState
-import com.huanchengfly.tieba.post.components.ImageUploader
 import com.huanchengfly.tieba.post.repository.AddPostRepository
-import com.huanchengfly.tieba.post.utils.FileUtil
+import com.huanchengfly.tieba.post.models.PhotoPathRuntime
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -70,16 +69,16 @@ class ReplyViewModel @Inject constructor() :
         is ReplyPartialChange.UploadImages.Success -> ReplyUiEvent.UploadSuccess(partialChange.resultList)
 
         is ReplyPartialChange.Send.Failure -> CommonUiEvent.Toast(
-            App.INSTANCE.getString(
-                R.string.toast_reply_failed,
+            HostDisplayRuntime.context().getString(
+                FeatureMiscR.string.toast_reply_failed,
                 partialChange.errorCode,
                 partialChange.errorMessage
             )
         )
 
         is ReplyPartialChange.UploadImages.Failure -> CommonUiEvent.Toast(
-            App.INSTANCE.getString(
-                R.string.toast_upload_image_failed,
+            HostDisplayRuntime.context().getString(
+                FeatureMiscR.string.toast_upload_image_failed,
                 partialChange.errorMessage
             )
         )
@@ -168,16 +167,16 @@ class ReplyViewModel @Inject constructor() :
         }
 
         private fun ReplyUiIntent.UploadImages.producePartialChange() =
-            ImageUploader(forumName)
-                .uploadImages(
-                    imageUris.map {
-                        FileUtil.getRealPathFromUri(
-                            App.INSTANCE,
-                            Uri.parse(it)
-                        )
-                    },
-                    isOriginImage
-                )
+            MiscReplyRuntime.uploadImages(
+                forumName,
+                imageUris.map {
+                    PhotoPathRuntime.resolve(
+                        HostDisplayRuntime.context(),
+                        Uri.parse(it)
+                    )
+                },
+                isOriginImage
+            )
                 .map<List<UploadPictureResultBean>, ReplyPartialChange.UploadImages> {
                     ReplyPartialChange.UploadImages.Success(it)
                 }

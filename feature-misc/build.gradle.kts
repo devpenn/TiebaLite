@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.tieba.android.compose.library)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.kotlin.parcelize)
+    alias(libs.plugins.hilt.android)
     alias(libs.plugins.kotlin.ksp)
 }
 
@@ -13,6 +14,13 @@ dependencies {
     implementation(project(":core-ui"))
     implementation(project(":core-api"))
     implementation(project(":core-data"))
+    implementation(libs.kotlin.reflect)
+    implementation(libs.zoomimage.compose.sketch)
+    implementation(libs.androidx.browser)
+    implementation(libs.androidx.lifecycle.viewmodel)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.activity)
+    implementation(libs.androidx.activity.compose)
 
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.collections.immutable)
@@ -31,6 +39,8 @@ dependencies {
     implementation(libs.eygraber.placeholder.material)
     implementation(libs.compose.destinations.core)
     ksp(libs.compose.destinations.ksp)
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
 }
 
 ksp {

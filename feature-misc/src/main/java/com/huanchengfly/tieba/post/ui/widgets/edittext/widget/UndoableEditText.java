@@ -12,7 +12,7 @@ import android.view.MenuItem;
 import androidx.appcompat.widget.AppCompatEditText;
 import androidx.core.widget.TextViewCompat;
 
-import com.huanchengfly.tieba.post.R;
+import com.huanchengfly.tieba.post.feature.misc.R;
 import com.huanchengfly.tieba.post.ui.widgets.edittext.OperationManager;
 
 public class UndoableEditText extends AppCompatEditText {

@@ -36,7 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.Scaffold
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.misc.R as FeatureMiscR
 import com.huanchengfly.tieba.post.api.models.protos.topicList.NewTopicList
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.pageViewModel
@@ -122,7 +122,7 @@ private fun TopicBody(
             Text(text = item.topic_name, style = MaterialTheme.typography.subtitle1)
             when (item.topic_tag) {
                 2 -> Text(
-                    text = stringResource(id = R.string.topic_tag_hot),
+                    text = stringResource(id = FeatureMiscR.string.topic_tag_hot),
                     fontSize = 10.sp,
                     color = White,
                     modifier = Modifier
@@ -132,7 +132,7 @@ private fun TopicBody(
                 )
 
                 1 -> Text(
-                    text = stringResource(id = R.string.topic_tag_new),
+                    text = stringResource(id = FeatureMiscR.string.topic_tag_new),
                     fontSize = 10.sp,
                     color = White,
                     modifier = Modifier
@@ -149,7 +149,7 @@ private fun TopicBody(
             style = MaterialTheme.typography.body2
         )
         Text(
-            text = stringResource(id = R.string.hot_num, item.discuss_num.getShortNumString()),
+            text = stringResource(id = FeatureMiscR.string.hot_num, item.discuss_num.getShortNumString()),
             style = MaterialTheme.typography.caption,
             color = ExtendedTheme.colors.textSecondary
         )
@@ -179,7 +179,7 @@ fun HotTopicListPage(
             TitleCentredToolbar(
                 title = {
                     Text(
-                        text = stringResource(id = R.string.title_hot_message_list),
+                        text = stringResource(id = FeatureMiscR.string.title_hot_message_list),
                         fontWeight = FontWeight.Bold, style = MaterialTheme.typography.h6
                     )
                 },

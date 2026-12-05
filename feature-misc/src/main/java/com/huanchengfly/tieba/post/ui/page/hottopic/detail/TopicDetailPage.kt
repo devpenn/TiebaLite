@@ -47,7 +47,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.misc.R as FeatureMiscR
 import com.huanchengfly.tieba.post.api.models.TopicInfoBean
 import com.huanchengfly.tieba.post.api.models.protos.hasAgree
 import com.huanchengfly.tieba.post.arch.CommonUiEvent.ScrollToTop.bindScrollToTopEvent
@@ -58,9 +58,11 @@ import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.ProvideNavigator
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.loadMoreIndicator
-import com.huanchengfly.tieba.post.ui.page.forum.destinations.ForumPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
+import com.huanchengfly.tieba.post.ui.widgets.compose.HostActionRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.routeDirection
+import com.huanchengfly.tieba.post.ui.widgets.compose.FeatureRoutes
 import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.ThreadRouteRequest
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
 import com.huanchengfly.tieba.post.ui.widgets.compose.BackNavigationIcon
 import com.huanchengfly.tieba.post.ui.widgets.compose.Container
@@ -321,16 +323,11 @@ fun TopicDetailPage(
                                                 FeedCard(
                                                     item = wrapImmutable(item),
                                                     onClick = {
-                                                        navigator.navigate(
-                                                            ThreadPageDestination(
-                                                                item.threadInfo.threadId,
-                                                                item.threadInfo.forumId
-                                                            )
-                                                        )
+                                                        RouteRuntime.navigateThread(ThreadRouteRequest(item.threadInfo.threadId, item.threadInfo.forumId))
                                                     },
                                                     onClickReply = {
-                                                        navigator.navigate(
-                                                            ThreadPageDestination(
+                                                        RouteRuntime.navigateThread(
+                                                            ThreadRouteRequest(
                                                                 item.threadInfo.threadId,
                                                                 item.threadInfo.forumId,
                                                                 scrollToReply = true
@@ -347,9 +344,7 @@ fun TopicDetailPage(
                                                         )
                                                     },
                                                     onClickForum = {
-                                                        navigator.navigate(
-                                                            ForumPageDestination(item.threadInfo.forumName)
-                                                        )
+                                                        navigator.navigate(FeatureRoutes.forum(item.threadInfo.forumName).routeDirection())
                                                     },
                                                     onClickUser = {
                                                         RouteRuntime.navigateUserProfile(item.threadInfo.userId)
@@ -385,7 +380,7 @@ private fun TopicToolbar(
         title = {
             if (showTitle) Text(
                 text = stringResource(
-                    id = R.string.title_topic,
+                    id = FeatureMiscR.string.title_topic,
                     topicName
                 )
             )
@@ -429,22 +424,22 @@ private fun TopicLoadMoreIndicator(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = stringResource(id = R.string.text_loading),
+                            text = stringResource(id = FeatureMiscR.string.text_loading),
                             modifier = Modifier.padding(horizontal = 8.dp)
                         )
                     }
 
                     loadMoreEnd -> {
                         Text(
-                            text = stringResource(id = R.string.no_more),
+                            text = stringResource(id = FeatureMiscR.string.no_more),
                             modifier = Modifier.padding(horizontal = 8.dp)
                         )
                     }
 
                     hasMore -> {
                         Text(
-                            text = if (willLoad) stringResource(id = R.string.release_to_load) else stringResource(
-                                id = R.string.pull_to_load
+                            text = if (willLoad) stringResource(id = FeatureMiscR.string.release_to_load) else stringResource(
+                                id = FeatureMiscR.string.pull_to_load
                             ),
                             modifier = Modifier.padding(horizontal = 8.dp)
                         )
@@ -452,8 +447,8 @@ private fun TopicLoadMoreIndicator(
 
                     else -> {
                         Text(
-                            text = if (willLoad) stringResource(id = R.string.release_to_load_latest_posts) else stringResource(
-                                id = R.string.pull_to_load_latest_posts
+                            text = if (willLoad) stringResource(id = FeatureMiscR.string.release_to_load_latest_posts) else stringResource(
+                                id = FeatureMiscR.string.pull_to_load_latest_posts
                             ),
                             modifier = Modifier.padding(horizontal = 8.dp)
                         )
@@ -488,20 +483,20 @@ private fun TopicHeader(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = stringResource(id = R.string.title_topic, topicInfo.topicName),
+                    text = stringResource(id = FeatureMiscR.string.title_topic, topicInfo.topicName),
                     style = MaterialTheme.typography.body1,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = stringResource(id = R.string.topic_index, topicInfo.idxNum),
+                    text = stringResource(id = FeatureMiscR.string.topic_index, topicInfo.idxNum),
                     style = MaterialTheme.typography.caption,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = stringResource(
-                        id = R.string.hot_num, topicInfo.discussNum.getShortNumString()
+                        id = FeatureMiscR.string.hot_num, topicInfo.discussNum.getShortNumString()
                     ),
                     style = MaterialTheme.typography.caption,
                     maxLines = 1,

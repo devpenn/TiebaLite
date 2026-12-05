@@ -86,4 +86,15 @@
     <string name="topic_tag_hot">热</string>
     <string name="topic_tag_new">新</string>
     <string name="usage_webview_location_permission">用于向当前访问的网页提供你的位置信息，以便该网页向你提供相关服务。</string>
+    <string name="menu_translate">翻译</string>
+    <string name="tip_blocked_post">由于你的屏蔽设置，第 %d 楼已被屏蔽</string>
+    <string name="tip_lz">楼主</string>
+    <string name="title_collect_floor">收藏到此楼</string>
+    <string name="title_collected_floor">已收藏到本楼</string>
+    <string name="title_translate_result">翻译结果</string>
+    <string name="toast_translate_fail">翻译失败，请检查网络或翻译接口设置</string>
+    <string name="title_agree">点赞</string>
+    <string name="user_portrait">用户头像</string>
+    <string name="button_undo">撤销</string>
+    <string name="button_redo">重做</string>
 </resources>

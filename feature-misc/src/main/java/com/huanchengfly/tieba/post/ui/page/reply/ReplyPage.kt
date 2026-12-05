@@ -84,8 +84,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.widget.addTextChangedListener
 import com.github.panpf.sketch.compose.AsyncImage
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
-import com.huanchengfly.tieba.post.App
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.misc.R as FeatureMiscR
+import com.huanchengfly.tieba.post.HostDisplayRuntime
 import com.huanchengfly.tieba.post.arch.GlobalEvent
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.emitGlobalEvent
@@ -94,8 +94,8 @@ import com.huanchengfly.tieba.post.arch.onGlobalEvent
 import com.huanchengfly.tieba.post.arch.pageViewModel
 import com.huanchengfly.tieba.post.models.database.Draft
 import com.huanchengfly.tieba.post.pxToDpFloat
-import com.huanchengfly.tieba.post.toMD5
 import com.huanchengfly.tieba.post.toastShort
+import com.huanchengfly.tieba.post.api.NetworkRuntime
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.page.destinations.ReplyPageDestination
 import com.huanchengfly.tieba.post.ui.page.reply.ReplyPanelType.EMOJI
@@ -202,7 +202,7 @@ internal fun ReplyPageContent(
     isDialog: Boolean = false,
 ) {
     val hash = remember(forumId, threadId, postId, subPostId) {
-        "${threadId}_${postId}_${subPostId}".toMD5()
+        NetworkRuntime.md5("${threadId}_${postId}_${subPostId}")
     }
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -289,28 +289,28 @@ internal fun ReplyPageContent(
     val textLength by remember { derivedStateOf { curText.length } }
     val isTextEmpty by remember { derivedStateOf { curText.isEmpty() } }
     var topTitle = when (replyType) {
-        ReplyType.TOPIC_THREAD -> context.getString(R.string.title_thread)
-        else -> context.getString(R.string.title_reply)
+        ReplyType.TOPIC_THREAD -> context.getString(FeatureMiscR.string.title_thread)
+        else -> context.getString(FeatureMiscR.string.title_reply)
     }
     LaunchedEffect(replyType) {
         topTitle = when (replyType) {
-            ReplyType.TOPIC_THREAD -> context.getString(R.string.title_thread)
-            else -> context.getString(R.string.title_reply)
+            ReplyType.TOPIC_THREAD -> context.getString(FeatureMiscR.string.title_thread)
+            else -> context.getString(FeatureMiscR.string.title_reply)
         }
     }
     LaunchedEffect(replyType, editTextView) {
         editTextView?.hint = when {
-            replyType == ReplyType.TOPIC_THREAD -> context.getString(R.string.tip_thread_content)
+            replyType == ReplyType.TOPIC_THREAD -> context.getString(FeatureMiscR.string.tip_thread_content)
             subPostId != null && subPostId != 0L && replyUserName != null ->
-                context.getString(R.string.hint_reply, replyUserName)
-            else -> context.getString(R.string.tip_reply)
+                context.getString(FeatureMiscR.string.hint_reply, replyUserName)
+            else -> context.getString(FeatureMiscR.string.tip_reply)
         }
     }
     viewModel.onEvent<ReplyUiEvent.ReplySuccess> {
         if (it.expInc.isEmpty()) {
-            context.toastShort(R.string.toast_add_thread_success_default)
+            context.toastShort(FeatureMiscR.string.toast_add_thread_success_default)
         } else {
-            context.toastShort(R.string.toast_reply_success, it.expInc)
+            context.toastShort(FeatureMiscR.string.toast_reply_success, it.expInc)
         }
         coroutineScope.launch {
             DatabaseUtil.deleteDraft(hash)
@@ -512,7 +512,7 @@ internal fun ReplyPageContent(
                 ),
                 placeholder = {
                     Text(
-                        text = stringResource(id = R.string.hint_thread_title),
+                        text = stringResource(id = FeatureMiscR.string.hint_thread_title),
                         style = MaterialTheme.typography.subtitle1.copy(fontSize = 15.sp),
                         color = ExtendedTheme.colors.textSecondary,
                     )
@@ -537,15 +537,15 @@ internal fun ReplyPageContent(
                     factory = { ctx ->
                         (View.inflate(
                             ctx,
-                            R.layout.layout_reply_edit_text,
+                            FeatureMiscR.layout.layout_reply_edit_text,
                             null
                         ) as UndoableEditText).apply {
                             editTextView = this
                             hint = when {
-                                isTopicThread -> ctx.getString(R.string.tip_thread_content)
+                                isTopicThread -> ctx.getString(FeatureMiscR.string.tip_thread_content)
                                 subPostId != null && subPostId != 0L && replyUserName != null ->
-                                    ctx.getString(R.string.hint_reply, replyUserName)
-                                else -> ctx.getString(R.string.tip_reply)
+                                    ctx.getString(FeatureMiscR.string.hint_reply, replyUserName)
+                                else -> ctx.getString(FeatureMiscR.string.tip_reply)
                             }
                             setOnFocusChangeListener { _, hasFocus ->
                                 if (hasFocus) {
@@ -586,7 +586,7 @@ internal fun ReplyPageContent(
 //                            switchToKeyboard(NONE)
 //                        }
 //                    },
-//                placeholder = { Text(text = stringResource(id = R.string.tip_reply)) },
+//                placeholder = { Text(text = stringResource(id = FeatureMiscR.string.tip_reply)) },
 //            )
         }
         Row(
@@ -599,7 +599,7 @@ internal fun ReplyPageContent(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.EmojiEmotions,
-                    contentDescription = stringResource(id = R.string.insert_emotions),
+                    contentDescription = stringResource(id = FeatureMiscR.string.insert_emotions),
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -625,7 +625,7 @@ internal fun ReplyPageContent(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.InsertPhoto,
-                            contentDescription = stringResource(id = R.string.insert_photo),
+                            contentDescription = stringResource(id = FeatureMiscR.string.insert_photo),
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -637,7 +637,7 @@ internal fun ReplyPageContent(
 //            ) {
 //                Icon(
 //                    imageVector = Icons.Outlined.KeyboardVoice,
-//                    contentDescription = stringResource(id = R.string.insert_voice),
+//                    contentDescription = stringResource(id = FeatureMiscR.string.insert_voice),
 //                    modifier = Modifier.size(24.dp)
 //                )
 //            }
@@ -686,7 +686,7 @@ internal fun ReplyPageContent(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.Send,
-                        contentDescription = stringResource(id = R.string.send_reply),
+                        contentDescription = stringResource(id = FeatureMiscR.string.send_reply),
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -773,31 +773,31 @@ internal fun ReplyPageContent(
             if (resolveInfos.isNotEmpty()) {
                 context.startActivity(intent)
             } else {
-                context.toastShort(R.string.toast_official_client_not_install)
+                context.toastShort(FeatureMiscR.string.toast_official_client_not_install)
             }
         } catch (e: ActivityNotFoundException) {
-            context.toastShort(R.string.toast_official_client_not_install)
+            context.toastShort(FeatureMiscR.string.toast_official_client_not_install)
         }
     }
 
     val warningDialogState = rememberDialogState()
     Dialog(
         dialogState = warningDialogState,
-        title = { Text(text = stringResource(id = R.string.title_dialog_reply_warning)) },
+        title = { Text(text = stringResource(id = FeatureMiscR.string.title_dialog_reply_warning)) },
         buttons = {
             DialogPositiveButton(
-                text = stringResource(id = R.string.button_official_client_reply),
+                text = stringResource(id = FeatureMiscR.string.button_official_client_reply),
                 onClick = { launchOfficialApp() }
             )
-            DialogNegativeButton(text = stringResource(id = R.string.btn_continue_reply))
+            DialogNegativeButton(text = stringResource(id = FeatureMiscR.string.btn_continue_reply))
             DialogNegativeButton(
-                text = stringResource(id = R.string.btn_cancel_reply),
+                text = stringResource(id = FeatureMiscR.string.btn_cancel_reply),
                 onClick = { onBack() }
             )
         },
     ) {
         Text(
-            text = stringResource(id = R.string.message_dialog_reply_warning),
+            text = stringResource(id = FeatureMiscR.string.message_dialog_reply_warning),
             modifier = Modifier.padding(horizontal = 24.dp)
         )
     }
@@ -868,7 +868,7 @@ private fun EmoticonPanel(
                         )
                     ),
                     contentDescription = stringResource(
-                        id = R.string.emoticon,
+                        id = FeatureMiscR.string.emoticon,
                         emoticon.name
                     ),
                     contentScale = ContentScale.Fit,
@@ -917,7 +917,7 @@ private fun ImagePanel(
                 Box {
                     AsyncImage(
                         imageUri = imageUri,
-                        contentDescription = stringResource(id = R.string.desc_image),
+                        contentDescription = stringResource(id = FeatureMiscR.string.desc_image),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxHeight()
@@ -929,7 +929,7 @@ private fun ImagePanel(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
-                            contentDescription = stringResource(id = R.string.desc_remove_image)
+                            contentDescription = stringResource(id = FeatureMiscR.string.desc_remove_image)
                         )
                     }
                 }
@@ -954,7 +954,7 @@ private fun ImagePanel(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Add,
-                            contentDescription = stringResource(id = R.string.desc_add_image),
+                            contentDescription = stringResource(id = FeatureMiscR.string.desc_add_image),
                             modifier = Modifier.size(48.dp)
                         )
                     }
@@ -974,7 +974,7 @@ private fun ImagePanel(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Checkbox(checked = isOriginImage, onCheckedChange = onIsOriginImageChange)
-            Text(text = stringResource(id = R.string.origin_image))
+            Text(text = stringResource(id = FeatureMiscR.string.origin_image))
         }
     }
 }

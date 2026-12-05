@@ -41,8 +41,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
-import com.huanchengfly.tieba.post.App
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.HostDisplayRuntime
+import com.huanchengfly.tieba.post.feature.misc.R as FeatureMiscR
 import com.huanchengfly.tieba.post.api.models.protos.SubPostList
 import com.huanchengfly.tieba.post.api.models.protos.User
 import com.huanchengfly.tieba.post.api.models.protos.bawuType
@@ -56,13 +56,13 @@ import com.huanchengfly.tieba.post.ui.common.theme.compose.threadBottomBar
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.ProvideNavigator
 import com.huanchengfly.tieba.post.ui.page.destinations.CopyTextDialogPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
 import com.huanchengfly.tieba.post.ui.page.reply.ReplyArgs
 import com.huanchengfly.tieba.post.ui.page.reply.ReplyDialog
-import com.huanchengfly.tieba.post.ui.page.thread.PostAgreeBtn
-import com.huanchengfly.tieba.post.ui.page.thread.PostCard
-import com.huanchengfly.tieba.post.ui.page.thread.UserNameText
+import com.huanchengfly.tieba.post.ui.widgets.compose.HostActionRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.routeDirection
+import com.huanchengfly.tieba.post.ui.widgets.compose.FeatureRoutes
 import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.ThreadRouteRequest
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
 import com.huanchengfly.tieba.post.ui.widgets.compose.BlockTip
 import com.huanchengfly.tieba.post.ui.widgets.compose.BlockableContent
@@ -84,7 +84,6 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.states.StateScreen
 import com.huanchengfly.tieba.post.utils.AccountUtil.LocalAccount
 import com.huanchengfly.tieba.post.utils.DateTimeUtils
 import com.huanchengfly.tieba.post.utils.StringUtil
-import com.huanchengfly.tieba.post.utils.TiebaUtil
 import com.huanchengfly.tieba.post.utils.appPreferences
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
@@ -260,11 +259,11 @@ internal fun SubPostsContent(
     ) {
         Text(
             text = stringResource(
-                id = R.string.message_confirm_delete,
+                id = FeatureMiscR.string.message_confirm_delete,
                 if (deleteSubPost == null && post != null) stringResource(
-                    id = R.string.tip_post_floor,
+                    id = FeatureMiscR.string.tip_post_floor,
                     post!!.get { floor })
-                else stringResource(id = R.string.this_reply)
+                else stringResource(id = FeatureMiscR.string.this_reply)
             )
         )
     }
@@ -306,33 +305,33 @@ internal fun SubPostsContent(
                     title = {
                         Text(text = post?.let {
                             stringResource(
-                                id = R.string.title_sub_posts,
+                                id = FeatureMiscR.string.title_sub_posts,
                                 it.get { floor })
-                        } ?: stringResource(id = R.string.title_sub_posts_default),
+                        } ?: stringResource(id = FeatureMiscR.string.title_sub_posts_default),
                             fontWeight = FontWeight.Bold, style = MaterialTheme.typography.h6)
                     },
                     navigationIcon = {
                         IconButton(onClick = onNavigateUp) {
                             Icon(
                                 imageVector = if (isSheet) Icons.Rounded.Close else Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(id = R.string.btn_close)
+                                contentDescription = stringResource(id = FeatureMiscR.string.btn_close)
                             )
                         }
                     },
                     actions = {
                         if (!isSheet) {
                             IconButton(onClick = {
-                                navigator.navigate(
-                                    ThreadPageDestination(
-                                        forumId = forum?.get { id } ?: forumId,
+                                RouteRuntime.navigateThread(
+                                    ThreadRouteRequest(
                                         threadId = threadId,
+                                        forumId = forum?.get { id } ?: forumId,
                                         postId = post?.get { id } ?: postId
                                     )
                                 )
                             }) {
                                 Icon(
                                     imageVector = Icons.Rounded.OpenInBrowser,
-                                    contentDescription = stringResource(id = R.string.btn_open_origin_thread)
+                                    contentDescription = stringResource(id = FeatureMiscR.string.btn_open_origin_thread)
                                 )
                             }
                         }
@@ -393,7 +392,7 @@ internal fun SubPostsContent(
                                     .padding(8.dp),
                             ) {
                                 Text(
-                                    text = stringResource(id = R.string.tip_reply_thread),
+                                    text = stringResource(id = FeatureMiscR.string.tip_reply_thread),
                                     style = MaterialTheme.typography.caption,
                                     color = ExtendedTheme.colors.onBottomBarSurface,
                                 )
@@ -435,11 +434,10 @@ internal fun SubPostsContent(
                     item(key = "Post$postId") {
                         post?.let {
                             Column {
-                                PostCard(
+                                MiscPostCard(
                                     postHolder = it,
                                     contentRenders = postContentRenders,
                                     canDelete = { it.author_id == account?.uid?.toLongOrNull() || it.author?.id == account?.uid?.toLongOrNull() || thread?.get { author?.id } ==  account?.uid?.toLongOrNull() },
-                                        showSubPosts = false,
                                     onUserClick = {
                                         RouteRuntime.navigateUserProfile(it.id)
                                     },
@@ -493,7 +491,7 @@ internal fun SubPostsContent(
                         ) {
                             Text(
                                 text = stringResource(
-                                    id = R.string.title_sub_posts_header,
+                                    id = FeatureMiscR.string.title_sub_posts_header,
                                     totalCount
                                 ),
                                 style = MaterialTheme.typography.subtitle1
@@ -564,8 +562,8 @@ private fun getDescText(
     ipAddress: String?
 ): String {
     val texts = listOfNotNull(
-        time?.let { DateTimeUtils.getRelativeTimeString(App.INSTANCE, it) },
-        ipAddress?.let { App.INSTANCE.getString(R.string.text_ip_location, it) }
+        time?.let { DateTimeUtils.getRelativeTimeString(HostDisplayRuntime.context(), it) },
+        ipAddress?.let { HostDisplayRuntime.context().getString(FeatureMiscR.string.text_ip_location, it) }
     )
     if (texts.isEmpty()) return ""
     return texts.joinToString(" ")
@@ -597,7 +595,7 @@ private fun SubPostItem(
     val menuState = rememberMenuState()
     BlockableContent(
         blocked = blocked,
-        blockedTip = { BlockTip(text = { Text(text = stringResource(id = R.string.tip_blocked_sub_post)) }) },
+        blockedTip = { BlockTip(text = { Text(text = stringResource(id = FeatureMiscR.string.tip_blocked_sub_post)) }) },
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -613,7 +611,7 @@ private fun SubPostItem(
                             menuState.expanded = false
                         }
                     ) {
-                        Text(text = stringResource(id = R.string.menu_copy))
+                        Text(text = stringResource(id = FeatureMiscR.string.menu_copy))
                     }
                 }
                 if (account != null) {
@@ -624,22 +622,18 @@ private fun SubPostItem(
                                 menuState.expanded = false
                             }
                         ) {
-                            Text(text = stringResource(id = R.string.btn_reply))
+                            Text(text = stringResource(id = FeatureMiscR.string.btn_reply))
                         }
                     }
                     DropdownMenuItem(
                         onClick = {
                             coroutineScope.launch {
-                                TiebaUtil.reportPost(
-                                    context,
-                                    navigator,
-                                    subPost.get { id }.toString()
-                                )
+                                HostActionRuntime.reportPost(context, subPost.get { id }.toString()) { }
                             }
                             menuState.expanded = false
                         }
                     ) {
-                        Text(text = stringResource(id = R.string.title_report))
+                        Text(text = stringResource(id = FeatureMiscR.string.title_report))
                     }
                 }
                 if (canDelete(subPost.get()) && onMenuDeleteClick != null) {
@@ -649,7 +643,7 @@ private fun SubPostItem(
                             menuState.expanded = false
                         }
                     ) {
-                        Text(text = stringResource(id = R.string.title_delete))
+                        Text(text = stringResource(id = FeatureMiscR.string.title_delete))
                     }
                 }
             },
@@ -667,7 +661,7 @@ private fun SubPostItem(
                                 )
                             },
                             name = {
-                                UserNameText(
+                                MiscUserNameText(
                                     userName = StringUtil.getUsernameAnnotatedString(
                                         LocalContext.current,
                                         author.get { name },
@@ -689,7 +683,7 @@ private fun SubPostItem(
                                 onUserClick(author.get())
                             }
                         ) {
-                            PostAgreeBtn(
+                            MiscPostAgreeBtn(
                                 hasAgreed = hasAgreed,
                                 agreeNum = agreeNum,
                                 onClick = { onAgree(subPost.get()) }

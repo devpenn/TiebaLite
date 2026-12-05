@@ -23,7 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.misc.R as FeatureMiscR
 import com.huanchengfly.tieba.post.arch.emitGlobalEvent
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.page.ProvideNavigator
@@ -63,7 +63,7 @@ fun HistoryPage(
             TitleCentredToolbar(
                 title = {
                     Text(
-                        text = stringResource(id = R.string.title_history),
+                        text = stringResource(id = FeatureMiscR.string.title_history),
                         fontWeight = FontWeight.Bold, style = MaterialTheme.typography.h6
                     )
                 },
@@ -78,7 +78,7 @@ fun HistoryPage(
                             launch {
                                 scaffoldState.snackbarHostState.showSnackbar(
                                     context.getString(
-                                        R.string.toast_clear_success
+                                        FeatureMiscR.string.toast_clear_success
                                     )
                                 )
                             }
@@ -86,7 +86,7 @@ fun HistoryPage(
                     }) {
                         Icon(
                             imageVector = Icons.Outlined.Delete,
-                            contentDescription = stringResource(id = R.string.title_history_delete),
+                            contentDescription = stringResource(id = FeatureMiscR.string.title_history_delete),
                             tint = ExtendedTheme.colors.onTopBar
                         )
                     }
@@ -110,7 +110,7 @@ fun HistoryPage(
                         Tab(
                             text = {
                                 Text(
-                                    text = stringResource(id = R.string.title_history_thread),
+                                    text = stringResource(id = FeatureMiscR.string.title_history_thread),
                                     fontSize = 13.sp
                                 )
                             },
@@ -126,7 +126,7 @@ fun HistoryPage(
                         Tab(
                             text = {
                                 Text(
-                                    text = stringResource(id = R.string.title_history_forum),
+                                    text = stringResource(id = FeatureMiscR.string.title_history_forum),
                                     fontSize = 13.sp
                                 )
                             },

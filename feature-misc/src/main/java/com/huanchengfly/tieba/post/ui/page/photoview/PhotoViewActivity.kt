@@ -2,9 +2,12 @@ package com.huanchengfly.tieba.post.ui.page.photoview
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import android.os.Build
 import android.view.MotionEvent
+import androidx.activity.ComponentActivity
 import androidx.activity.viewModels
+import androidx.activity.compose.setContent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -43,15 +46,21 @@ import com.github.panpf.sketch.compose.rememberAsyncImageState
 import com.github.panpf.sketch.request.LoadState
 import com.github.panpf.zoomimage.SketchZoomAsyncImage
 import com.stoyanvuchev.systemuibarstweaker.SystemUIBarsTweaker
-import com.huanchengfly.tieba.post.R
-import com.huanchengfly.tieba.post.arch.BaseComposeActivityWithParcelable
+import com.huanchengfly.tieba.post.feature.misc.R as FeatureMiscR
 import com.huanchengfly.tieba.post.models.PhotoViewData
 import com.huanchengfly.tieba.post.toastShort
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
+import com.huanchengfly.tieba.post.ui.common.theme.compose.TiebaLiteTheme
+import com.huanchengfly.tieba.post.ui.common.windowsizeclass.LocalWindowSizeClass
+import com.huanchengfly.tieba.post.ui.common.windowsizeclass.calculateWindowSizeClass
 import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
 import com.huanchengfly.tieba.post.ui.widgets.compose.ProvideContentColor
-import com.huanchengfly.tieba.post.utils.ImageUtil
-import com.huanchengfly.tieba.post.utils.download
+import com.stoyanvuchev.systemuibarstweaker.SystemBarStyle
+import com.stoyanvuchev.systemuibarstweaker.rememberSystemUIBarsTweaker
+import androidx.core.view.WindowCompat
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.CompositionLocalProvider
+import dagger.hilt.android.AndroidEntryPoint
 import kotlin.math.roundToInt
 
 @Composable
@@ -78,7 +87,7 @@ private fun ViewPhoto(
         }
         SketchZoomAsyncImage(
             imageUri = imageUri,
-            contentDescription = stringResource(id = R.string.desc_image),
+            contentDescription = stringResource(id = FeatureMiscR.string.desc_image),
             modifier = Modifier.fillMaxSize(),
             onTap = onTap,
             imageState = state,
@@ -103,14 +112,13 @@ private fun ViewPhoto(
     }
 }
 
-class PhotoViewActivity : BaseComposeActivityWithParcelable<PhotoViewData>() {
+@AndroidEntryPoint
+class PhotoViewActivity : ComponentActivity() {
     private val viewModel: PhotoViewViewModel by viewModels()
-
-    override val dataExtraKey: String = EXTRA_PHOTO_VIEW_DATA
 
     @OptIn(ExperimentalFoundationApi::class)
     @Composable
-    override fun Content(data: PhotoViewData) {
+    private fun Content(data: PhotoViewData) {
         LazyLoad(loaded = viewModel.initialized) {
             viewModel.send(PhotoViewUiIntent.Init(data))
             viewModel.initialized = true
@@ -203,8 +211,8 @@ class PhotoViewActivity : BaseComposeActivityWithParcelable<PhotoViewData>() {
                                     Spacer(modifier = Modifier.weight(1f))
                                 }
                                 IconButton(onClick = {
-                                    toastShort(R.string.toast_preparing_share_pic)
-                                    ImageUtil.download(
+                                    toastShort(FeatureMiscR.string.toast_preparing_share_pic)
+                                    MiscHostRuntime.download(
                                         this@PhotoViewActivity,
                                         items[index].originUrl,
                                         true
@@ -220,7 +228,7 @@ class PhotoViewActivity : BaseComposeActivityWithParcelable<PhotoViewData>() {
                                         }.let {
                                             Intent.createChooser(
                                                 it,
-                                                getString(R.string.title_share_pic)
+                                                getString(FeatureMiscR.string.title_share_pic)
                                             )
                                         }
                                         runCatching {
@@ -230,18 +238,18 @@ class PhotoViewActivity : BaseComposeActivityWithParcelable<PhotoViewData>() {
                                 }) {
                                     Icon(
                                         imageVector = Icons.Rounded.Share,
-                                        contentDescription = stringResource(id = R.string.title_share_pic)
+                                        contentDescription = stringResource(id = FeatureMiscR.string.title_share_pic)
                                     )
                                 }
                                 IconButton(onClick = {
-                                    ImageUtil.download(
+                                    MiscHostRuntime.download(
                                         this@PhotoViewActivity,
                                         items[index].originUrl
                                     )
                                 }) {
                                     Icon(
                                         imageVector = Icons.Rounded.Download,
-                                        contentDescription = stringResource(id = R.string.desc_download_pic)
+                                        contentDescription = stringResource(id = FeatureMiscR.string.desc_download_pic)
                                     )
                                 }
                             }
@@ -252,9 +260,36 @@ class PhotoViewActivity : BaseComposeActivityWithParcelable<PhotoViewData>() {
         }
     }
 
-    override fun onCreateContent(systemUIBarsTweaker: SystemUIBarsTweaker) {
-        systemUIBarsTweaker.tweakStatusBarVisibility(false)
-        systemUIBarsTweaker.tweakNavigationBarVisibility(false)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val data = intent.extras?.getParcelable<PhotoViewData>(EXTRA_PHOTO_VIEW_DATA)
+        setContent {
+            TiebaLiteTheme {
+                val systemUIBarsTweaker = rememberSystemUIBarsTweaker()
+                SideEffect {
+                    systemUIBarsTweaker.tweakStatusBarStyle(
+                        SystemBarStyle(
+                            color = Color.Transparent,
+                            darkIcons = MiscHostRuntime.statusBarFontDark()
+                        )
+                    )
+                    systemUIBarsTweaker.tweakNavigationBarStyle(
+                        SystemBarStyle(
+                            color = Color.Transparent,
+                            darkIcons = MiscHostRuntime.navigationBarFontDark()
+                        )
+                    )
+                    systemUIBarsTweaker.tweakStatusBarVisibility(false)
+                    systemUIBarsTweaker.tweakNavigationBarVisibility(false)
+                }
+                CompositionLocalProvider(
+                    LocalWindowSizeClass provides calculateWindowSizeClass(activity = this)
+                ) {
+                    data?.let { Content(it) }
+                }
+            }
+        }
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {

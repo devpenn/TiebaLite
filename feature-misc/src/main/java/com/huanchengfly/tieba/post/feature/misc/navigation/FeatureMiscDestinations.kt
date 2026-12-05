@@ -2,5 +2,7 @@ package com.huanchengfly.tieba.post.feature.misc.navigation
 
 import com.ramcosta.composedestinations.spec.DestinationSpec
 
-/** Lane 合并后由对应 feature 目的地列表填充；空列表保证 :app 可先预接线。 */
-val featureMiscDestinations: List<DestinationSpec<*>> = emptyList()
+import com.huanchengfly.tieba.post.ui.page.featureMiscDestinations as generatedDestinations
+
+/** :app 聚合入口；只导出 misc 域的 11 个 @Destination 页面。 */
+val featureMiscDestinations: List<DestinationSpec<*>> = generatedDestinations

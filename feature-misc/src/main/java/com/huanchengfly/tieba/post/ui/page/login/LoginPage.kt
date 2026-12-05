@@ -37,7 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.misc.R as FeatureMiscR
 import com.huanchengfly.tieba.post.api.retrofit.exception.getErrorMessage
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.page.webview.MyWebChromeClient
@@ -56,7 +56,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.rememberSaveableWebViewSta
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberWebViewNavigator
 import com.huanchengfly.tieba.post.utils.AccountUtil
 import com.huanchengfly.tieba.post.utils.AccountUtil.parseCookie
-import com.huanchengfly.tieba.post.utils.ClientUtils
+import com.huanchengfly.tieba.post.api.NetworkRuntime
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.CoroutineScope
@@ -91,7 +91,7 @@ fun LoginPage(
     val displayPageTitle by remember {
         derivedStateOf {
             pageTitle.ifEmpty {
-                context.getString(R.string.title_default)
+                context.getString(FeatureMiscR.string.title_default)
             }
         }
     }
@@ -178,7 +178,7 @@ fun LoginPage(
                                     dismiss()
                                 }
                             ) {
-                                Text(text = stringResource(id = R.string.title_refresh))
+                                Text(text = stringResource(id = FeatureMiscR.string.title_refresh))
                             }
                         },
                         menuState = menuState,
@@ -190,7 +190,7 @@ fun LoginPage(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = stringResource(id = R.string.btn_more)
+                                contentDescription = stringResource(id = FeatureMiscR.string.btn_more)
                             )
                         }
                     }
@@ -261,14 +261,14 @@ class LoginWebViewClient(
             if (bduss == null || sToken == null) {
                 return
             }
-            if (!baiduId.isNullOrEmpty() && ClientUtils.baiduId.isNullOrEmpty()) {
+            if (!baiduId.isNullOrEmpty() && NetworkRuntime.baiduIdProvider().isNullOrEmpty()) {
                 coroutineScope.launch {
-                    ClientUtils.saveBaiduId(context, baiduId)
+                    NetworkRuntime.saveBaiduId(baiduId)
                 }
             }
             coroutineScope.launch {
                 snackbarHostState.showSnackbar(
-                    context.getString(R.string.text_please_wait),
+                    context.getString(FeatureMiscR.string.text_please_wait),
                     duration = SnackbarDuration.Indefinite
                 )
             }
@@ -279,7 +279,7 @@ class LoginWebViewClient(
                             snackbarHostState.currentSnackbarData?.dismiss()
                             snackbarHostState.showSnackbar(
                                 context.getString(
-                                    R.string.text_login_failed,
+                                    FeatureMiscR.string.text_login_failed,
                                     it.getErrorMessage()
                                 ), duration = SnackbarDuration.Short
                             )
@@ -296,7 +296,7 @@ class LoginWebViewClient(
                                 coroutineScope.launch {
                                     snackbarHostState.currentSnackbarData?.dismiss()
                                     snackbarHostState.showSnackbar(
-                                        context.getString(R.string.text_login_success),
+                                        context.getString(FeatureMiscR.string.text_login_success),
                                         duration = SnackbarDuration.Short
                                     )
                                 }
@@ -308,7 +308,7 @@ class LoginWebViewClient(
                                 coroutineScope.launch {
                                     snackbarHostState.currentSnackbarData?.dismiss()
                                     snackbarHostState.showSnackbar(
-                                        context.getString(R.string.text_database_failed_default),
+                                        context.getString(FeatureMiscR.string.text_database_failed_default),
                                         duration = SnackbarDuration.Short
                                     )
                                 }

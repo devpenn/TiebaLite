@@ -19,7 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.misc.R as FeatureMiscR
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.onEvent
 import com.huanchengfly.tieba.post.arch.onGlobalEvent
@@ -28,10 +28,11 @@ import com.huanchengfly.tieba.post.fromJson
 import com.huanchengfly.tieba.post.models.ThreadHistoryInfoBean
 import com.huanchengfly.tieba.post.models.database.History
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
+import com.huanchengfly.tieba.post.ui.widgets.compose.routeDirection
+import com.huanchengfly.tieba.post.ui.widgets.compose.ThreadRouteRequest
+import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.FeatureRoutes
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
-import com.huanchengfly.tieba.post.ui.page.forum.destinations.ForumPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
-import com.huanchengfly.tieba.post.ui.page.thread.ThreadPageFrom
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
 import com.huanchengfly.tieba.post.ui.widgets.compose.Chip
 import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
@@ -85,13 +86,13 @@ fun HistoryListPage(
     viewModel.onEvent<HistoryListUiEvent.Delete.Failure> {
         snackbarHostState.showSnackbar(
             context.getString(
-                R.string.delete_history_failure,
+                FeatureMiscR.string.delete_history_failure,
                 it.errorMsg
             )
         )
     }
     viewModel.onEvent<HistoryListUiEvent.Delete.Success> {
-        snackbarHostState.showSnackbar(context.getString(R.string.delete_history_success))
+        snackbarHostState.showSnackbar(context.getString(FeatureMiscR.string.delete_history_success))
     }
     val lazyListState = rememberLazyListState()
     Box(
@@ -119,7 +120,7 @@ fun HistoryListPage(
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {
                             Chip(
-                                text = stringResource(id = R.string.title_history_today),
+                                text = stringResource(id = FeatureMiscR.string.title_history_today),
                                 invertColor = true
                             )
                         }
@@ -136,21 +137,21 @@ fun HistoryListPage(
                             onClick = {
                                 when (it.type) {
                                     HistoryUtil.TYPE_FORUM -> {
-                                        navigator.navigate(ForumPageDestination(it.data))
+                                        navigator.navigate(FeatureRoutes.forum(it.data).routeDirection())
                                     }
 
                                     HistoryUtil.TYPE_THREAD -> {
                                         val snapshot = it.extras
                                         val extra =
                                             if (snapshot != null) snapshot.fromJson<ThreadHistoryInfoBean>() else null
-                                        navigator.navigate(
-                                            ThreadPageDestination(
-                                                it.data.toLong(),
-                                                postId = extra?.pid?.toLongOrNull() ?: 0L,
-                                                seeLz = extra?.isSeeLz ?: false,
-                                                from = ThreadPageFrom.FROM_HISTORY
+                                        RouteRuntime.navigateThread(
+                                                ThreadRouteRequest(
+                                                    threadId = it.data.toLong(),
+                                                    postId = extra?.pid?.toLongOrNull() ?: 0L,
+                                                    seeLz = extra?.isSeeLz ?: false,
+                                                    from = "history"
+                                                )
                                             )
-                                        )
                                     }
                                 }
                             }
@@ -165,7 +166,7 @@ fun HistoryListPage(
                                 .background(ExtendedTheme.colors.background)
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {
-                            Chip(text = stringResource(id = R.string.title_history_before))
+                            Chip(text = stringResource(id = FeatureMiscR.string.title_history_before))
                         }
                     }
                     items(
@@ -180,21 +181,21 @@ fun HistoryListPage(
                             onClick = {
                                 when (it.type) {
                                     HistoryUtil.TYPE_FORUM -> {
-                                        navigator.navigate(ForumPageDestination(it.data))
+                                        navigator.navigate(FeatureRoutes.forum(it.data).routeDirection())
                                     }
 
                                     HistoryUtil.TYPE_THREAD -> {
                                         val snapshot = it.extras
                                         val extra =
                                             if (snapshot != null) snapshot.fromJson<ThreadHistoryInfoBean>() else null
-                                        navigator.navigate(
-                                            ThreadPageDestination(
-                                                it.data.toLong(),
-                                                postId = extra?.pid?.toLongOrNull() ?: 0L,
-                                                seeLz = extra?.isSeeLz ?: false,
-                                                from = ThreadPageFrom.FROM_HISTORY
+                                        RouteRuntime.navigateThread(
+                                                ThreadRouteRequest(
+                                                    threadId = it.data.toLong(),
+                                                    postId = extra?.pid?.toLongOrNull() ?: 0L,
+                                                    seeLz = extra?.isSeeLz ?: false,
+                                                    from = "history"
+                                                )
                                             )
-                                        )
                                     }
                                 }
                             }
@@ -220,7 +221,7 @@ private fun HistoryItem(
                 onDelete(info)
                 menuState.expanded = false
             }) {
-                Text(text = stringResource(id = R.string.title_delete))
+                Text(text = stringResource(id = FeatureMiscR.string.title_delete))
             }
         },
         menuState = menuState,

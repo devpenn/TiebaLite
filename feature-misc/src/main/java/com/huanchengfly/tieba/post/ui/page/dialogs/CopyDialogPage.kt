@@ -26,11 +26,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.misc.R as FeatureMiscR
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
+import com.huanchengfly.tieba.post.ui.widgets.compose.HostActionRuntime
 import com.huanchengfly.tieba.post.ui.widgets.compose.Button
 import com.huanchengfly.tieba.post.ui.widgets.compose.TitleCentredToolbar
-import com.huanchengfly.tieba.post.utils.TiebaUtil
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import com.ramcosta.composedestinations.spec.DestinationStyle
@@ -62,7 +62,7 @@ fun CopyTextDialogPage(
         CopyTextPageContent(
             text = text,
             onCopy = {
-                TiebaUtil.copyText(context, it)
+                HostActionRuntime.copy(context, it)
             },
             onCancel = {
                 navigator.navigateUp()
@@ -92,12 +92,12 @@ private fun CopyTextPageContent(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = stringResource(id = R.string.title_copy),
+                        text = stringResource(id = FeatureMiscR.string.title_copy),
                         style = MaterialTheme.typography.h6,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = stringResource(id = R.string.tip_copy_text),
+                        text = stringResource(id = FeatureMiscR.string.tip_copy_text),
                         style = MaterialTheme.typography.caption
                     )
                 }
@@ -106,7 +106,7 @@ private fun CopyTextPageContent(
                 IconButton(onClick = onCancel) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = stringResource(id = R.string.btn_close)
+                        contentDescription = stringResource(id = FeatureMiscR.string.btn_close)
                     )
                 }
             }
@@ -141,7 +141,7 @@ private fun CopyTextPageContent(
                     onCancel()
                 }
             ) {
-                Text(text = stringResource(id = R.string.btn_copy_all))
+                Text(text = stringResource(id = FeatureMiscR.string.btn_copy_all))
             }
             Button(
                 modifier = Modifier.fillMaxWidth(),
@@ -153,7 +153,7 @@ private fun CopyTextPageContent(
                     contentColor = ExtendedTheme.colors.text
                 )
             ) {
-                Text(text = stringResource(id = R.string.btn_close))
+                Text(text = stringResource(id = FeatureMiscR.string.btn_close))
             }
         }
     }
