@@ -98,6 +98,9 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedBadge
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedCardContainer
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedThreadMedia
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedCardPlaceholderSkeleton
+import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedThreadAgreeBtn
+import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedThreadReplyBtn
+import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedThreadShareBtn
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedForumInfoChip
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedThreadContent
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedUserHeader
@@ -260,26 +263,11 @@ fun ThreadReplyBtn(
     replyNum: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-) {
-    ActionBtn(
-        icon = {
-            Icon(
-                imageVector = ImageVector.vectorResource(id = CoreUiR.drawable.ic_comment_new),
-                contentDescription = stringResource(id = CoreUiR.string.desc_comment),
-            )
-        },
-        text = {
-            Text(
-                text = if (replyNum == "0" || replyNum.isEmpty())
-                    stringResource(id = CoreUiR.string.title_reply)
-                else replyNum.toLongOrNull()?.getShortNumString() ?: replyNum
-            )
-        },
-        modifier = modifier,
-        onClick = onClick,
-        color = ExtendedTheme.colors.textSecondary,
-    )
-}
+) = FeedThreadReplyBtn(
+    replyNum = replyNum,
+    onClick = onClick,
+    modifier = modifier,
+)
 
 @Composable
 fun ThreadAgreeBtn(
@@ -287,59 +275,23 @@ fun ThreadAgreeBtn(
     agreeNum: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-) {
-    val contentColor =
-        if (hasAgree) ExtendedTheme.colors.primary else ExtendedTheme.colors.textSecondary
-    val animatedColor by animateColorAsState(contentColor, label = "agreeBtnContentColor")
-
-    ActionBtn(
-        icon = {
-            Icon(
-                imageVector = if (hasAgree) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                contentDescription = stringResource(id = CoreUiR.string.desc_like),
-            )
-        },
-        text = {
-            Text(
-                text = if (agreeNum == "0" || agreeNum.isEmpty())
-                    stringResource(id = CoreUiR.string.title_agree)
-                else agreeNum.toLongOrNull()?.getShortNumString() ?: agreeNum
-            )
-        },
-        modifier = modifier,
-        color = animatedColor,
-        onClick = onClick
-    )
-}
+) = FeedThreadAgreeBtn(
+    hasAgree = hasAgree,
+    agreeNum = agreeNum,
+    onClick = onClick,
+    modifier = modifier,
+)
 
 @Composable
 fun ThreadShareBtn(
     shareNum: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-) {
-    ActionBtn(
-        icon = {
-            Icon(
-                imageVector = Icons.Rounded.SwapCalls,
-                contentDescription = stringResource(id = CoreUiR.string.desc_share),
-            )
-        },
-        text = {
-            Text(
-                text = if (shareNum == "0" || shareNum.isEmpty())
-                    stringResource(id = CoreUiR.string.title_share)
-                else shareNum.toLongOrNull()?.getShortNumString() ?: shareNum
-            )
-        },
-        modifier = modifier,
-        onClick = onClick,
-        color = ExtendedTheme.colors.textSecondary,
-    )
-}
-
-@Composable
-fun FeedCardPlaceholder() = FeedCardPlaceholderSkeleton()
+) = FeedThreadShareBtn(
+    shareNum = shareNum,
+    onClick = onClick,
+    modifier = modifier,
+)
 
 @Composable
 @JvmName("FeedCardForThreadInfo")
