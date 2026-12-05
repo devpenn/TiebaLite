@@ -50,7 +50,6 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.Badge
 import com.huanchengfly.tieba.post.ui.widgets.compose.ProvideContentColor
 import com.huanchengfly.tieba.post.ui.widgets.compose.NetworkImage
 import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
-import com.huanchengfly.tieba.post.ui.widgets.compose.VideoPlayer
 import com.huanchengfly.tieba.post.ui.widgets.compose.ImageRuntime
 import com.huanchengfly.tieba.post.utils.DataRuntime
 import com.huanchengfly.tieba.post.utils.appPreferences
@@ -163,7 +162,7 @@ internal fun FeedThreadMedia(
                             onClick = {}
                         )
                     ) {
-                        VideoPlayer(
+                        FeedVideoPlayer(
                             videoUrl = videoInfo.get { videoUrl },
                             thumbnailUrl = videoInfo.get { thumbnailUrl },
                             modifier = Modifier

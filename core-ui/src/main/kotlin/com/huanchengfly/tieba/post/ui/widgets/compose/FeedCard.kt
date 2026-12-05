@@ -109,6 +109,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedThreadShareBtn
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedForumInfoChip
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedThreadContent
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedUserHeader
+import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedVideoPlayer
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.ThreadUserHeader
 import com.huanchengfly.tieba.post.utils.StringUtil
 import com.huanchengfly.tieba.post.utils.StringUtil.getShortNumString
@@ -323,63 +324,9 @@ fun VideoPlayer(
     thumbnailUrl: String,
     modifier: Modifier = Modifier,
     title: String = "",
-) {
-    val context = LocalContext.current
-    val systemUIBarsTweaker = rememberSystemUIBarsTweaker()
-    val videoPlayerController = rememberVideoPlayerController(
-        source = VideoPlayerSource.Network(videoUrl),
-        thumbnailUrl = thumbnailUrl,
-        fullScreenModeChangedListener = object : OnFullScreenModeChangedListener {
-            override fun onFullScreenModeChanged(isFullScreen: Boolean) {
-                Log.i("VideoPlayer", "onFullScreenModeChanged $isFullScreen")
-                systemUIBarsTweaker.tweakStatusBarVisibility(!isFullScreen)
-                systemUIBarsTweaker.tweakNavigationBarVisibility(!isFullScreen)
-                if (isFullScreen) {
-                    context.findActivity()?.requestedOrientation =
-                        ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-                } else {
-                    context.findActivity()?.requestedOrientation =
-                        ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                }
-            }
-        }
-    )
-    val fullScreen by (videoPlayerController as DefaultVideoPlayerController).collect { isFullScreen }
-    val videoPlayerContent =
-        movableContentOf { isFullScreen: Boolean, playerModifier: Modifier ->
-            com.huanchengfly.tieba.post.ui.widgets.compose.video.VideoPlayer(
-                videoPlayerController = videoPlayerController,
-                modifier = playerModifier,
-                backgroundColor = if (isFullScreen) Color.Black else Color.Transparent
-            )
-        }
-
-    if (fullScreen) {
-        Spacer(
-            modifier = modifier
-        )
-        FullScreen {
-            DisposableEffect(
-                videoPlayerContent(
-                    true,
-                    Modifier.fillMaxSize()
-                )
-            ) {
-                onDispose {
-                    videoPlayerController.release()
-                }
-            }
-        }
-    } else {
-        DisposableEffect(
-            videoPlayerContent(
-                false,
-                modifier
-            )
-        ) {
-            onDispose {
-                videoPlayerController.release()
-            }
-        }
-    }
-}
+) = FeedVideoPlayer(
+    videoUrl = videoUrl,
+    thumbnailUrl = thumbnailUrl,
+    modifier = modifier,
+    title = title,
+)
