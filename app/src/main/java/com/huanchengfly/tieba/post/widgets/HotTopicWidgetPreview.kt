@@ -17,7 +17,9 @@ internal object HotTopicWidgetPreview {
         HotTopicWidgetTopic("生活经验交流", 2_331L, 100_008L, 900_008L),
     )
 
-    fun narrowTopics(): List<HotTopicWidgetTopic> = SAMPLE_TOPICS.take(5)
+    fun narrowTopics(): List<HotTopicWidgetTopic> = SAMPLE_TOPICS.take(3)
+
+    fun mediumTopics(): List<HotTopicWidgetTopic> = SAMPLE_TOPICS.take(5)
 
     fun wideTopics(): List<HotTopicWidgetTopic> = SAMPLE_TOPICS
 }

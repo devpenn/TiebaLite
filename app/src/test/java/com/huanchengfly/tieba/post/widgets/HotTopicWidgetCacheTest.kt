@@ -1,5 +1,7 @@
 package com.huanchengfly.tieba.post.widgets
 
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -72,10 +74,36 @@ class HotTopicWidgetCacheTest {
         val narrow = HotTopicWidgetPreview.narrowTopics()
         val wide = HotTopicWidgetPreview.wideTopics()
 
-        assertEquals(5, narrow.size)
+        assertEquals(3, narrow.size)
         assertEquals(8, wide.size)
         assertEquals(HotTopicWidgetPreview.narrowTopics(), narrow)
         assertEquals(HotTopicWidgetPreview.wideTopics(), wide)
-        assertEquals(narrow, wide.take(5))
+        assertEquals(narrow, wide.take(3))
+    }
+
+    @Test
+    fun `widget width maps to compact medium and expanded buckets`() {
+        assertEquals(
+            HotTopicWidthSizeClass.Compact,
+            HotTopicWidthSizeClass.fromWidth(180.dp),
+        )
+        assertEquals(
+            HotTopicWidthSizeClass.Medium,
+            HotTopicWidthSizeClass.fromWidth(280.dp),
+        )
+        assertEquals(
+            HotTopicWidthSizeClass.Expanded,
+            HotTopicWidthSizeClass.fromWidth(360.dp),
+        )
+    }
+
+    @Test
+    fun `responsive sizes expose compact medium and expanded slots`() {
+        val sizes = HotTopicWidgetBase.RESPONSIVE_SIZES
+
+        assertEquals(
+            setOf(DpSize(180.dp, 150.dp), DpSize(280.dp, 150.dp), DpSize(360.dp, 150.dp)),
+            sizes,
+        )
     }
 }

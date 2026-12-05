@@ -1564,3 +1564,11 @@ thread lane 的定位日志确认 pbPage 协议已成功（`rawPosts=17, replies
 - **行为等价**：数据仍来自同一 `TiebaApi.topicListFlow()`，先保留主 `topic_list`，再按 topic id/topic name 去重补齐 `topic_bang` 可跳帖条目；展示字段仍是 topic 名、讨论数短文案和排名。
 - **文件清单**：`widgets/HotTopicWidget.kt`（完全重写）、`widgets/HotTopicWidgetModels.kt`、`widgets/HotTopicWidgetRepository.kt`、`widgets/HotTopicWidgetPreview.kt`、`widgets/HotTopicWidgetWorker.kt`、`MainActivityV2.kt`、两个 provider XML、两个 preview layout、`app/src/test/.../HotTopicWidgetCacheTest.kt`。
 - **红线核对**：`initialLayout` 仍是 `glance_default_loading_layout`；未改 `version.properties`、release `shrinkResources`、proto 包路径、Room schema；无 feature→app 依赖；只复用 DataStore/WorkManager/Glance/kotlinx-serialization 既有依赖。
+
+### 话题榜真机反馈修复：逐条跳转与自适应高度（2026-12-05）
+
+- **逐条跳转恢复**：每条话题现在独立 `clickable(actionStartActivity(topicIntent(...)))`。`topic_bang` 条目保留 `topic_tid`，有 tid 直走原版 `com.baidu.tieba://unidispatch/pb?tid=`；主榜 `topic_list` 的 Wire proto 类型 `NewTopicList` 经源定义核对只声明 `topic_id`，没有 `topic_tid`，所以按原版回落 `tblite://topic?topicId=&topicName=`。两个 id 都缺失时才打开热榜页。整卡兜底进热榜页保留。
+- **空白区域**：两个 widget 都改用 `GlanceAppWidget.SizeMode.Responsive`，`provideContent` 里读取 `LocalSize.width` 后按 widget 宽度分档：Compact `<230dp` 渲染 3 条，Medium `<300dp` 渲染 5 条，Expanded `>=300dp` 渲染 8 条并双列。列表容器与每个 item 都加 `defaultWeight()`，让条目均分 header 以下剩余高度；行间距仍保留 6dp。
+- **已有实例更新**：`HotTopicWidgetWorker` 在 App 打开时仍用 REPLACE 强制刷新一次，`HotTopicWidgetUpdater.updateAll` 会分别查窄版/宽版 Glance id 并 `update`，因此安装新包后打开 App 即可推送新 RemoteViews。
+- **OriginOS「原子组件」确认项**：真机反馈 widget 添加成功但“原子组件”区域看不到。判断为 vivo OriginOS 生态位限制：第三方标准 AppWidget 只进入“应用挂件/桌面小部件”选择器，不能冒充 vivo 原子组件；这不按缺陷修改。
+- **测试补充**：缓存/预览单测扩展到 6 条，新增 Compact/Medium/Expanded 分档断言和 `SizeMode.Responsive` 三个槽位（180/280/360 × 150dp）断言。

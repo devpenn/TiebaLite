@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
+import androidx.compose.ui.unit.DpSize
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -18,6 +19,7 @@ import androidx.glance.ImageProvider
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
@@ -33,6 +35,7 @@ import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
+import androidx.glance.LocalSize
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -55,7 +58,10 @@ import java.util.Locale
  */
 abstract class HotTopicWidgetBase internal constructor(
     private val previewTopics: List<HotTopicWidgetTopic>,
+    private val previewWideLayout: Boolean,
 ) : GlanceAppWidget() {
+
+    override val sizeMode: SizeMode = SizeMode.Responsive(RESPONSIVE_SIZES)
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appContext = context.applicationContext
@@ -67,12 +73,13 @@ abstract class HotTopicWidgetBase internal constructor(
         HotTopicWidgetRefresher.refreshAfterFirstFrame(appContext)
 
         provideContent {
+            val widthClass = HotTopicWidthSizeClass.fromWidth(LocalSize.current.width)
             HotTopicWidgetContent(
                 context = context,
-                topics = cache.displayLimit(displayCount),
+                topics = cache.displayLimit(widthClass.displayCount),
                 updatedAt = updatedAtLabel,
                 openAction = openAction(context),
-                wideLayout = wideLayout,
+                wideLayout = widthClass >= HotTopicWidthSizeClass.Expanded,
             )
         }
     }
@@ -88,34 +95,32 @@ abstract class HotTopicWidgetBase internal constructor(
                 topics = previewTopics,
                 updatedAt = PREVIEW_TIME_LABEL,
                 openAction = null,
-                wideLayout = wideLayout,
+                wideLayout = previewWideLayout,
             )
         }
     }
-
-    protected abstract val displayCount: Int
-    protected abstract val wideLayout: Boolean
 
     private fun openAction(context: Context): Action =
         actionStartActivity(hotPageIntent(context))
 
     companion object {
         internal const val PREVIEW_TIME_LABEL = "12:00"
+        internal val RESPONSIVE_SIZES = setOf(
+            DpSize(180.dp, 150.dp),
+            DpSize(280.dp, 150.dp),
+            DpSize(360.dp, 150.dp),
+        )
     }
 }
 
-class HotTopicWidget : HotTopicWidgetBase(HotTopicWidgetPreview.narrowTopics()) {
-    override val displayCount: Int get() = HotTopicWidgetRefresher.NARROW_ROW_COUNT
-    override val wideLayout: Boolean get() = false
+class HotTopicWidget : HotTopicWidgetBase(HotTopicWidgetPreview.narrowTopics(), previewWideLayout = false) {
 }
 
 class HotTopicWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = HotTopicWidget()
 }
 
-class HotTopicWidgetWide : HotTopicWidgetBase(HotTopicWidgetPreview.wideTopics()) {
-    override val displayCount: Int get() = HotTopicWidgetRefresher.WIDE_ROW_COUNT
-    override val wideLayout: Boolean get() = true
+class HotTopicWidgetWide : HotTopicWidgetBase(HotTopicWidgetPreview.wideTopics(), previewWideLayout = true) {
 }
 
 class HotTopicWidgetWideReceiver : GlanceAppWidgetReceiver() {
@@ -124,7 +129,8 @@ class HotTopicWidgetWideReceiver : GlanceAppWidgetReceiver() {
 
 internal object HotTopicWidgetRefresher {
 
-    const val NARROW_ROW_COUNT = 5
+    const val COMPACT_ROW_COUNT = 3
+    const val MEDIUM_ROW_COUNT = 5
     const val WIDE_ROW_COUNT = 8
     const val WIDE_COLUMN_ROW_COUNT = 4
     const val refreshInterval = 45 * 60 * 1000L
@@ -174,6 +180,42 @@ internal fun hotPageIntent(context: Context): Intent =
         data = "tblite://hot_page".toUri()
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
     }
+
+internal fun topicIntent(context: Context, topic: HotTopicWidgetTopic): Intent =
+    when {
+        topic.threadId != 0L -> Intent(
+            Intent.ACTION_VIEW,
+            "com.baidu.tieba://unidispatch/pb?tid=${topic.threadId}".toUri(),
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
+        topic.topicId != 0L -> Intent(
+            Intent.ACTION_VIEW,
+            "tblite://topic?topicId=${topic.topicId}&topicName=${java.net.URLEncoder.encode(topic.name, "UTF-8")}".toUri(),
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
+        else -> hotPageIntent(context)
+    }
+
+internal enum class HotTopicWidthSizeClass {
+    Compact,
+    Medium,
+    Expanded;
+
+    val displayCount: Int
+        get() = when (this) {
+            Compact -> HotTopicWidgetRefresher.COMPACT_ROW_COUNT
+            Medium -> HotTopicWidgetRefresher.MEDIUM_ROW_COUNT
+            Expanded -> HotTopicWidgetRefresher.WIDE_ROW_COUNT
+        }
+
+    companion object {
+        fun fromWidth(width: androidx.compose.ui.unit.Dp): HotTopicWidthSizeClass = when {
+            width < 230.dp -> Compact
+            width < 300.dp -> Medium
+            else -> Expanded
+        }
+    }
+}
 
 /** 缓存只保存时间戳，展示文本在渲染时按设备时区生成。 */
 internal fun formatUpdatedAt(
@@ -258,7 +300,10 @@ internal fun HotTopicWidgetContent(
             } else {
                 if (wideLayout) {
                     val columns = topics.chunked(HotTopicWidgetRefresher.WIDE_COLUMN_ROW_COUNT)
-                    Row(modifier = GlanceModifier.fillMaxWidth()) {
+                    Row(
+                        modifier = GlanceModifier.fillMaxWidth()
+                            .defaultWeight(),
+                    ) {
                         columns.forEachIndexed { columnIndex, columnTopics ->
                             if (columnIndex > 0) {
                                 Spacer(modifier = GlanceModifier.width(10.dp))
@@ -270,18 +315,28 @@ internal fun HotTopicWidgetContent(
                                         topic = topic,
                                         rank = columnIndex * HotTopicWidgetRefresher.WIDE_COLUMN_ROW_COUNT +
                                             index + 1,
+                                        modifier = GlanceModifier.defaultWeight(),
+                                        action = actionStartActivity(topicIntent(context, topic)),
                                     )
                                 }
                             }
                         }
                     }
                 } else {
-                    Column(modifier = GlanceModifier.fillMaxWidth()) {
+                    Column(
+                        modifier = GlanceModifier.fillMaxWidth()
+                            .defaultWeight(),
+                    ) {
                         topics.forEachIndexed { index, topic ->
                             if (index > 0) {
                                 Spacer(modifier = GlanceModifier.height(6.dp))
                             }
-                            TopicRow(topic = topic, rank = index + 1)
+                            TopicRow(
+                                topic = topic,
+                                rank = index + 1,
+                                modifier = GlanceModifier.defaultWeight(),
+                                action = actionStartActivity(topicIntent(context, topic)),
+                            )
                         }
                     }
                 }
@@ -291,9 +346,16 @@ internal fun HotTopicWidgetContent(
 }
 
 @Composable
-private fun TopicRow(topic: HotTopicWidgetTopic, rank: Int) {
+private fun TopicRow(
+    topic: HotTopicWidgetTopic,
+    rank: Int,
+    modifier: GlanceModifier,
+    action: Action,
+) {
     Row(
-        modifier = GlanceModifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(action),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

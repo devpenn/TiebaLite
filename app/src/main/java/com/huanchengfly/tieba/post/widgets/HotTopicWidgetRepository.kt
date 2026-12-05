@@ -67,9 +67,10 @@ internal suspend fun fetchWidgetTopics(maxCount: Int): List<HotTopicWidgetTopic>
         HotTopicWidgetTopic(it.topic_name, it.discuss_num, it.topic_tid, it.topic_id)
     }
     val fromList = data?.topic_list.orEmpty().map {
+        // topicList 响应的 NewTopicList 只带 topic_id；主榜条目回落话题详情。
         HotTopicWidgetTopic(it.topic_name, it.discuss_num, 0L, it.topic_id)
     }
-    // 与原实现一致：主榜 topic_list 优先，topic_bang 只用于补齐可直跳帖子的条目。
+    // topic_bang 保留 topic_tid；有 tid 直跳帖子详情，无 tid 回落话题详情。
     val merged = fromList + fromBang
     return merged.distinctBy { it.topicId.takeIf { id -> id != 0L } ?: it.name }
         .filter { it.name.isNotBlank() }
