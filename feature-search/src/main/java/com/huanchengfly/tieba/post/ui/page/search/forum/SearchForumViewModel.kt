@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.page.search.forum
 
+import android.util.Log
 import androidx.compose.runtime.Stable
 import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.api.models.SearchForumBean
@@ -35,6 +36,8 @@ class SearchForumViewModel @Inject constructor() :
 
     private object SearchForumPartialChangeProducer :
         PartialChangeProducer<SearchForumUiIntent, SearchForumPartialChange, SearchForumUiState> {
+        private const val TAG = "SearchForumViewModel"
+
         @OptIn(ExperimentalCoroutinesApi::class)
         override fun toPartialChangeFlow(intentFlow: Flow<SearchForumUiIntent>): Flow<SearchForumPartialChange> =
             merge(
@@ -54,7 +57,10 @@ class SearchForumViewModel @Inject constructor() :
                     )
                 }
                 .onStart { emit(SearchForumPartialChange.Refresh.Start) }
-                .catch { emit(SearchForumPartialChange.Refresh.Failure(it)) }
+                .catch {
+                    Log.e(TAG, "search forum refresh failed keyword=$keyword", it)
+                    emit(SearchForumPartialChange.Refresh.Failure(it))
+                }
     }
 }
 

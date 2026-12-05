@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.page.search.user
 
+import android.util.Log
 import androidx.compose.runtime.Stable
 import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.api.models.SearchUserBean
@@ -36,6 +37,8 @@ class SearchUserViewModel @Inject constructor() :
 
     private object SearchUserPartialChangeProducer :
         PartialChangeProducer<SearchUserUiIntent, SearchUserPartialChange, SearchUserUiState> {
+        private const val TAG = "SearchUserViewModel"
+
         @OptIn(ExperimentalCoroutinesApi::class)
         override fun toPartialChangeFlow(intentFlow: Flow<SearchUserUiIntent>): Flow<SearchUserPartialChange> =
             merge(
@@ -55,7 +58,10 @@ class SearchUserViewModel @Inject constructor() :
                     )
                 }
                 .onStart { emit(SearchUserPartialChange.Refresh.Start) }
-                .catch { emit(SearchUserPartialChange.Refresh.Failure(it)) }
+                .catch {
+                    Log.e(TAG, "search user refresh failed keyword=$keyword", it)
+                    emit(SearchUserPartialChange.Refresh.Failure(it))
+                }
     }
 }
 

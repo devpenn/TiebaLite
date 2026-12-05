@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.page.search.thread
 
+import android.util.Log
 import androidx.compose.runtime.Stable
 import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.api.models.SearchThreadBean
@@ -36,6 +37,8 @@ class SearchThreadViewModel @Inject constructor() :
 
     private object SearchThreadPartialChangeProducer :
         PartialChangeProducer<SearchThreadUiIntent, SearchThreadPartialChange, SearchThreadUiState> {
+        private const val TAG = "SearchThreadViewModel"
+
         @OptIn(ExperimentalCoroutinesApi::class)
         override fun toPartialChangeFlow(intentFlow: Flow<SearchThreadUiIntent>): Flow<SearchThreadPartialChange> =
             merge(
@@ -57,7 +60,10 @@ class SearchThreadViewModel @Inject constructor() :
                     )
                 }
                 .onStart { emit(SearchThreadPartialChange.Refresh.Start) }
-                .catch { emit(SearchThreadPartialChange.Refresh.Failure(it)) }
+                .catch {
+                    Log.e(TAG, "search thread refresh failed keyword=$keyword sortType=$sortType", it)
+                    emit(SearchThreadPartialChange.Refresh.Failure(it))
+                }
 
         private fun SearchThreadUiIntent.LoadMore.producePartialChange(): Flow<SearchThreadPartialChange.LoadMore> =
             TiebaApi.getInstance().searchThreadFlow(keyword, page + 1, sortType)
@@ -70,7 +76,10 @@ class SearchThreadViewModel @Inject constructor() :
                     )
                 }
                 .onStart { emit(SearchThreadPartialChange.LoadMore.Start) }
-                .catch { emit(SearchThreadPartialChange.LoadMore.Failure(it)) }
+                .catch {
+                    Log.e(TAG, "search thread load more failed keyword=$keyword page=${page + 1} sortType=$sortType", it)
+                    emit(SearchThreadPartialChange.LoadMore.Failure(it))
+                }
 
     }
 }
