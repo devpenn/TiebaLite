@@ -242,3 +242,10 @@ fun SubPostList.getContentText(threadAuthorId: Long? = null): AnnotatedString {
 
     return userNameString + contentStrings.reduce { acc, annotatedString -> acc + annotatedString }
 }
+
+@OptIn(ExperimentalTextApi::class)
+fun SubPostList.getContentOnlyText(): AnnotatedString {
+    return content.renders
+        .map { it.toAnnotationString() }
+        .fold(AnnotatedString("")) { accumulated, part -> accumulated + part }
+}
