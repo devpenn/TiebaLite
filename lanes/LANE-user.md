@@ -24,3 +24,7 @@ feature-user 已接 core 与 Destinations KSP `featureUser`；空导出列表在
 4. user 专属资源随迁；权限请求若依赖 app 弹窗，建接口记录「待总控绑定」。
 ## 纪律 / 完成标准
 通用纪律；三道门全绿；报告追加；不合并不 push。
+
+## u1 执行状态（2026-12-05）
+- 已完成契约适配、双目的地导出、FeatureRoutes 跨域跳转与资源去重；三道门全绿。
+- 待总控：删除 app 旧包路径 `UserDestinationCompatibility.kt`，并在宿主绑定 `EditProfileHostRuntime`。
