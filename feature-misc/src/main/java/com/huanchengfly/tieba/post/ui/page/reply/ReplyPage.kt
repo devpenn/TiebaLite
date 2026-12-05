@@ -27,7 +27,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeightIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
@@ -530,7 +530,7 @@ internal fun ReplyPageContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp)
-                    .requiredHeightIn(min = minResult, max = maxResult)
+                    .heightIn(min = minResult, max = maxResult)
                     .verticalScroll(textFieldScrollState)
             ) {
                 AndroidView(
@@ -577,7 +577,7 @@ internal fun ReplyPageContent(
 //                modifier = Modifier
 //                    .fillMaxWidth()
 //                    .padding(16.dp)
-//                    .requiredHeightIn(min = minResult, max = maxResult)
+//                    .heightIn(min = minResult, max = maxResult)
 //                    .focusRequester(focusRequester)
 //                    .verticalScroll(textFieldScrollState)
 //                    .onFocusChanged {
