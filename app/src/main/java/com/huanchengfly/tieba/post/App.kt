@@ -59,6 +59,7 @@ import com.huanchengfly.tieba.post.api.models.protos.ProtoTextRuntime
 import com.huanchengfly.tieba.post.api.models.protos.plainText
 import com.huanchengfly.tieba.post.models.PhotoPathRuntime
 import com.huanchengfly.tieba.post.utils.CoreIoRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.HostActionRuntime
 import com.huanchengfly.tieba.post.ui.widgets.compose.ImageRuntime
 import com.huanchengfly.tieba.post.HostDisplayRuntime
 import com.huanchengfly.tieba.post.utils.FileUtil
@@ -150,7 +151,10 @@ class App : Application(), SketchFactory {
         }
         ProtoTextRuntime.registerEmoticon = { id, name -> EmoticonManager.registerEmoticon(id, name) }
         ProtoTextRuntime.plainText = { contents -> contents.plainText }
-        AccountRuntime.authGateway = AccountAuthGatewayBridge()
+        HostActionRuntime.copyText = { context, text -> TiebaUtil.copyText(context, text) }
+        HostActionRuntime.shareText = { context, text, title -> TiebaUtil.shareText(context, text, title) }
+        HostActionRuntime.startSign = { context -> TiebaUtil.startSign(context) }
+                AccountRuntime.authGateway = AccountAuthGatewayBridge()
         CrashUtil.CrashHandler.getInstance().init(this)
         warmUpDataStore()
         ClientUtils.init(this)

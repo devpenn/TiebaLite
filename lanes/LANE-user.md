@@ -10,7 +10,14 @@
 同 main lane。
 ## 基座已预接线
 feature-user 已接 core 与 Destinations KSP `featureUser`；空导出列表在 `com.huanchengfly.tieba.post.feature.user.navigation`；`:app` 已聚合。
+## 基座 v2 新增
+- Prefs DSL/TextPref、PhotoViewData/PicItem、TiebaApi facade、ImageRuntime、Permission/Photo 宿主 bridge、BlockManager 已落地。
+- feature-user 依赖已补齐 Compose/Material/icons、Lottie、ConstraintLayout、SystemUIBarsTweaker、Sketch。
+- user 资源已预复制 51 strings、2 drawables、2 raw。u1 保留成果已 rebase；继续迁移时切 `FeatureUserR.*` 并删除 app 重复资源。
+- EditProfileActivity 依赖 PhotoPathRuntime/CoreIoRuntime/ImageRuntime 绑定，无需 import :app。
+
 ## 任务
+0. 宿主动作不得 import `:app`：复制/分享/举报/签到改 `HostActionRuntime.copy/share/report/sign`。
 1. 10 个 user 文件迁移，含 `EditProfileActivity`；manifest 注册不改。
 2. 2 个目的地精确迁移：`UserProfilePage`、`FollowListPage`。
 3. 填充 `FeatureUserDestinations`；跨域只用路由契约。

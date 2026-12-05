@@ -6,12 +6,21 @@
 - `app/src/main/java/com/huanchengfly/tieba/post/ui/page/thread/**`
 - `app/src/main/java/com/huanchengfly/tieba/post/repository/PbPageRepository.kt`
 - `feature-thread/**`
+- `app/src/main/res/values/strings.xml`（仅删除本域已迁条目）
+- `app/src/main/res/drawable/**`、`raw/**`、`layout/**`（仅删除本域已迁文件）
 - `lanes/LANE-thread.md`
 ## 共享禁区
 同 main lane。
 ## 基座已预接线
 feature-thread 已接 core 与 Destinations KSP `featureThread`；空导出列表在 `com.huanchengfly.tieba.post.feature.thread.navigation`；`:app` 已聚合。proto、PbPage repository、BlockManager 前置适配完成。
+## 基座 v2 新增
+- ThreadInfo 快照契约保留：core-ui `ThreadRouteRequest.threadInfo` + `RouteRuntime.navigateThread`，宿主绑定生成 ThreadPageDestination。
+- SharedCompose/FeedCard/PbContentRender/BlockManager/TiebaApi facade 均已落地。
+- thread 资源已预复制 52 strings、1 raw；迁页时 app `R.*` 切 `FeatureThreadR.*`，完成后删除 app 重复资源。
+- 依赖已补齐 Compose/Material/icons、Lottie、ConstraintLayout、SystemUIBarsTweaker、Sketch。
+
 ## 任务
+0. 宿主动作不得 import `:app`：复制/分享/举报/签到改 `HostActionRuntime.copy/share/report/sign`。
 1. `ThreadPage`/`ThreadViewModel` 与 `PbPageRepository` 迁移；不做巨型文件拆分。
 2. 仅迁移 `ThreadPage` 目的地；填充 `FeatureThreadDestinations`。
 3. 复杂参数仍走 `ThreadPage` generated destination；跨 feature 调用必须经 RouteRuntime。

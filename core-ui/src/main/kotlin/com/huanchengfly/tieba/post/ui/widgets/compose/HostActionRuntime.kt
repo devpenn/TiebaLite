@@ -1,0 +1,17 @@
+package com.huanchengfly.tieba.post.ui.widgets.compose
+
+import android.content.Context
+
+/** Host-only user actions exposed to feature modules without reverse dependencies. */
+object HostActionRuntime {
+    var copyText: (Context, String) -> Unit = { _, _ -> }
+    var shareText: (Context, String, String?) -> Unit = { _, _, _ -> }
+    var startSign: (Context) -> Unit = {}
+    var reportPost: (Context, String, (String) -> Unit) -> Unit = { _, _, _ -> }
+
+    fun copy(context: Context, text: String) = copyText(context, text)
+    fun share(context: Context, text: String, title: String? = null) = shareText(context, text, title)
+    fun sign(context: Context) = startSign(context)
+    fun report(context: Context, postId: String, onReportUrl: (String) -> Unit) =
+        reportPost(context, postId, onReportUrl)
+}

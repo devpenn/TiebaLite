@@ -6,6 +6,8 @@
 - `app/src/main/java/com/huanchengfly/tieba/post/ui/page/forum/**`
 - `app/src/main/java/com/huanchengfly/tieba/post/repository/{FrsPageRepository.kt,GeneralTabListRepository.kt}`
 - `feature-forum/**`
+- `app/src/main/res/values/strings.xml`（仅删除本域已迁条目）
+- `app/src/main/res/drawable/**`、`raw/**`、`layout/**`（仅删除本域已迁文件）
 - `lanes/LANE-forum.md`
 ## 共享禁区
 同 main lane：共享配置、core、其他 feature、`:app` 其他文件。
@@ -14,7 +16,15 @@
 - `feature-forum/src/main/java/com/huanchengfly/tieba/post/feature/forum/navigation/FeatureForumDestinations.kt` 当前为空，合并后必须填充。
 - proto 已在 `:core-proto` 生成，包路径不变；SearchThreadBean/ForumGuideBean 等模型已下沉。
 - FrsPage/GeneralTabList/PbPage repository 已完成 proto smart-cast 快照适配。
+## 基座 v2 新增
+- SharedCompose、PbContentRender、FeatureRoutes thread/subPosts/reply、RouteRuntime ThreadInfo 快照回调、BlockManager、TiebaApi core facade 均已落地。
+- forum 页面跨域跳转必须改 `RouteRuntime.navigateThread/navigateSubPosts/navigateReply/navigateUserProfile/navigateWeb`；禁止 generated destination import。
+- forum 资源已预复制 46 strings；迁页后 app `R.*` 切 `FeatureForumR.*`，并删除对应 app 重复资源。
+- 依赖已补齐 Compose/Material/icons、Lottie、ConstraintLayout、SystemUIBarsTweaker、Sketch。
+- FrsPage/GeneralTabList repository 仍可按旧任务随迁；当前只依赖 core/API。
+
 ## 任务
+0. 宿主动作不得 import `:app`：复制/分享/举报/签到改 `HostActionRuntime.copy/share/report/sign`。
 1. 12 个 forum 页面/ViewModel 与两个 forum 单域 repository 随迁。
 2. 4 个目的地精确迁移：`ForumPage`、`ForumDetailPage`、`ForumRuleDetailPage`、`ForumSearchPostPage`。
 3. 填充 `FeatureForumDestinations`；跨域导航只用 `FeatureRoutes` / `RouteRuntime`。

@@ -653,3 +653,22 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 
 **lanes/ 可派发：6 条 P8 feature lane 已就绪。**
 执行顺序：main → forum → user → search → misc → thread（thread 最后单独）；分支建议仍为 `feature/refactor-lane-m1/f1/u1/s1/x1/t-thread`。P7/API 治理、proto/network 收敛、Lane A 模型收敛与 HotTopicBean 访问器全部完成，API-heavy feature lane 的前置阻塞已解除。编排者可创建 worktree 后填入任务书路径并派发；合并后由总控收口 `AggregatedNavGraphs` 与六域导航导出。
+
+## P8 基座 v2 收口（2026-12-05）
+
+### 变换内容
+1. 共享 Compose 物理下沉：NetworkImage、Card/FeedCard、LoadMore、PullToRefresh、UserHeader、Chip、Block、Grid、Lists、EmoticonText、ListMenuItem、VerticalGrid、SearchBox/SearchThreadList 及 rich-text/video closure；原 app 实现已移除。
+2. 共享模型与偏好组件：PhotoViewData/PicItem、PbContentRender、PhotoView helper、Prefs DSL/widgets（含 TextPref）进入 core-ui。
+3. API 接线：15 个 domain contract、`ApiResult`、错误扩展、`NetworkRuntime`、`TiebaApi` core facade 进入 core-api；app 保留 Hilt `TiebaApiModule` 绑定 `MixedTiebaApiImpl` 并同步 `TiebaApi.bind`，Hilt 注入语义不变。
+4. 宿主 runtime：HostDisplayRuntime、ImageRuntime、CoreIoRuntime、PhotoPathRuntime、ProtoTextRuntime、HostActionRuntime、LocalNotification/DevicePosture 契约进入 core；MainActivity/App 负责绑定。
+5. Utils 终裁：BlockManager 进 core-data，配合 ProtoTextRuntime；copy/share/sign/report 是宿主能力，经 `HostActionRuntime` 暴露；PermissionUtils/ThemeUtil/FileUtil/ImageUtil 保持宿主实现，仅通过 runtime bridge 暴露能力，避免 core 反向依赖。
+6. 资源策略：六域专属 strings/drawable/raw/layout 已按源码引用预复制到 feature res；lane 迁页时切各自 `R` 并删除 app 重复项，避免与进行中 lane 合并冲突。
+7. 路由契约：FeatureRoutes 补 thread/subPosts/reply 与复杂 primitive overload；修正 web fallback；RouteRuntime 保留 ThreadInfo 快照参数，宿主直接绑定 ThreadPageDestination，不降级重载。
+8. 导航聚合：root start route 迁移前回落 app start，迁移后固定匹配 FeatureRoutes.MAIN 的 featureMain 目的地。
+9. 六个 feature 模块补齐 Compose/Material/icons、Lottie、ConstraintLayout、SystemUIBarsTweaker、Sketch 等构建依赖。
+
+### lane 分支处置
+`feature/refactor-lane-m1`、`feature/refactor-lane-u1` 已 rebase 到新主线；search/forum 无提交，重派时重建。
+
+### 自验
+`assembleDebug`、`assembleRelease`、`testDebugUnitTest` 见下方最终三道门记录；本段变更已通过多次 clean compile 后执行最终门。

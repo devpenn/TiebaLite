@@ -106,6 +106,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.DialogPositiveButton
 import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
 import com.huanchengfly.tieba.post.ui.widgets.compose.AppUpdaterHost
+import com.huanchengfly.tieba.post.ui.widgets.compose.HostActionRuntime
 import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
 import com.huanchengfly.tieba.post.utils.AppUpdater
 import com.huanchengfly.tieba.post.utils.AccountUtil
@@ -529,6 +530,16 @@ class MainActivityV2 : BaseComposeActivity() {
                 }
                 RouteRuntime.onNavigateWeb = { url, title ->
                     navController.toDestinationsNavigator().navigate(WebViewPageDestination(url))
+                }
+                HostActionRuntime.copyText = { context, text -> TiebaUtil.copyText(context, text) }
+                HostActionRuntime.shareText = { context, text, title -> TiebaUtil.shareText(context, text, title) }
+                HostActionRuntime.startSign = { context -> TiebaUtil.startSign(context) }
+                HostActionRuntime.reportPost = { context, postId, onUrl ->
+                    val destinationsNavigator = navController.toDestinationsNavigator()
+                    TiebaUtil.reportPost(context, destinationsNavigator, postId) { url ->
+                        destinationsNavigator.navigate(WebViewPageDestination(url))
+                        onUrl(url)
+                    }
                 }
                 RouteRuntime.onNavigateUserProfile = { uid ->
                     navController.toDestinationsNavigator().navigate(UserProfilePageDestination(uid))

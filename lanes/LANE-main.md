@@ -8,6 +8,8 @@
 - `app/src/main/java/com/huanchengfly/tieba/post/ui/page/main/**`
 - `app/src/main/java/com/huanchengfly/tieba/post/repository/PersonalizedRepository.kt`
 - `feature-main/**`
+- `app/src/main/res/values/strings.xml`（仅删除本域已迁条目）
+- `app/src/main/res/drawable/**`、`raw/**`、`layout/**`（仅删除本域已迁文件）
 - `lanes/LANE-main.md`
 ## 共享禁区（即使需要也不许改，记「待总控处理」）
 `settings.gradle.kts`、`libs.versions.toml`、`build-logic/**`、`:app` 其他文件、`:core-*`、其他 `feature-*`。
@@ -16,7 +18,15 @@
 - `feature-main/src/main/java/com/huanchengfly/tieba/post/feature/main/navigation/FeatureMainDestinations.kt` 当前为空列表，合并后必须填充。
 - `:app` 已依赖并聚合 `featureMainDestinations`；禁止 lane 改 `:app`。
 - 已下沉：StringUtil/DateTimeUtils/HistoryUtil/FollowedForumsCache、SearchThreadBean、BackHandler/LazyLoad、FeatureRoutes。
+## 基座 v2 新增
+- SharedCompose/FeedCard/NetworkImage/SearchBox/SearchThreadList/Prefs DSL/TextPref、PhotoViewData/PicItem、MainHostRuntime、FeatureRoutes 全量、RouteRuntime ThreadInfo 回调均已落地。
+- feature-main 资源已预复制：54 strings、12 drawables、1 raw。页面迁移时把 app `R.*` 切 `FeatureMainR.*`；迁移完成后删除本域重复的 app 资源文件。
+- `AggregatedNavGraphs.startRoute` 已固定匹配 `FeatureRoutes.MAIN` 的 featureMain 目的地。
+- 依赖已补：Compose/Material/icons、Lottie、ConstraintLayout、SystemUIBarsTweaker、Sketch。
+- m1 保留成果已 rebase 到新主线；请在新基线上继续，而非回退移动成果。
+
 ## 任务
+0. 宿主动作不得 import `:app`：复制/分享/举报/签到改 `HostActionRuntime.copy/share/report/sign`。
 1. 18 个 `ui/page/main/**` Kotlin 文件与 `PersonalizedRepository.kt` `git mv` 到 `:feature-main` 同包路径。
 2. 精确迁移 3 个目的地：`MainPage`、`NotificationsPage`、`HotPage`（不是 ExplorePage）。
 3. 更新 `FeatureMainDestinations.kt`，把 3 个 generated destination 加入列表。
