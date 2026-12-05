@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.page.main.notifications.list
 
+import android.util.Log
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.util.fastMap
@@ -60,6 +61,8 @@ class AtMeListViewModel @Inject constructor() : NotificationsListViewModel() {
 }
 
 private class NotificationsListPartialChangeProducer(private val type: NotificationsType) : PartialChangeProducer<NotificationsListUiIntent, NotificationsListPartialChange, NotificationsListUiState> {
+    private val tag = "NotificationsListViewModel"
+
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun toPartialChangeFlow(intentFlow: Flow<NotificationsListUiIntent>): Flow<NotificationsListPartialChange> =
         merge(
@@ -83,7 +86,10 @@ private class NotificationsListPartialChangeProducer(private val type: Notificat
             )
         }
             .onStart { emit(NotificationsListPartialChange.Refresh.Start) }
-            .catch { emit(NotificationsListPartialChange.Refresh.Failure(it)) }
+            .catch {
+                Log.e(tag, "notifications refresh failed type=$type", it)
+                emit(NotificationsListPartialChange.Refresh.Failure(it))
+            }
 
     private fun NotificationsListUiIntent.LoadMore.produceLoadMorePartialChange() =
         (when (type) {
@@ -102,7 +108,10 @@ private class NotificationsListPartialChangeProducer(private val type: Notificat
             )
         }
             .onStart { emit(NotificationsListPartialChange.LoadMore.Start) }
-            .catch { emit(NotificationsListPartialChange.LoadMore.Failure(currentPage = page, error = it)) }
+            .catch {
+                Log.e(tag, "notifications load more failed type=$type page=$page", it)
+                emit(NotificationsListPartialChange.LoadMore.Failure(currentPage = page, error = it))
+            }
 }
 
 enum class NotificationsType {
