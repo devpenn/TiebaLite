@@ -44,62 +44,56 @@ object PbPageRepository {
                 mark = if (from == ThreadPageFrom.FROM_STORE) 1 else 0,
                 lastPostId = lastPostId
             )
-            .map { response ->
-                if (response.data_ == null) {
-                    throw TiebaUnknownException
-                }
-                if (response.data_.post_list.isEmpty()) {
-                    throw EmptyDataException
-                }
-                if (
-                    response.data_.page == null
-                    || response.data_.thread?.author == null
-                    || response.data_.forum == null
-                    || response.data_.anti == null
-                ) {
-                    throw TiebaUnknownException
-                }
-                val userList = response.data_.user_list
-                val postList = response.data_.post_list.map {
-                    val author = it.author
+                        .map { response ->
+                val data = requireNotNull(response.data_) { throw TiebaUnknownException }
+                if (data.post_list.isEmpty()) throw EmptyDataException
+                val page = requireNotNull(data.page) { throw TiebaUnknownException }
+                val thread = requireNotNull(data.thread) { throw TiebaUnknownException }
+                val author = requireNotNull(thread.author) { throw TiebaUnknownException }
+                val forum = requireNotNull(data.forum) { throw TiebaUnknownException }
+                requireNotNull(data.anti) { throw TiebaUnknownException }
+                val userList = data.user_list
+                val postList = data.post_list.map {
+                    val postAuthor = it.author
                         ?: userList.first { user -> user.id == it.author_id }
-                    it.copy(
-                        author_id = author.id,
-                        author = it.author
-                            ?: userList.first { user -> user.id == it.author_id },
-                        from_forum = response.data_.forum,
-                        tid = response.data_.thread.id,
-                        sub_post_list = it.sub_post_list?.copy(
-                            sub_post_list = it.sub_post_list.sub_post_list.map { subPost ->
-                                subPost.copy(
-                                    author = subPost.author
-                                        ?: userList.first { user -> user.id == subPost.author_id }
-                                )
-                            }
-                        ),
-                        origin_thread_info = OriginThreadInfo(
-                            author = response.data_.thread.author
+                    val subPostList = it.sub_post_list?.sub_post_list?.map { subPost ->
+                        subPost.copy(
+                            author = subPost.author
+                                ?: userList.first { user -> user.id == subPost.author_id }
                         )
+                    }
+                    it.copy(
+                        author_id = postAuthor.id,
+                        author = postAuthor,
+                        from_forum = forum,
+                        tid = thread.id,
+                        sub_post_list = subPostList?.let { list ->
+                            (it.sub_post_list ?: error("sub_post_list")).copy(sub_post_list = list)
+                        },
+                        origin_thread_info = OriginThreadInfo(author = author)
                     )
                 }
+                val fallbackFirstPost = data.first_floor_post
                 val firstPost = postList.firstOrNull { it.floor == 1 }
-                    ?: response.data_.first_floor_post?.copy(
-                        author_id = response.data_.thread.author.id,
-                        author = response.data_.thread.author,
-                        from_forum = response.data_.forum,
-                        tid = response.data_.thread.id,
-                        sub_post_list = response.data_.first_floor_post.sub_post_list?.copy(
-                            sub_post_list = response.data_.first_floor_post.sub_post_list.sub_post_list.map { subPost ->
+                    ?: fallbackFirstPost?.copy(
+                        author_id = author.id,
+                        author = author,
+                        from_forum = forum,
+                        tid = thread.id,
+                        sub_post_list = fallbackFirstPost.sub_post_list?.let { fallbackSubPostList ->
+                            fallbackSubPostList.copy(
+                                sub_post_list = fallbackSubPostList.sub_post_list.map { subPost ->
                                 subPost.copy(
                                     author = subPost.author
                                         ?: userList.first { user -> user.id == subPost.author_id }
                                 )
                             }
-                        )
+                            )
+                        }
                     )
 
                 response.copy(
-                    data_ = response.data_.copy(
+                    data_ = data.copy(
                         post_list = postList,
                         first_floor_post = firstPost,
                     )

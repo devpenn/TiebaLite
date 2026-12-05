@@ -96,9 +96,9 @@ class UserProfileViewModel @Inject constructor() :
             TiebaApi.getInstance()
                 .userProfileFlow(uid)
                 .map<ProfileResponse, UserProfilePartialChange.Refresh> {
-                    checkNotNull(it.data_)
-                    checkNotNull(it.data_.user)
-                    UserProfilePartialChange.Refresh.Success(it.data_.user)
+                    val data = requireNotNull(it.data_)
+                    val user = requireNotNull(data.user)
+                    UserProfilePartialChange.Refresh.Success(user)
                 }
                 .onStart { emit(UserProfilePartialChange.Refresh.Start) }
                 .catch { emit(UserProfilePartialChange.Refresh.Failure(it)) }

@@ -14,16 +14,16 @@ object PersonalizedRepository {
         TiebaApi.getInstance()
             .personalizedProtoFlow(loadType, page)
             .map { response ->
-                val liveThreadIds =
-                    response.data_?.thread_list?.filter { it.ala_info != null }?.map { it.id }
-                        ?: emptyList()
+                val data = response.data_
+                val liveThreadIds = data?.thread_list
+                    ?.filter { it.ala_info != null }
+                    ?.map { it.id }
+                    ?: emptyList()
                 response.copy(
-                    data_ = response.data_?.copy(
-                        thread_list = response.data_.thread_list.filter { !liveThreadIds.contains(it.id) },
-                        thread_personalized = response.data_.thread_personalized.filter {
-                            !liveThreadIds.contains(
-                                it.tid
-                            )
+                    data_ = data?.copy(
+                        thread_list = data.thread_list.filter { !liveThreadIds.contains(it.id) },
+                        thread_personalized = data.thread_personalized.filter {
+                            !liveThreadIds.contains(it.tid)
                         }
                     )
                 )

@@ -90,12 +90,12 @@ private object GeneralTabListPartialChangeProducer :
             lastThreadId = 0,
             isDefaultNavTab = navTabInfo.isDefault,
         ).map<GeneralTabListResponse, GeneralTabListPartialChange.FirstLoad> { response ->
-            if (response.data_ == null) throw TiebaUnknownException
-            val threadList = response.data_.general_list.map { ThreadItemData(it.wrapImmutable()) }
+            val data = requireNotNull(response.data_)
+            val threadList = data.general_list.map { ThreadItemData(it.wrapImmutable()) }
             GeneralTabListPartialChange.FirstLoad.Success(
                 threadList = threadList,
-                hasMore = response.data_.has_more == 1,
-                lastThreadId = response.data_.general_list.lastOrNull()?.id ?: 0,
+                hasMore = data.has_more == 1,
+                lastThreadId = data.general_list.lastOrNull()?.id ?: 0,
                 sortType = sortType,
             )
         }
@@ -116,12 +116,12 @@ private object GeneralTabListPartialChangeProducer :
             isDefaultNavTab = navTabInfo.isDefault,
             forceNew = true,
         ).map<GeneralTabListResponse, GeneralTabListPartialChange.Refresh> { response ->
-            if (response.data_ == null) throw TiebaUnknownException
-            val threadList = response.data_.general_list.map { ThreadItemData(it.wrapImmutable()) }
+            val data = requireNotNull(response.data_)
+            val threadList = data.general_list.map { ThreadItemData(it.wrapImmutable()) }
             GeneralTabListPartialChange.Refresh.Success(
                 threadList = threadList,
-                hasMore = response.data_.has_more == 1,
-                lastThreadId = response.data_.general_list.lastOrNull()?.id ?: 0,
+                hasMore = data.has_more == 1,
+                lastThreadId = data.general_list.lastOrNull()?.id ?: 0,
                 sortType = sortType,
             )
         }
@@ -141,13 +141,13 @@ private object GeneralTabListPartialChangeProducer :
             lastThreadId = lastThreadId,
             isDefaultNavTab = navTabInfo.isDefault,
         ).map<GeneralTabListResponse, GeneralTabListPartialChange.LoadMore> { response ->
-            if (response.data_ == null) throw TiebaUnknownException
-            val threadList = response.data_.general_list.map { ThreadItemData(it.wrapImmutable()) }
+            val data = requireNotNull(response.data_)
+            val threadList = data.general_list.map { ThreadItemData(it.wrapImmutable()) }
             GeneralTabListPartialChange.LoadMore.Success(
                 threadList = threadList,
-                hasMore = (response.data_.has_more == 1) && threadList.isNotEmpty(),
+                hasMore = (data.has_more == 1) && threadList.isNotEmpty(),
                 currentPage = currentPage + 1,
-                lastThreadId = response.data_.general_list.lastOrNull()?.id ?: lastThreadId,
+                lastThreadId = data.general_list.lastOrNull()?.id ?: lastThreadId,
             )
         }
             .onStart { emit(GeneralTabListPartialChange.LoadMore.Start) }

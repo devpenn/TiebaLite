@@ -135,17 +135,17 @@ object BlockManager {
         shouldBlockForum(forumName) ||
                 shouldBlock(title) || shouldBlock(abstractText) || shouldBlock(
             authorId.takeIf { it != 0L } ?: (author?.id ?: -1),
-            author?.name?.ifEmpty { author.nameShow })
+            author?.let { currentAuthor -> currentAuthor.name.ifEmpty { currentAuthor.nameShow } })
 
     fun Post.shouldBlock(): Boolean =
         shouldBlock(content.plainText) || shouldBlock(
             author_id.takeIf { it != 0L } ?: (author?.id ?: -1),
-            author?.name?.ifEmpty { author.nameShow })
+            author?.let { currentAuthor -> currentAuthor.name.ifEmpty { currentAuthor.nameShow } })
 
     fun SubPostList.shouldBlock(): Boolean =
         shouldBlock(content.plainText) || shouldBlock(
             author_id.takeIf { it != 0L } ?: (author?.id ?: -1),
-            author?.name?.ifEmpty { author.nameShow })
+            author?.let { currentAuthor -> currentAuthor.name.ifEmpty { currentAuthor.nameShow } })
 
     fun MessageListBean.MessageInfoBean.shouldBlock(): Boolean =
         shouldBlock(content.orEmpty()) || shouldBlock(

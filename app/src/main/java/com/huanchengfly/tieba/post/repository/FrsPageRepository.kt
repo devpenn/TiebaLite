@@ -36,7 +36,7 @@ object FrsPageRepository {
         return TiebaApi.getInstance().frsPage(forumName, page, loadType, sortType, goodClassifyId)
             .map { response ->
                 if (response.data_ == null) throw TiebaUnknownException
-                val data = response.data_
+                val data = requireNotNull(response.data_)
                 val threadList = attachAuthors(data.user_list, data.thread_list)
                     .filter { !App.INSTANCE.appPreferences.blockVideo || it.videoInfo == null }
                     .filter { it.ala_info == null } // 去他妈的直播
@@ -56,7 +56,7 @@ object FrsPageRepository {
             .threadList(forumId, forumName, page, sortType, threadIds)
             .map { response ->
                 if (response.data_ == null) throw TiebaUnknownException
-                val data = response.data_
+                val data = requireNotNull(response.data_)
                 val threadList = attachAuthors(data.user_list, data.thread_list)
                     .filter { !App.INSTANCE.appPreferences.blockVideo || it.videoInfo == null }
                     .filter { it.ala_info == null } // 去他妈的直播

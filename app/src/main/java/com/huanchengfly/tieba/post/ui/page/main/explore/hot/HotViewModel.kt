@@ -53,10 +53,11 @@ class HotViewModel @Inject constructor() :
         private fun produceLoadPartialChange(): Flow<HotPartialChange.Load> =
             TiebaApi.getInstance().hotThreadListFlow("all")
                 .map<HotThreadListResponse, HotPartialChange.Load> {
+                    val data = it.data_
                     HotPartialChange.Load.Success(
-                        it.data_?.topicList ?: emptyList(),
-                        it.data_?.hotThreadTabInfo ?: emptyList(),
-                        it.data_?.threadInfo ?: emptyList()
+                        data?.topicList ?: emptyList(),
+                        data?.hotThreadTabInfo ?: emptyList(),
+                        data?.threadInfo ?: emptyList()
                     )
                 }
                 .onStart { emit(HotPartialChange.Load.Start) }
@@ -65,9 +66,10 @@ class HotViewModel @Inject constructor() :
         private fun HotUiIntent.RefreshThreadList.producePartialChange(): Flow<HotPartialChange.RefreshThreadList> =
             TiebaApi.getInstance().hotThreadListFlow(tabCode)
                 .map<HotThreadListResponse, HotPartialChange.RefreshThreadList> {
+                    val data = it.data_
                     HotPartialChange.RefreshThreadList.Success(
                         tabCode,
-                        it.data_?.threadInfo ?: emptyList()
+                        data?.threadInfo ?: emptyList()
                     )
                 }
                 .onStart { emit(HotPartialChange.RefreshThreadList.Start(tabCode)) }
@@ -164,23 +166,24 @@ sealed interface HotPartialChange : PartialChange<HotUiState> {
             return map {
                 val threadInfo = it.get()
                 if (threadInfo.threadId == threadId) {
-                    if (threadInfo.agree != null) {
-                        if (hasAgree != threadInfo.agree.hasAgree) {
+                    val currentAgree = threadInfo.agree
+                    if (currentAgree != null) {
+                        if (hasAgree != currentAgree.hasAgree) {
                             if (hasAgree == 1) {
                                 threadInfo.copy(
                                     agreeNum = threadInfo.agreeNum + 1,
-                                    agree = threadInfo.agree.copy(
-                                        agreeNum = threadInfo.agree.agreeNum + 1,
-                                        diffAgreeNum = threadInfo.agree.diffAgreeNum + 1,
+                                    agree = currentAgree.copy(
+                                        agreeNum = currentAgree.agreeNum + 1,
+                                        diffAgreeNum = currentAgree.diffAgreeNum + 1,
                                         hasAgree = 1
                                     )
                                 )
                             } else {
                                 threadInfo.copy(
                                     agreeNum = threadInfo.agreeNum - 1,
-                                    agree = threadInfo.agree.copy(
-                                        agreeNum = threadInfo.agree.agreeNum - 1,
-                                        diffAgreeNum = threadInfo.agree.diffAgreeNum - 1,
+                                    agree = currentAgree.copy(
+                                        agreeNum = currentAgree.agreeNum - 1,
+                                        diffAgreeNum = currentAgree.diffAgreeNum - 1,
                                         hasAgree = 0
                                     )
                                 )

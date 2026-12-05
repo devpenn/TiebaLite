@@ -38,14 +38,15 @@ object GeneralTabListRepository {
             pn, sortType, lastThreadId, isDefaultNavTab
         ).map { response ->
             if (response.data_ == null) throw TiebaUnknownException
-            val userList = response.data_.user_list
-            val threadList = response.data_.general_list
+            val data = requireNotNull(response.data_)
+            val userList = data.user_list
+            val threadList = data.general_list
                 .map { threadInfo ->
                     threadInfo.copy(author = userList.find { it.id == threadInfo.authorId })
                 }
                 .filter { !App.INSTANCE.appPreferences.blockVideo || it.videoInfo == null }
                 .filter { it.ala_info == null }
-            response.copy(data_ = response.data_.copy(general_list = threadList))
+            response.copy(data_ = data.copy(general_list = threadList))
         }.onEach { lastResponse = it }
     }
 }
