@@ -568,7 +568,7 @@ settings 页面仍依赖尚未下沉的 `Dialogs`、`Toolbar`、`Avatars`、资�
 
 提交：`b47aa2ec refactor(settings): pure move settings surfaces and shared primitives`、`97d6878b fix(settings): adapt feature boundaries and host bridges`。
 
-## 当前状态
+## 当前状态（历史，已被文末最新状态覆盖）
 
 **等待 lane 派发：lanes/ 已就绪，共 6 条。**
 执行顺序：main → forum → user → search → misc → thread（thread 最后单独）。lane 分支建议：`feature/refactor-lane-m1/f1/u1/s1/x1/t-thread`。编排者创建 worktree 后把路径填入对应任务书即可派发；合并时总控按依赖序收口并统一更新 `:app` 聚合导航图。
@@ -607,6 +607,49 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 - Lane A 剩余 8 个白名单模型与 HotTopicBean 只读访问器未全部收敛。
 - 因此当前 lanes/ 只是预接线后的重派草稿；在上述 A2/A3 完成并由总控复核前，不进入派发。
 
-## API 收尾进度更新
+## API 收尾进度更新（历史，已被文末最新状态覆盖）
 
 `:core-network` 已承接 ApiResult、CallAdapter、converter、multipart、interceptors 与 protocol exception；`:app` 通过 `NetworkRuntime` 注入 UA/连通性/cookie/MD5/文案，保持行为入口不变。Retrofit domain interfaces 与 `RetrofitTiebaApi` 暂留 `:core-api` 消费侧。`ITiebaApi` 124 方法域拆分、Mixed impl 拆分、Lane A 剩余 8 模型/HotTopicBean 访问器仍未完成。当前不可声明 lanes/ 可派发。
+
+
+## API 域拆分收口（2026-12-05）
+
+### 变换内容
+
+1. **`ITiebaApi` 域拆分完成**：原 facade 现在只保留 15 个 domain contract 继承声明，直接方法数为 **0**。15 个 contract 分别是 ThreadStore、Message、Feed、Misc、Web、Search、AuthProfile、ForumInteraction、ForumPage、ForumProto、ThreadContent、PostPublish、UserAction、PbPage、UserProfile；`MixedTiebaApiImpl` 只做对应 `by` 委托聚合，Hilt `TiebaApi.getInstance()` 注入入口未改。
+2. **本轮新增切片**：ForumPageApi（9 方法）、WebApi（13 方法）、ForumProtoApi（8 方法）、FeedApi（7 方法）、MiscApi（getForumList/mSign/sync）、UserActionApi（拉黑读写），投票两个方法归入既有 PostPublishApi；每个逻辑切片独立 commit，拆分前先做模型闭包下沉。
+3. **共享模型/adapter 收敛**：本轮把 `ForumPageBean`、`SubFloorListBean`、`MediaAdapter`、`PicPageBean`、`ForumBean`、`StringToBooleanAdapter`、`VideoInfoAdapter`、`ZyqDefineAdapter`、`MessageListBean`、`MessageListAdapter`、`GetUserBlackInfoBean`、`PermissionListBean`、`ThreadStoreBean`、`SignResultBean` 全部 R100 迁入 `:core-api`。Lane A 报告的 8 个暂缓模型全部不再留在 `:app/api/models`。
+4. **跨模块 smart-cast 消费面收敛**：`OKSignWorker`、`ForumViewModel`、`NotificationsListPage`、`ThreadStoreViewModel`、`BlockManager` 改为局部快照/等价安全调用；只处理编译器跨模块 public-API 限制，不改变 null 判断顺序、业务分支、文案或协议参数。
+5. **HotTopic 只读访问器**：`TopicInfoRetBean` 与 `TopicInfoRetExtraBean` 补齐 Java getter，测试不再必须反射取 `extra` 等私有字段；字段与 JSON 序列化名不变。
+6. **release 阻塞修复**：`:core-network` 与 `:app` 曾残留同包同名 `api/Utils.kt`，debug 编译不暴露、R8 报 `UtilsKt` 重复。删除 `:app` 旧副本，保留 `:core-network` 的 `NetworkRuntime` 版本；行为入口不变。
+7. **ThreadStoreBean 注解收敛**：删除 `javax.annotation.concurrent.Immutable` 及 import。数据类与字段已是 immutable `val`，该 JSR-305 注解只带来额外 classpath 依赖；序列化与运行时行为不变。
+
+### 决策理由
+
+1. 接口切分按调用面/重载边界推进：先 ForumPage 最小域验证，再 Web（13 个 web/图片/举报方法一个重载族）、ForumProto（frs/thread/forum-detail/admin/history proto 族）、Feed/Home、Misc、UserAction；不在注释处盲切。
+2. 投票发布方法归 `PostPublishApi` 而不是 MiscApi，因为它与发帖/回贴是同一发布动作域；sync、一键签到、论坛列表是低频横向入口，先归 `MiscApi`，后续 feature lane 若证明单一域消费可再收敛。
+3. `FeedApi` 只保留个性化推荐、关注动态、热榜、话题榜；`getForumListFlow`/`mSign` 不混入 feed，避免通用层大杂烩。
+4. 模型下沉优先保持同包路径，调用点 import 无需变化；只有跨模块 smart-cast 失效时才在消费侧建局部快照，不把协议 DTO 改成可变可见性 hack。
+5. `:app` 旧 `Utils.kt` 删除而非反向依赖：网络工具最终归属 `:core-network`，App 层只通过 `NetworkRuntime` 提供平台信息，满足“无 core→app”。
+
+### 自验结果
+
+| 门 / 审计 | 结果 |
+|---|---|
+| `./gradlew assembleDebug` | PASS |
+| `./gradlew assembleRelease` | PASS；R8 执行；convention plugin 锁定 `isMinifyEnabled=true`、`isShrinkResources=false` |
+| `./gradlew testDebugUnitTest` | PASS（含 T2 API 映射测试与 HotTopic getter 断言路径） |
+| `grep -cE '^[[:space:]]*fun ' ITiebaApi.kt` | 0 |
+| MVI grep | 无 `stateIn(...WhileSubscribed...)` 命中；既有 Eagerly 用法保留 |
+| proto / Room schema / version.properties | 工作树与 HEAD diff 为空 |
+| core→app | core/feature 构建脚本无 `project(":app")` |
+| Lane A 白名单复核 | `CommonResponse`、`MessageListBean`、`PicPageBean`、`web/ForumBean`、`GetUserBlackInfoBean`、`SubFloorListBean`、`ThreadStoreBean`、`SignResultBean` 均只存在于 `core-api/src/main` |
+
+### 本轮提交
+
+`295c9588`、`0d2d156b`、`92d6fcd6`、`9db6c38e`、`09b55345`、`11ab21dd`、`8a9ea996`、`26e914a4`、`be0d5542`、`e2030c51`、`e006375d`、`07ce505a`。
+
+## 当前状态（最新）
+
+**lanes/ 可派发：6 条 P8 feature lane 已就绪。**
+执行顺序：main → forum → user → search → misc → thread（thread 最后单独）；分支建议仍为 `feature/refactor-lane-m1/f1/u1/s1/x1/t-thread`。P7/API 治理、proto/network 收敛、Lane A 模型收敛与 HotTopicBean 访问器全部完成，API-heavy feature lane 的前置阻塞已解除。编排者可创建 worktree 后填入任务书路径并派发；合并后由总控收口 `AggregatedNavGraphs` 与六域导航导出。
