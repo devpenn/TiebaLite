@@ -851,3 +851,46 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 ## 当前状态（最新）
 **P8 第二波可派发：misc → thread。**
 两份任务书已按 v3 基座、HostActionRuntime、统一 ThreadItemData、feature convention plugin、资源清理策略更新；thread 保持最后单独执行。
+
+## Lane misc 报告（2026-12-05）
+
+### 变换内容
+
+1. **纯移动（R100）**：19 个 misc 页面/ViewModel/Activity（含 `MonetTestPage`）按原包路径迁入 `:feature-misc`；后续发现迁移闭包后又以独立 R100 commit 迁入 WebView Compose wrapper、Reply 上传 repository、Reply 文本/IME/撤销输入闭包、`EmoticonSpanV2` 与 undo 菜单。两个移动 commit 分别为 19 个与 9 个 `R100`，`-w` 增删行为 0。
+2. **路由导出**：11 个精确目的地 `CopyTextDialogPage`、`HistoryPage`、`TopicDetailPage`、`HotTopicListPage`、`LoginPage`、`ReplyPage`、`SubPostsPage`、`SubPostsSheetPage`、`ThreadStorePage`、`WebViewPage`、`MonetTestPage` 全部填充 `featureMiscDestinations`。
+3. **跨域导航收口**：thread/subPosts/userProfile 统一 `RouteRuntime`，forum/基础 thread 路由统一 `FeatureRoutes + routeDirection`；SubPosts 复杂回帖继续 `ReplyArgs + ReplyDialog`。ThreadInfo 基础快照字段不丢参数。
+4. **宿主动作解耦**：复制走 `HostActionRuntime.copy`，SubPosts/PostCard 举报走 `HostActionRuntime.reportPost`。本 lane 原 19 文件没有 share/sign 调用点，未接线。PhotoView 图片下载、Reply 图片上传、WebView 系统权限/权限提示/文件选择分别拆入 `MiscHostRuntime`、`MiscReplyRuntime`、`MiscWebViewRuntime`，全部不 import `:app`。
+5. **PhotoViewActivity** 从 app `BaseComposeActivityWithParcelable` 解耦为 `@AndroidEntryPoint ComponentActivity`，feature 内重建 Compose 宿主、主题、系统栏与窗口尺寸 provider；manifest 注册不改。
+6. **资源收口**：misc 源码全部切 `FeatureMiscR`；删除 app 无引用的 62 条 misc strings（60 条预复制收口 + undo/redo）、3 个 drawable、`layout_reply_edit_text`；追加 menu 所需 undo/redo 与 SubPost 主楼层渲染所需 7 条 string 到 feature。仍被 app thread/permission/sign 域消费的同名 string 按证据保留。
+7. **构建依赖**：补 Hilt/VM、Kotlin Reflect、ZoomImage、Browser、Lifecycle/Activity；KSP `featureMisc` 导出保持 destinations-only。
+
+### R8 生成 facade 收口
+
+`MonetTestPage` 和 app 根锚点使 `:app` 与 `:feature-misc` 都在同一 `ui.page` 根生成 `Destination.kt`/`NavArgsGetters.kt`，Kotlin facade 同为 `DestinationKt`/`NavArgsGettersKt`，release R8 报 duplicate class。直接改 `compose-destinations.codeGenPackageName` 会迫使 5 个超出本 lane 可写范围的 `:app` 聚合文件切 import。因此 feature-misc 构建增加 variant 内 rename task：只把生成文件名改为 `FeatureMiscDestination.kt`/`FeatureMiscNavArgsGetters.kt`，生成包、目的地类型、route 字符串与 `:app` 旧 import 全部不变；Kotlin facade 变为 `FeatureMiscDestinationKt`/`FeatureMiscNavArgsGettersKt`，未新建兼容桥。release 需带 `--no-build-cache` 验证，避免 build cache 还原旧 facade。
+
+### Lane misc 自验结果
+
+| 门 / 审计 | 结果 |
+|---|---|
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleDebug --no-build-cache` | PASS，BUILD SUCCESSFUL in 28s |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew :feature-misc:clean assembleRelease --no-build-cache` | PASS，BUILD SUCCESSFUL in 1m51s；R8 执行，release minify=true / shrinkResources=false |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew testDebugUnitTest` | PASS，16 tests / 0 failures / 0 errors / 0 skipped |
+| 移动审计 | 19 + 9 个移动文件全部 `R100`；两个纯移动 commit `-w` 均 0 insertion / 0 deletion |
+| destination 数 | 11 个 `@Destination`，导出列表非空 |
+| MVI grep | feature-misc 无 `SharingStarted.WhileSubscribed` |
+| proto / Room schema / version.properties | 本轮无 diff |
+| core/feature→app | feature-misc 无 `project(":app")`；无 `App`/`BaseActivity`/app-only utils import |
+| feature→feature | 无其他 feature 源码/generated destination import |
+| typealias / compatibility grep | 无新建 typealias、Compatibility、DestinationExports |
+
+### 本轮代码提交
+
+`ac99d2e3`（19 个 misc 源纯移动）、`23e78c93`（9 个 misc 闭包纯移动）、`c58b1927`（runtime/route/resource 最小适配）、`1ac9268c`（R8 generated facade 隔离）。
+
+### 待总控处理
+
+1. **绑定三个 feature runtime**：`MiscHostRuntime.downloadImage/statusBarFontDark/navigationBarFontDark`、`MiscReplyRuntime.uploadImages`、`MiscWebViewRuntime.askPermission/showPermissionDialog` 当前默认安全 no-op 或显式失败，App 侧需接 `ImageUtil.download`、`ImageUploader.uploadImages`、`PermissionUtils.askPermission`、`PermissionDialog + SharedPreferences`。
+2. **ThreadStore store extra 路由契约缺口**：旧调用携带 `ThreadPageFromStoreExtra(maxPid, maxFloor)`，但该类型仍属未迁移 thread 域；本 lane 已保留 threadId/postId/seeLz/sortType/from，未伪造 cast，也未丢 ThreadInfo 快照。总控需在 `RouteRuntime`/共享 thread 契约中补 store-extra，随后恢复 maxPid/maxFloor 提示参数。
+3. **MiscPostCard 局部渲染闭包**：SubPosts 依赖 thread 域 `PostCard/PostAgreeBtn/UserNameText`，而 thread lane 尚未派发。为避免 feature→feature/app 反向依赖，misc 内暂建局部渲染实现并切 HostActionRuntime。thread lane 抽取 ThreadPage 时应上收或去重该闭包。
+4. **Compose Destinations 生成 facade**：其他多包 feature 后续若与 app 同根生成 generic `Destination.kt`/`NavArgsGetters.kt`，可在总控收口统一采用 convention 内 rename 或 `codeGenPackageName + :app` import 批量切换。
+5. **`FeatureRoutes.thread` store-extra**：如采纳共享 `ThreadStoreRouteExtra`，应连同 app `ThreadPageExtra` 类型归属一起裁决，避免跨模块 `Any?` cast 膨胀。
