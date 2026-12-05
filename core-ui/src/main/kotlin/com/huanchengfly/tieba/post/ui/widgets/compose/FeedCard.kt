@@ -96,6 +96,8 @@ import com.huanchengfly.tieba.post.utils.EmoticonUtil.emoticonString
 import com.huanchengfly.tieba.post.ui.widgets.compose.ImageRuntime
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedBadge
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedCardContainer
+import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedOriginThreadCard
+import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedThreadForumInfo
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedThreadMedia
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedCardPlaceholderSkeleton
 import com.huanchengfly.tieba.post.ui.widgets.compose.feed.FeedThreadAgreeBtn
@@ -205,58 +207,10 @@ fun ForumInfoChip(
 fun OriginThreadCard(
     originThreadInfo: ImmutableHolder<OriginThreadInfo>,
     modifier: Modifier = Modifier,
-) {
-    val contentRenders = remember(originThreadInfo) { originThreadInfo.get { content.renders } }
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Column {
-            contentRenders.fastForEach {
-                it.Render()
-            }
-        }
-        FeedThreadMedia(
-            forumId = originThreadInfo.get { fid },
-            forumName = originThreadInfo.get { fname },
-            threadId = originThreadInfo.get { tid.toLong() },
-            medias = originThreadInfo.getImmutableList { media },
-            videoInfo = originThreadInfo.get { video_info }?.wrapImmutable()
-        )
-    }
-}
-
-@Composable
-private fun ThreadForumInfo(
-    item: ImmutableHolder<ThreadInfo>,
-    onClick: (SimpleForum) -> Unit,
-) {
-    val hasForumInfo = remember(item) { item.isNotNull { forumInfo } }
-    if (hasForumInfo) {
-        val forumInfo = remember(item) { item.getImmutable { forumInfo!! } }
-        ThreadForumInfo(
-            forumName = forumInfo.get { name },
-            forumAvatar = forumInfo.get { avatar },
-            onClick = { onClick(forumInfo.get()) }
-        )
-    }
-}
-
-@Composable
-private fun ThreadForumInfo(
-    forumName: String,
-    forumAvatar: String?,
-    onClick: () -> Unit,
-) {
-    val hasForum = remember(forumName) { forumName.isNotBlank() }
-    if (hasForum) {
-        ForumInfoChip(
-            imageUriProvider = { forumAvatar },
-            nameProvider = { forumName },
-            onClick = onClick
-        )
-    }
-}
+) = FeedOriginThreadCard(
+    originThreadInfo = originThreadInfo,
+    modifier = modifier,
+)
 
 @Composable
 fun ThreadReplyBtn(
@@ -335,7 +289,7 @@ fun FeedCard(
 
             item.getNullableImmutable { origin_thread_info }
                 .takeIf { item.get { is_share_thread } == 1 }?.let {
-                    OriginThreadCard(
+                    FeedOriginThreadCard(
                         originThreadInfo = it,
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
@@ -347,7 +301,7 @@ fun FeedCard(
                     )
                 }
 
-            ThreadForumInfo(item = item, onClick = onClickForum)
+            FeedThreadForumInfo(item = item, onClick = onClickForum)
         },
         action = {
             Row(modifier = Modifier.fillMaxWidth()) {
@@ -414,7 +368,7 @@ fun FeedCard(
                 forumName = item.get { threadInfo.forumName },
                 threadId = item.get { threadInfo.threadId },
             )
-            ThreadForumInfo(
+            FeedThreadForumInfo(
                 forumName = item.get { threadInfo.forumName },
                 forumAvatar = item.get { threadInfo.avatar },
                 onClick = { onClickForum(item.get { threadInfo.forumName }) }
@@ -488,7 +442,7 @@ fun FeedCard(
 
             item.getNullableImmutable { origin_thread_info }
                 .takeIf { item.get { is_share_thread } == 1 }?.let {
-                    OriginThreadCard(
+                    FeedOriginThreadCard(
                         originThreadInfo = it,
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
@@ -500,7 +454,7 @@ fun FeedCard(
                     )
                 }
 
-            ThreadForumInfo(
+            FeedThreadForumInfo(
                 forumName = item.get { forum_name },
                 forumAvatar = null,
                 onClick = { onClickForum(item.get { forum_name }) }
