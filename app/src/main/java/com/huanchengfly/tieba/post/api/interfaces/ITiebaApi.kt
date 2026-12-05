@@ -40,7 +40,7 @@ import kotlinx.coroutines.flow.Flow
 import retrofit2.Call
 import java.io.File
 
-interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi, AuthProfileApi, ForumInteractionApi, ThreadContentApi, PostPublishApi {
+interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi, AuthProfileApi, ForumInteractionApi, ThreadContentApi, PostPublishApi, PbPageApi {
     /**
      * 个性推荐（每页 15 贴）
      *
@@ -629,52 +629,6 @@ interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi, AuthProfileApi, For
     fun userProfileFlow(
         uid: Long
     ): Flow<ProfileResponse>
-
-
-    /**
-     * 贴子页（Flow）
-     *
-     * @param threadId 贴子 ID
-     * @param page 页码（从 1 开始）
-     * @param postId 回复 ID
-     * @param seeLz 是否只看楼主
-     * @param back 是否向前翻页
-     * @param sortType 排序类型
-     * @param forumId 吧 ID
-     * @param stType 来源类型（？）
-     * @param mark 是否收藏
-     * @param lastPostId 最后一条回复 ID
-     */
-    fun pbPageFlow(
-        threadId: Long,
-        page: Int = 0,
-        postId: Long = 0L,
-        seeLz: Boolean = false,
-        back: Boolean = false,
-        sortType: Int = 0,
-        forumId: Long? = null,
-        stType: String = "",
-        mark: Int = 0,
-        lastPostId: Long? = null,
-    ): Flow<PbPageResponse>
-
-
-    /**
-     * 楼中楼页面
-     *
-     * @param forumId 吧 ID
-     * @param threadId 贴 ID
-     * @param page 分页页码
-     * @param postId 回复 ID
-     * @param subPostId 楼中楼回复 ID
-     */
-    fun pbFloorFlow(
-        threadId: Long,
-        postId: Long,
-        forumId: Long = 0L,
-        page: Int = 1,
-        subPostId: Long = 0L,
-    ): Flow<PbFloorResponse>
 
 
     /**
