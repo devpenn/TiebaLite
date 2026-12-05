@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.tieba.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 dependencies {
