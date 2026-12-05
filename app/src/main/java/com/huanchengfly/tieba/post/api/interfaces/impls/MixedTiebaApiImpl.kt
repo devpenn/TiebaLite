@@ -16,6 +16,7 @@ import com.huanchengfly.tieba.post.api.buildProtobufRequestBody
 import com.huanchengfly.tieba.post.api.getScreenHeight
 import com.huanchengfly.tieba.post.api.getScreenWidth
 import com.huanchengfly.tieba.post.api.interfaces.ITiebaApi
+import com.huanchengfly.tieba.post.api.interfaces.ThreadStoreApi
 import com.huanchengfly.tieba.post.api.models.AgreeBean
 import com.huanchengfly.tieba.post.api.models.CheckReportBean
 import com.huanchengfly.tieba.post.api.models.CollectDataBean
@@ -153,7 +154,7 @@ import java.io.FileInputStream
 import java.io.IOException
 import java.net.URLEncoder
 
-object MixedTiebaApiImpl : ITiebaApi {
+object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl {
 
     override fun personalized(loadType: Int, page: Int): Call<PersonalizedBean> =
         RetrofitTiebaApi.MINI_TIEBA_API.personalized(loadType, page)
@@ -486,72 +487,6 @@ object MixedTiebaApiImpl : ITiebaApi {
     override fun msg(): Call<MsgBean> = RetrofitTiebaApi.NEW_TIEBA_API.msg()
 
     override fun msgFlow(): Flow<MsgBean> = RetrofitTiebaApi.NEW_TIEBA_API.msgFlow()
-
-    override fun threadStore(page: Int, pageSize: Int): Call<ThreadStoreBean> =
-        RetrofitTiebaApi.NEW_TIEBA_API.threadStore(
-            pageSize,
-            pageSize * page,
-            AccountUtil.getUid()
-        )
-
-    override fun threadStoreFlow(page: Int, pageSize: Int): Flow<ThreadStoreBean> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.threadStoreFlow(
-            pageSize,
-            pageSize * page
-        )
-
-    override fun removeStore(threadId: String, tbs: String): Call<CommonResponse> =
-        RetrofitTiebaApi.NEW_TIEBA_API.removeStore(threadId, tbs)
-
-    override fun removeStoreFlow(
-        threadId: Long,
-        forumId: Long,
-        tbs: String?
-    ): Flow<CommonResponse> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.removeStoreFlow(
-            threadId.toString(),
-            forumId.toString(),
-            tbs ?: AccountUtil.getLoginInfo()!!.tbs
-        )
-
-    override fun removeStoreFlow(threadId: String): Flow<CommonResponse> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.removeStoreFlow(threadId)
-
-    override fun addStore(threadId: String, postId: String, tbs: String): Call<CommonResponse> =
-        RetrofitTiebaApi.NEW_TIEBA_API.addStore(
-            listOf(
-                CollectDataBean(
-                    threadId,
-                    postId,
-                    "0",
-                    "0"
-                )
-            ).toJson(),
-            tbs
-        )
-
-    override fun addStoreAsync(threadId: Long, postId: Long): Deferred<ApiResult<CommonResponse>> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.addStoreAsync(
-            listOf(
-                NewCollectDataBean(
-                    threadId.toString(),
-                    postId.toString(),
-                    status = 1
-                )
-            ).toJson()
-        )
-
-    override fun addStoreFlow(threadId: Long, postId: Long): Flow<CommonResponse> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.addStoreFlow(
-            listOf(
-                NewCollectDataBean(
-                    threadId.toString(),
-                    postId.toString(),
-                    status = 1
-                )
-            ).toJson()
-        )
-
 
     override fun replyMe(page: Int): Call<MessageListBean> =
         RetrofitTiebaApi.NEW_TIEBA_API.replyMe(page)
