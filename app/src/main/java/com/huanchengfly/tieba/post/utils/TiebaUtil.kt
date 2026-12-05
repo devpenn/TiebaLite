@@ -18,7 +18,7 @@ import com.huanchengfly.tieba.post.pendingIntentFlagMutable
 import com.huanchengfly.tieba.post.receivers.AutoSignAlarm
 import com.huanchengfly.tieba.post.services.OKSignWorker
 import com.huanchengfly.tieba.post.toastShort
-import com.huanchengfly.tieba.post.ui.page.destinations.WebViewPageDestination
+import com.huanchengfly.tieba.post.feature.misc.destinations.WebViewPageDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import java.util.Calendar
 

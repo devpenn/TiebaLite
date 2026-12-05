@@ -13,7 +13,7 @@ import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import com.huanchengfly.tieba.post.ui.page.settings.SettingsBlockRepository
 import com.huanchengfly.tieba.post.ui.page.settings.SettingsBridge
 import com.huanchengfly.tieba.post.ui.page.settings.SettingsUpdateCheckResult
-import com.huanchengfly.tieba.post.ui.page.destinations.LoginPageDestination
+import com.huanchengfly.tieba.post.feature.misc.destinations.LoginPageDestination
 import com.huanchengfly.tieba.post.utils.AccountUtil
 import com.huanchengfly.tieba.post.utils.AppIconUtil
 import com.huanchengfly.tieba.post.utils.AppUpdater
