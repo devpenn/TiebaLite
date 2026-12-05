@@ -848,6 +848,43 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 | compatibility grep | 无 SearchDestinationCompatibility / ForumDestinationExports / UserDestinationCompatibility / FallbackRoutes / LaneMainStartSeed |
 | proto/schema/version | 本轮无 diff |
 
+## Lane thread 报告（2026-12-05）
+
+### 动了什么
+
+1. **纯移动（R100）**：`ThreadPage.kt`、`ThreadViewModel.kt`、`PbPageRepository.kt` 按原包路径迁入 `:feature-thread`；首个 commit 三个 rename 均为 `100%`，`-w` diff 为 0 insertion / 0 deletion。未拆巨型文件。
+2. **目的地导出**：仅 `ThreadPage` 生成并导出 `featureThreadDestinations`；`threadId/forumId/postId/seeLz/sortType/from/extra/threadInfo/scrollToReply` 参数与 deep link 未改。同域 origin-thread 跳转和 `MyBackHandler.currentScreen` 使用 feature 内 generated `ThreadPageDestination`。
+3. **路由与宿主边界**：subPosts/reply 改 `RouteRuntime.navigateSubPosts/navigateReply` request 快照；user/profile 沿用 `RouteRuntime.navigateUserProfile`；forum 改 `FeatureRoutes.forum(...).routeDirection()`。copy/share/report 改 `HostActionRuntime`；`App.INSTANCE` 改 `HostDisplayRuntime.context()`。thread 源码无 `:app` import、无 `project(":app")`。
+4. **最小构建适配**：`feature-thread` 补 Hilt annotation/KSP 与 `:core-network`（`Boolean.booleanToString()` 所在层）；保留既有 feature 显式依赖，未重排全部 feature 构建脚本。
+5. **反向依赖最小适配**：文件内补 private `removeAt`、`Post.subPosts`、level-color helper，切断对 app 侧扩展/工具的依赖；`ThreadItemData/distinctById` 未复制，thread 自身 MVI 模型仍保持原类型。
+6. **资源收口**：feature 侧 52 个 string 全部消费 `FeatureThreadR`；`title_delete/toast_delete_success/title_empty/btn_refresh` 复用 `CoreUiR`，空态 raw 复用 `CoreUiR.raw.lottie_empty_box`。删除 `:app` 中 33 个迁移后已无 app 消费点的 thread 专属 string；另 19 个同名 string 因 SubPosts、TopicDetail、WebView、History、Reply 等未迁/宿主页仍消费，按证据保留。
+7. **旧 app 聚合兼容**：因 `MainActivityV2`、`HistoryListPage`、`TopicDetailPage`、`SubPostsPage`、`ThreadStorePage`、`WebViewPage`、`utils.kt` 共 7 个越界文件仍 import 旧 `ui.page.destinations.ThreadPageDestination`，在 `:feature-thread` 增加只读 typealias 兼容；thread 源码内部不使用该兼容包。
+
+### Lane thread 自验结果
+
+| 门 / 审计 | 结果 |
+|---|---|
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleDebug` | PASS，BUILD SUCCESSFUL in 28s |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleRelease` | PASS，BUILD SUCCESSFUL in 2m 22s；R8 执行；既有 Compose tokenization warning |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew testDebugUnitTest` | PASS，16 tests / 0 failures / 0 errors / 0 skipped |
+| 移动审计 | 3 个移动文件全部 `R100`；纯移动 commit 内容 0 insertions / 0 deletions |
+| MVI grep | feature/thread 无 `stateIn(...WhileSubscribed...)`；`BaseViewModel` 既有 `SharingStarted.Eagerly` 保留 |
+| proto / Room schema / version.properties | 本轮 diff 为空 |
+| core/feature→app | thread 源码无 `App` import；feature 构建无 `project(":app")` |
+| feature→feature | thread 业务源码无其他 feature generated destination import |
+
+### 本轮代码提交
+
+`2544b224`（纯移动）、`5513202b`（最小适配、目的地导出与资源切换）。
+
+### 待总控处理
+
+1. 7 个 `:app` 旧 `ThreadPageDestination` 调用点由总控在导航收口阶段切 `RouteRuntime.navigateThread` 或 feature generated 包，然后删除 `ThreadDestinationCompatibility.kt`。
+2. `HostActionRuntime` 当前公开字段名为 `reportPost`，thread 已走该 runtime；总控可补 `fun report(...)` 便捷方法并统一命名。
+3. `HostActionRuntime.reportPost` 现有 host 绑定内部仍复用 `TiebaUtil.reportPost` 并直接导航 web；后续可将 URL 交给 `onUrl` 回调，避免 host 实现隐式导航。
+4. 当前 feature 构建实际仍使用 `tieba-android-compose-library`，v3 说明中的 `tieba-android-feature` convention 未落到各 feature build；本轮未越权重构，仅最小补齐 thread 缺口，总控可统一切换。
+5. 19 个 app/feature 同名 string 与未迁域共享，后续对应 lane/收口迁完后继续删除 app 副本。
+
 ## 当前状态（最新）
-**P8 第二波可派发：misc → thread。**
+**P8 第二波：thread lane 完成，合并与总控收口待执行。**
 两份任务书已按 v3 基座、HostActionRuntime、统一 ThreadItemData、feature convention plugin、资源清理策略更新；thread 保持最后单独执行。
