@@ -971,3 +971,44 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 ### 当前状态（最新）
 
 **P9 可派发。** 编排者可创建 worktree / 分支；`THREAD-PAGE` 与 `THREAD-VIEWMODEL` 按同一域协调，其余 lane 可并行。总控现在暂停，等待派发指令。
+
+## Lane P9 thread 报告（2026-12-05）
+
+### 变换内容
+
+1. **ThreadPage 拆解**：2181 → 600 行，页面骨架只保留初始化、state 收集、事件、下拉刷新与 scaffold 编排；TopBar、BottomBar、ThreadMenu、PostCard、Poll、FirstPost、Header、LoadPrevious、EmptyTip、Dialog/Effect、菜单与底栏回调、LazyList 内容分别收口到 16 个同包子组件/扩展文件。
+2. **ThreadViewModel 拆解**：1325 → 497 行；Intent、PartialChange、Loading/Action Reducer、UiState/Event/模型、文件级 helper 独立文件。原嵌套 PartialChange 类型改为同包 top-level `internal sealed class`，仍统一实现 `ThreadPartialChange`；`ThreadPartialChangeProducer` 的映射分支与 reduce 顺序零变化。
+3. **MVI 红线**：`ThreadViewModel.uiState` 保持 `stateIn(viewModelScope, SharingStarted.Eagerly, initialState)`；无 `WhileSubscribed`。
+4. **关键测试**：新增 8 条 reducer 单测，覆盖 Init 成功/失败、Load start、Thread Agree start/success、Post Agree success、DeletePost 成功、DeleteThread 失败。测试是新增行为事实锚点，不改变业务分支。
+5. **依赖最小适配**：`feature-thread/build.gradle.kts` 新增 `testImplementation(libs.junit.junit)`，用于满足任务书要求的 thread reducer 单测；不改共享版本表。
+
+### 拆解映射
+
+| 原文件段 | 拆后文件 |
+|---|---|
+| Page chrome/controls/contracts | `ThreadPageContracts`、`ThreadPageUiControls`、`ThreadLoadMoreIndicator`、`ThreadTopBar`、`ThreadBottomBar`、`ThreadMenu` |
+| Page card/poll/list | `ThreadPollWidget`、`ThreadPagePostCards`、`ThreadFirstPostItem`、`ThreadHeaderItem`、`ThreadListItems`、`ThreadLazyListItems` |
+| Page effect/actions | `ThreadPageDialogEffects`、`ThreadMenuActions`、`ThreadBottomBarActions` |
+| ViewModel contract | `ThreadUiIntent`、`ThreadPartialChange`、`ThreadUiState`、`ThreadViewModelHelpers` |
+| ViewModel reducer | `ThreadPartialChangesLoading`、`ThreadPartialChangesActions` |
+| ViewModel producer | `ThreadViewModel`（497 行） |
+
+### 三道门
+
+| 门 | 结果 |
+|---|---|
+| `assembleDebug` | PASS，31s |
+| `assembleRelease` | PASS，2m10s；R8 执行；`shrinkResources=false` 未改 |
+| `testDebugUnitTest` | PASS，16s；feature-thread 8/8 tests |
+| 行数 | `ThreadPage.kt=600`、`ThreadViewModel.kt=497` |
+| 红线审计 | 无 `WhileSubscribed`；proto/Room schema/`version.properties` 无 diff；`@Destination` 参数与 deep link 未改；无 feature→feature/app 反向依赖 |
+
+### 本轮代码提交
+
+`9561cc0b` page chrome、`d1f6e381` poll、`68208644` post cards、`c75760cd` lazy sections、`a98c40b5` dialog effects、`faee3532` imports、`f9c62494` menu actions、`17bd4439` scaffold/list、`b4858303` page 压行、`3322d42a` VM contracts、`9da87818` reducer tests。
+
+### 待总控处理
+
+1. **feature 测试依赖归属**：本 lane 在 `feature-thread/build.gradle.kts` 追加 `testImplementation(libs.junit.junit)`。任务书清单位置为最小必要适配；若总控希望测试依赖进入 feature convention plugin，请将该行上收并删除模块级重复。
+2. **原嵌套 PartialChange API 名称**：`Init`、`Load`、`AgreePost` 等由 `ThreadViewModel.ThreadPartialChange.Init` 变为同包 top-level `internal Init`。模块外无访问面；总控合并时确认无反射/源码级旧路径依赖。
+3. **PostCard 提取为显式参数闭包**：ThreadMenu/BottomBar/PostCard 的业务动作由局部闭包改为组件参数。未改协议与交互，但建议总控在真实 thread/subPosts 页冒烟一次。

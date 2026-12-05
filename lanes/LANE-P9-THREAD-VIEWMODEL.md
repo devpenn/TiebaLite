@@ -25,3 +25,35 @@
 三道门全绿；`ThreadViewModel.kt` 不超过 500 行；新增测试通过；REFACTORING.md 追加拆分映射与测试结果。
 ## 完成动作
 分支提交干净即报告完成。不合并、不 push、不碰主线。
+
+## P9 执行记录（2026-12-05）
+
+- 实际分支：`feature/refactor-lane-p9-thread`（PAGE 后串行执行）。
+- `ThreadViewModel.kt`：1325 行 → 497 行（达标 ≤500）。
+- `uiState` 仍为 `stateIn(viewModelScope, SharingStarted.Eagerly, initialState)`；PartialChange 顺序与分支逻辑未改。
+
+### 拆解映射
+
+| 原 ThreadViewModel 内容 | 新文件 / 符号 |
+|---|---|
+| UiIntent 全量契约 | `ThreadUiIntent.kt` |
+| `ThreadPartialChange` 标记接口 | `ThreadPartialChange.kt` |
+| Init / Load / LoadFirstPage / LoadMore / LoadPrevious / LoadLatestPosts / LoadMyLatestReply | `ThreadPartialChangesLoading.kt` |
+| ToggleImmersiveMode / Favorite / Agree / Poll / Delete | `ThreadPartialChangesActions.kt` |
+| UiState / UiEvent / ThreadSortType / PostItemData | `ThreadUiState.kt` |
+| `removeAt`、`Post.subPosts`、`getNextPagePostId` | `ThreadViewModelHelpers.kt` |
+| ViewModel / PartialChangeProducer / dispatchEvent | `ThreadViewModel.kt` |
+
+### 关键测试
+
+新增 `ThreadViewModelReducerTest`：8 条，覆盖 Init 成功/失败、Load start、Thread Agree start/success、Post Agree success、DeletePost 成功、DeleteThread 失败。测试断言以现有 reducer 行为为准（失败分支保持原 `isRefreshing`、agree delta 由 proto 扩展计算）。
+
+### 门禁
+
+| 门 | 结果 |
+|---|---|
+| `./gradlew assembleDebug` | PASS（31s） |
+| `./gradlew assembleRelease` | PASS（2m10s，R8 执行） |
+| `./gradlew testDebugUnitTest` | PASS（16s；全仓聚合门） |
+| MVI grep | feature-thread 无 `WhileSubscribed` |
+| proto / Room schema / `version.properties` | 本轮无 diff |
