@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.api.interfaces.impls
 
+import com.huanchengfly.tieba.post.initializer.AppScreenInfo
 import com.huanchengfly.tieba.post.App
 import com.huanchengfly.tieba.post.api.ClientVersion
 import com.huanchengfly.tieba.post.api.buildAdParam
@@ -71,7 +72,7 @@ object MixedForumProtoApiImpl : ForumProtoApi {
                         q_type = 2,
                         rn = 90,
                         rn_need = 30,
-                        scr_dip = App.ScreenInfo.DENSITY.toDouble(),
+                        scr_dip = AppScreenInfo.DENSITY.toDouble(),
                         scr_h = getScreenHeight(),
                         scr_w = getScreenWidth(),
                         sort_type = sortType,
@@ -103,7 +104,7 @@ object MixedForumProtoApiImpl : ForumProtoApi {
                         ad_param = AdParam(3, 0, null),
                         app_pos = buildAppPosInfo(),
                         common = buildCommonRequest(clientVersion = ClientVersion.TIEBA_V12),
-                        scr_dip = App.ScreenInfo.DENSITY.toDouble(),
+                        scr_dip = AppScreenInfo.DENSITY.toDouble(),
                         scr_h = getScreenHeight(),
                         scr_w = getScreenWidth(),
                         forum_id = forumId,

@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.api.interfaces.impls
 
+import com.huanchengfly.tieba.post.initializer.AppScreenInfo
 import android.os.Build
 import android.text.TextUtils
 import com.huanchengfly.tieba.post.App
@@ -202,7 +203,7 @@ object MixedUserProfileApiImpl : UserProfileApi {
                         pn = 1,
                         q_type = 0,
                         rn = 20,
-                        scr_dip = App.ScreenInfo.DENSITY.toDouble(),
+                        scr_dip = AppScreenInfo.DENSITY.toDouble(),
                         scr_h = getScreenHeight(),
                         scr_w = getScreenWidth(),
                         uid = selfUid,
@@ -226,7 +227,7 @@ object MixedUserProfileApiImpl : UserProfileApi {
                         common = buildCommonRequest(clientVersion = ClientVersion.TIEBA_V12),
                         scr_w = getScreenWidth(),
                         scr_h = getScreenHeight(),
-                        scr_dip = App.ScreenInfo.DENSITY.toDouble(),
+                        scr_dip = AppScreenInfo.DENSITY.toDouble(),
                         q_type = 1,
                         is_view_card = if (isThread) 1 else 0,
                         subtype = 0.takeUnless { isThread },

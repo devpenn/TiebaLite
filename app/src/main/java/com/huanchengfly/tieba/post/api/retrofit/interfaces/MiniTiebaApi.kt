@@ -1,7 +1,7 @@
 package com.huanchengfly.tieba.post.api.retrofit.interfaces
 
+import com.huanchengfly.tieba.post.initializer.AppScreenInfo
 import android.text.TextUtils
-import com.huanchengfly.tieba.post.App.ScreenInfo
 import com.huanchengfly.tieba.post.api.Header
 import com.huanchengfly.tieba.post.api.getScreenHeight
 import com.huanchengfly.tieba.post.api.getScreenWidth
@@ -35,7 +35,7 @@ interface MiniTiebaApi {
         @Field("new_install") new_install: Int = 0,
         @Field("request_time") request_time: Long = System.currentTimeMillis(),
         @Field("invoke_source") invoke_source: String = "",
-        @Field("scr_dip") scr_dip: String = ScreenInfo.DENSITY.toString(),
+        @Field("scr_dip") scr_dip: String = AppScreenInfo.DENSITY.toString(),
         @Field("scr_h") scr_h: String = getScreenHeight().toString(),
         @Field("scr_w") scr_w: String = getScreenWidth().toString()
     ): Call<PersonalizedBean>
@@ -60,7 +60,7 @@ interface MiniTiebaApi {
         @Field("new_install") new_install: Int = 0,
         @Field("request_time") request_time: Long = System.currentTimeMillis(),
         @Field("invoke_source") invoke_source: String = "",
-        @Field("scr_dip") scr_dip: String = ScreenInfo.DENSITY.toString(),
+        @Field("scr_dip") scr_dip: String = AppScreenInfo.DENSITY.toString(),
         @Field("scr_h") scr_h: String = getScreenHeight().toString(),
         @Field("scr_w") scr_w: String = getScreenWidth().toString()
     ): Deferred<ApiResult<PersonalizedBean>>
@@ -85,7 +85,7 @@ interface MiniTiebaApi {
         @Field("new_install") new_install: Int = 0,
         @Field("request_time") request_time: Long = System.currentTimeMillis(),
         @Field("invoke_source") invoke_source: String = "",
-        @Field("scr_dip") scr_dip: String = ScreenInfo.DENSITY.toString(),
+        @Field("scr_dip") scr_dip: String = AppScreenInfo.DENSITY.toString(),
         @Field("scr_h") scr_h: String = getScreenHeight().toString(),
         @Field("scr_w") scr_w: String = getScreenWidth().toString()
     ): Flow<PersonalizedBean>
@@ -195,7 +195,7 @@ interface MiniTiebaApi {
         @Field("st_type") st_type: String = "tb_forumlist",
         @Field("with_group") with_group: String = "0",
         @Field("rn") rn: String = "20",
-        @Field("scr_dip") scr_dip: String = ScreenInfo.DENSITY.toString(),
+        @Field("scr_dip") scr_dip: String = AppScreenInfo.DENSITY.toString(),
         @Field("scr_h") scr_h: String = getScreenHeight().toString(),
         @Field("scr_w") scr_w: String = getScreenWidth().toString()
     ): Call<ForumPageBean>
@@ -212,7 +212,7 @@ interface MiniTiebaApi {
         @Field("st_type") st_type: String = "tb_forumlist",
         @Field("with_group") with_group: String = "0",
         @Field("rn") rn: String = "20",
-        @Field("scr_dip") scr_dip: String = ScreenInfo.DENSITY.toString(),
+        @Field("scr_dip") scr_dip: String = AppScreenInfo.DENSITY.toString(),
         @Field("scr_h") scr_h: String = getScreenHeight().toString(),
         @Field("scr_w") scr_w: String = getScreenWidth().toString()
     ): Deferred<ApiResult<ForumPageBean>>

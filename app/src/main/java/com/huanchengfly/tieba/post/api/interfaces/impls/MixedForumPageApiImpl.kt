@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.api.interfaces.impls
 
+import com.huanchengfly.tieba.post.initializer.AppScreenInfo
 import com.huanchengfly.tieba.post.App
 import com.huanchengfly.tieba.post.api.ClientVersion
 import com.huanchengfly.tieba.post.api.ForumSortType
@@ -126,7 +127,7 @@ object MixedForumPageApiImpl : ForumPageApi {
                         rn = 30,
                         scr_w = getScreenWidth(),
                         scr_h = getScreenHeight(),
-                        scr_dip = App.ScreenInfo.DENSITY.toInt(),
+                        scr_dip = AppScreenInfo.DENSITY.toInt(),
                         last_thread_id = lastThreadId,
                         is_default_navtab = isDefaultNavTab,
                         tab_name = tabName,

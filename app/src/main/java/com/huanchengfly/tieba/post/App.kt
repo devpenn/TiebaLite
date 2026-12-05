@@ -12,14 +12,14 @@ import android.graphics.ImageDecoder
 import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Process
-import android.webkit.WebSettings
 import android.webkit.WebView
+import com.huanchengfly.tieba.post.initializer.AppConfig
+import com.huanchengfly.tieba.post.initializer.AppScreenInfo
 import androidx.annotation.Keep
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.State
 import androidx.compose.ui.graphics.toArgb
-import com.github.gzuliyujiang.oaid.DeviceID
 import com.github.panpf.sketch.Sketch
 import com.github.panpf.sketch.SketchFactory
 import com.github.panpf.sketch.datasource.AssetDataSource
@@ -93,7 +93,6 @@ import com.huanchengfly.tieba.post.utils.compose.calcStatusBarColor
 import com.huanchengfly.tieba.post.utils.Util
 import com.huanchengfly.tieba.post.utils.appPreferences
 import com.huanchengfly.tieba.post.utils.applicationMetaData
-import com.huanchengfly.tieba.post.utils.packageInfo
 import dagger.hilt.android.HiltAndroidApp
 import java.nio.ByteBuffer
 import kotlin.concurrent.thread
@@ -137,7 +136,7 @@ class App : Application(), SketchFactory {
             setWebViewPath(this)
         }
         AccountUtil.init(this)
-        Config.init(this)
+        AppConfig.init(this)
         val isSelfBuild = applicationMetaData.getBoolean("is_self_build")
         AppIconUtil.setIcon()
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
@@ -229,51 +228,6 @@ class App : Application(), SketchFactory {
         }
     }
 
-    object Config {
-        var inited: Boolean = false
-
-        var isOAIDSupported: Boolean = false
-        var statusCode: Int = -200
-        var oaid: String = ""
-        var encodedOAID: String = ""
-        var isTrackLimited: Boolean = false
-        var userAgent: String? = null
-        var appFirstInstallTime: Long = 0L
-        var appLastUpdateTime: Long = 0L
-
-        fun init(context: Context) {
-            if (!inited) {
-                isOAIDSupported = DeviceID.supportedOAID(context)
-                if (isOAIDSupported) {
-                    DeviceID.getOAID(context, OAIDGetter)
-                } else {
-                    statusCode = -200
-                    isTrackLimited = false
-                }
-                userAgent = WebSettings.getDefaultUserAgent(context)
-                appFirstInstallTime = context.packageInfo.firstInstallTime
-                appLastUpdateTime = context.packageInfo.lastUpdateTime
-                inited = true
-            }
-        }
-    }
-
-    object ScreenInfo {
-        @JvmField
-        var EXACT_SCREEN_HEIGHT = 0
-
-        @JvmField
-        var EXACT_SCREEN_WIDTH = 0
-
-        @JvmField
-        var SCREEN_HEIGHT = 0
-
-        @JvmField
-        var SCREEN_WIDTH = 0
-
-        @JvmField
-        var DENSITY = 0f
-    }
 
     companion object {
         const val TAG = "App"

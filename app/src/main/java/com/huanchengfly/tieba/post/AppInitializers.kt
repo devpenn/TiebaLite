@@ -1,5 +1,7 @@
 package com.huanchengfly.tieba.post
 
+import com.huanchengfly.tieba.post.initializer.AppConfig
+import com.huanchengfly.tieba.post.initializer.AppScreenInfo
 import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
 import com.huanchengfly.tieba.post.ui.page.photoview.PhotoViewActivity
 import com.huanchengfly.tieba.post.utils.ClientUtils
@@ -41,7 +43,7 @@ import com.huanchengfly.tieba.post.utils.shouldUsePhotoPicker
 import com.huanchengfly.tieba.post.goToActivity
 
 fun Context.bindAppRuntime() {
-NetworkRuntime.userAgentProvider = { App.Config.userAgent }
+NetworkRuntime.userAgentProvider = { AppConfig.userAgent }
 NetworkRuntime.unknownErrorMessage = getString(CoreUiR.string.error_unknown)
 NetworkRuntime.connectivityTimeoutMessage = getString(R.string.connectivity_timeout)
 NetworkRuntime.noInternetMessage = getString(R.string.no_internet_connectivity)
@@ -49,12 +51,12 @@ NetworkRuntime.isNetworkConnected = { isNetworkConnected() }
 NetworkRuntime.baiduIdProvider = { ClientUtils.baiduId }
 NetworkRuntime.saveBaiduId = { ClientUtils.saveBaiduId(this, it) }
 NetworkRuntime.md5 = { it.toMD5() }
-NetworkRuntime.screenHeightProvider = { App.ScreenInfo.EXACT_SCREEN_HEIGHT }
-NetworkRuntime.screenWidthProvider = { App.ScreenInfo.EXACT_SCREEN_WIDTH }
+NetworkRuntime.screenHeightProvider = { AppScreenInfo.EXACT_SCREEN_HEIGHT }
+NetworkRuntime.screenWidthProvider = { AppScreenInfo.EXACT_SCREEN_WIDTH }
 PhotoPathRuntime.realPathFromUri = { context, uri -> FileUtil.getRealPathFromUri(context, uri) }
-HostDisplayRuntime.density = App.ScreenInfo.DENSITY
-HostDisplayRuntime.screenWidth = App.ScreenInfo.EXACT_SCREEN_WIDTH
-HostDisplayRuntime.screenHeight = App.ScreenInfo.EXACT_SCREEN_HEIGHT
+HostDisplayRuntime.density = AppScreenInfo.DENSITY
+HostDisplayRuntime.screenWidth = AppScreenInfo.EXACT_SCREEN_WIDTH
+HostDisplayRuntime.screenHeight = AppScreenInfo.EXACT_SCREEN_HEIGHT
 HostDisplayRuntime.contextProvider = { this }
 ImageRuntime.shouldLoad = { context: android.content.Context, skipNetworkCheck: Boolean ->
     val imageLoadSettings =

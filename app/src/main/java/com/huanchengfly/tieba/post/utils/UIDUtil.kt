@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.utils
 
+import com.huanchengfly.tieba.post.initializer.AppConfig
 import android.annotation.SuppressLint
 import android.os.Build
 import android.provider.Settings
@@ -26,8 +27,8 @@ object UIDUtil {
     }
 
     fun getOAID(): String {
-        if (App.Config.encodedOAID.isBlank()) return ""
-        val raw = "A10-${App.Config.encodedOAID}-"
+        if (AppConfig.encodedOAID.isBlank()) return ""
+        val raw = "A10-${AppConfig.encodedOAID}-"
         val sign = Base32.encode(Hasher.hash(raw.toByteArray()))
         return "$raw$sign"
     }

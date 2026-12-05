@@ -1,5 +1,7 @@
 package com.huanchengfly.tieba.post.api
 
+import com.huanchengfly.tieba.post.initializer.AppConfig
+import com.huanchengfly.tieba.post.initializer.AppScreenInfo
 import android.content.Context
 import android.os.Build
 import com.huanchengfly.tieba.post.App
@@ -123,11 +125,11 @@ fun buildCommonRequest(
                 )
             ),
             extra = "",
-            first_install_time = App.Config.appFirstInstallTime,
+            first_install_time = AppConfig.appFirstInstallTime,
             framework_ver = "3340042",
             from = "1020031h",
             is_teenager = 0,
-            last_update_time = App.Config.appLastUpdateTime,
+            last_update_time = AppConfig.appLastUpdateTime,
             lego_lib_version = "3.0.0",
             model = Build.MODEL,
             net_type = 1,
@@ -136,7 +138,7 @@ fun buildCommonRequest(
             pversion = "1.0.3",
             q_type = 0,
             sample_id = ClientUtils.sampleId,
-            scr_dip = App.ScreenInfo.DENSITY.toDouble(),
+            scr_dip = AppScreenInfo.DENSITY.toDouble(),
             scr_h = getScreenHeight(),
             scr_w = getScreenWidth(),
             sdk_ver = "2.34.0",
@@ -173,11 +175,11 @@ fun buildCommonRequest(
                 )
             ),
             extra = "",
-            first_install_time = App.Config.appFirstInstallTime,
+            first_install_time = AppConfig.appFirstInstallTime,
             framework_ver = "4220001",
             from = "1020031h",
             is_teenager = 0,
-            last_update_time = App.Config.appLastUpdateTime,
+            last_update_time = AppConfig.appLastUpdateTime,
             lego_lib_version = "3.0.0",
             model = Build.MODEL,
             net_type = 1,
@@ -186,7 +188,7 @@ fun buildCommonRequest(
             pversion = "1.0.3",
             q_type = 0,
             sample_id = ClientUtils.sampleId,
-            scr_dip = App.ScreenInfo.DENSITY.toDouble(),
+            scr_dip = AppScreenInfo.DENSITY.toDouble(),
             scr_h = getScreenHeight(),
             scr_w = getScreenWidth(),
             sdk_ver = "3.36.0",
@@ -224,20 +226,20 @@ fun buildCommonRequest(
                 )
             ),
             extra = "",
-            first_install_time = App.Config.appFirstInstallTime,
+            first_install_time = AppConfig.appFirstInstallTime,
             framework_ver = "3340042",
             from = "1020031h",
             is_teenager = 0,
-            last_update_time = App.Config.appLastUpdateTime,
+            last_update_time = AppConfig.appLastUpdateTime,
             lego_lib_version = "3.0.0",
             model = Build.MODEL,
             net_type = 1,
-            oaid = App.Config.encodedOAID,
+            oaid = AppConfig.encodedOAID,
             personalized_rec_switch = 1,
             pversion = "1.0.3",
             q_type = 0,
             sample_id = ClientUtils.sampleId,
-            scr_dip = App.ScreenInfo.DENSITY.toDouble(),
+            scr_dip = AppScreenInfo.DENSITY.toDouble(),
             scr_h = getScreenHeight(),
             scr_w = getScreenWidth(),
             sdk_ver = "2.34.0",

@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.activities
 
+import com.huanchengfly.tieba.post.initializer.AppScreenInfo
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
@@ -86,8 +87,8 @@ class TranslucentThemeActivity : BaseActivity<ActivityTranslucentThemeBinding>()
                     ImageUtil.bitmapToFile(result.bitmap, File(cacheDir, "origin_background.jpg"))
                 val sourceFileUri = Uri.fromFile(file)
                 val destUri = Uri.fromFile(File(filesDir, "cropped_background.jpg"))
-                val height = App.ScreenInfo.EXACT_SCREEN_HEIGHT.toFloat()
-                val width = App.ScreenInfo.EXACT_SCREEN_WIDTH.toFloat()
+                val height = AppScreenInfo.EXACT_SCREEN_HEIGHT.toFloat()
+                val width = AppScreenInfo.EXACT_SCREEN_WIDTH.toFloat()
                 UCrop.of(sourceFileUri, destUri)
                     .withAspectRatio(width / height, 1f)
                     .withOptions(UCrop.Options().apply {

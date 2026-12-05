@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.api.interfaces.impls
 
+import com.huanchengfly.tieba.post.initializer.AppScreenInfo
 import android.os.Build
 import android.text.TextUtils
 import com.huanchengfly.tieba.post.App
@@ -229,7 +230,7 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
                         request_times = 0,
                         rn = 15,
                         s_model = 0,
-                        scr_dip = App.ScreenInfo.DENSITY.toDouble(),
+                        scr_dip = AppScreenInfo.DENSITY.toDouble(),
                         scr_h = getScreenHeight(),
                         scr_w = getScreenWidth(),
                         similar_from = 0,
@@ -263,7 +264,7 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
                         pid = postId,
                         pn = page,
                         spid = subPostId,
-                        scr_dip = App.ScreenInfo.DENSITY.toDouble(),
+                        scr_dip = AppScreenInfo.DENSITY.toDouble(),
                         scr_h = getScreenHeight(),
                         scr_w = getScreenWidth(),
                         is_comm_reverse = 0,

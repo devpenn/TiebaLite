@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.api.interfaces.impls
 
+import com.huanchengfly.tieba.post.initializer.AppScreenInfo
 import com.huanchengfly.tieba.post.App
 import com.huanchengfly.tieba.post.api.ClientVersion
 import com.huanchengfly.tieba.post.api.buildAppPosInfo
@@ -64,7 +65,7 @@ object MixedFeedApiImpl : FeedApi {
                         new_install = 0,
                         request_times = 0,
                         invoke_source = "",
-                        scr_dip = App.ScreenInfo.DENSITY.toDouble(),
+                        scr_dip = AppScreenInfo.DENSITY.toDouble(),
                         scr_h = getScreenHeight(),
                         scr_w = getScreenWidth()
                     )
