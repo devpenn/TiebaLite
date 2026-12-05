@@ -25,3 +25,39 @@
 `./gradlew assembleDebug`、`assembleRelease`、`testDebugUnitTest` 全绿；`ThreadPage.kt` 不超过 600 行；无 `MiscPostCard` 重复；REFACTORING.md 追加段落与拆分映射表。
 ## 完成动作
 分支提交干净即报告完成。不合并、不 push、不碰主线。
+
+## P9 执行记录（2026-12-05）
+
+- 实际分支：`feature/refactor-lane-p9-thread`（编排创建的同域合并 lane，与 VIEWMODEL 串行执行）。
+- `ThreadPage.kt`：2181 行 → 600 行（达标 ≤600）。
+- `ThreadPageDestination` / deep link / 参数与默认值零变更。
+
+### 拆解映射
+
+| 原 ThreadPage 内容 | 新文件 / 符号 |
+|---|---|
+| route/from/store extra 契约 | `ThreadPageContracts.kt`：`ThreadPageFrom`、`ThreadPageExtra`、`ThreadPageFromStoreExtra` |
+| 点赞按钮/底栏占位/Toggle/level 色/desc 工具 | `ThreadPageUiControls.kt` |
+| 加载更多 indicator | `ThreadLoadMoreIndicator.kt` |
+| TopBar | `ThreadTopBar.kt` |
+| BottomBar UI | `ThreadBottomBar.kt` |
+| ThreadMenu UI | `ThreadMenu.kt` |
+| PollWidget | `ThreadPollWidget.kt` |
+| PostCard + latest posts 渲染 | `ThreadPagePostCards.kt`：`ThreadPagePostCard`、`LazyListScope.threadLatestPosts` |
+| FirstPost / origin thread / poll item | `ThreadFirstPostItem.kt` |
+| ThreadHeader sticky item | `ThreadHeaderItem.kt` |
+| LoadPrevious / EmptyTip item | `ThreadListItems.kt` |
+| 收藏回跳、删除确认、跳页、store 提示、历史保存 | `ThreadPageDialogEffects.kt` |
+| ThreadMenu 业务回调 | `ThreadMenuActions.kt` |
+| BottomBar 业务回调 | `ThreadBottomBarActions.kt` |
+| LazyColumn 内容编排 | `ThreadLazyListItems.kt` |
+| 页面骨架、初始化、事件、刷新 | `ThreadPage.kt` |
+
+### 门禁
+
+| 门 | 结果 |
+|---|---|
+| `./gradlew assembleDebug` | PASS（31s） |
+| `./gradlew assembleRelease` | PASS（2m10s，R8 执行） |
+| `./gradlew testDebugUnitTest` | PASS（16s；含 feature-thread 8 个测试） |
+| MVI / 重组审计 | 无 `WhileSubscribed`；公共 holder/immutable 参数未改类型 |
