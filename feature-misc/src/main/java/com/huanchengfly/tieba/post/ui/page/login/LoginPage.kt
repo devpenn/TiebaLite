@@ -1,6 +1,7 @@
 package com.huanchengfly.tieba.post.ui.page.login
 
 import android.annotation.SuppressLint
+import android.util.Log
 import android.webkit.CookieManager
 import android.webkit.WebView
 import androidx.compose.animation.core.animateFloatAsState
@@ -275,6 +276,7 @@ class LoginWebViewClient(
             coroutineScope.launch {
                 AccountUtil.fetchAccountFlow(bduss, sToken, cookieStr)
                     .catch {
+                        Log.e("LoginPage", "login failed", it)
                         coroutineScope.launch {
                             snackbarHostState.currentSnackbarData?.dismiss()
                             snackbarHostState.showSnackbar(
