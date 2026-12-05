@@ -1572,3 +1572,13 @@ thread lane 的定位日志确认 pbPage 协议已成功（`rawPosts=17, replies
 - **已有实例更新**：`HotTopicWidgetWorker` 在 App 打开时仍用 REPLACE 强制刷新一次，`HotTopicWidgetUpdater.updateAll` 会分别查窄版/宽版 Glance id 并 `update`，因此安装新包后打开 App 即可推送新 RemoteViews。
 - **OriginOS「原子组件」确认项**：真机反馈 widget 添加成功但“原子组件”区域看不到。判断为 vivo OriginOS 生态位限制：第三方标准 AppWidget 只进入“应用挂件/桌面小部件”选择器，不能冒充 vivo 原子组件；这不按缺陷修改。
 - **测试补充**：缓存/预览单测扩展到 6 条，新增 Compact/Medium/Expanded 分档断言和 `SizeMode.Responsive` 三个槽位（180/280/360 × 150dp）断言。
+
+### 话题榜任意高度空白修复（2026-12-05）
+
+- **根因更正**：上一版 `SizeMode.Responsive` 只为 150dp 槽位生成版式；纵向拉伸后 launcher 可能继续复用矮槽位，`LocalSize` 不一定是真实高度，因此仍渲染固定条数并留下空白。单列 `defaultWeight` 链路本身存在（列表容器和每个 `TopicRow` 都是直接 child），但在 150dp 版式里只能填满槽位高度，填不满已拉大的桌面容器。
+- **实际尺寸渲染**：改用 `GlanceAppWidget.SizeMode.Exact`，`provideContent` 直接读取 `LocalSize.width + height`。宽度继续分 Compact/Medium/Expanded；Expanded 双列，前两类单列。
+- **高度算行**：按 widget 高度扣除 padding、header、5dp 间距，再用文本行高 + 6dp 行距估算容量；正常 150dp 高可渲染 5 条，225dp 高 8 条，300dp 高 12 条。行高额外读取 `LocalDensity.fontScale`，系统字体放大时同步降低容量，避免溢出。
+- **所有分支填满**：单列列表容器和每行 `defaultWeight()` 均分剩余高度；双列外层 `Row`、两列 `Column`、每行 `defaultWeight()`。双列每列行数按 `ceil(total / 2)` 动态切分，排名按动态行数计算。
+- **数据池扩容与旧缓存补拉**：缓存从 8 条扩到 30 条；`refreshNeeded` 在时间过期或旧缓存不足 30 条时补拉。已放置实例打开 App 后 Worker REPLACE 强刷，成功后统一 update 推送新 RemoteViews。
+- **静态预览**：窄版 XML/预览样本恢复为正常高度下的 5 条，与实际首屏一致。
+- **测试**：新增实际高度容量（150/225/300/500dp）、缓存上限、字体缩放、旧短缓存补拉断言。

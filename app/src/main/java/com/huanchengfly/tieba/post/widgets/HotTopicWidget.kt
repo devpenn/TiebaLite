@@ -4,10 +4,11 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
-import androidx.compose.ui.unit.DpSize
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -61,7 +62,9 @@ abstract class HotTopicWidgetBase internal constructor(
     private val previewWideLayout: Boolean,
 ) : GlanceAppWidget() {
 
-    override val sizeMode: SizeMode = SizeMode.Responsive(RESPONSIVE_SIZES)
+    // Exact 是修“任意拉伸后仍空白”的关键：Responsive 只为槽位尺寸生成版式，
+    // 拉高后 launcher 可能继续复用 150dp 版式；Exact 的 LocalSize 是当前真实尺寸。
+    override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appContext = context.applicationContext
@@ -74,9 +77,18 @@ abstract class HotTopicWidgetBase internal constructor(
 
         provideContent {
             val widthClass = HotTopicWidthSizeClass.fromWidth(LocalSize.current.width)
+            val fontScale = LocalDensity.current.fontScale
+            val textLineHeight = (16.dp * fontScale) + 1.dp
+            val headerHeight = maxOf(18.dp, (18.dp * fontScale) + 1.dp)
+            val rowCount = hotTopicRowCount(
+                widgetHeight = LocalSize.current.height,
+                rowHeight = textLineHeight,
+                maxCount = cache.topics.size,
+                headerHeight = headerHeight,
+            )
             HotTopicWidgetContent(
                 context = context,
-                topics = cache.displayLimit(widthClass.displayCount),
+                topics = cache.displayLimit(rowCount),
                 updatedAt = updatedAtLabel,
                 openAction = openAction(context),
                 wideLayout = widthClass >= HotTopicWidthSizeClass.Expanded,
@@ -105,11 +117,6 @@ abstract class HotTopicWidgetBase internal constructor(
 
     companion object {
         internal const val PREVIEW_TIME_LABEL = "12:00"
-        internal val RESPONSIVE_SIZES = setOf(
-            DpSize(180.dp, 150.dp),
-            DpSize(280.dp, 150.dp),
-            DpSize(360.dp, 150.dp),
-        )
     }
 }
 
@@ -129,10 +136,7 @@ class HotTopicWidgetWideReceiver : GlanceAppWidgetReceiver() {
 
 internal object HotTopicWidgetRefresher {
 
-    const val COMPACT_ROW_COUNT = 3
-    const val MEDIUM_ROW_COUNT = 5
-    const val WIDE_ROW_COUNT = 8
-    const val WIDE_COLUMN_ROW_COUNT = 4
+    const val MAX_TOPIC_COUNT = 30
     const val refreshInterval = 45 * 60 * 1000L
 
     private const val FIRST_FRAME_DELAY_MS = 750L
@@ -148,9 +152,12 @@ internal object HotTopicWidgetRefresher {
 
     suspend fun refreshNow(context: Context, force: Boolean): Boolean {
         val repository = appHotTopicWidgetRepository(context.applicationContext)
-        val shouldFetch = force || repository.updatedBefore(refreshInterval)
+        val shouldFetch = force || repository.refreshNeeded(
+            maxCount = MAX_TOPIC_COUNT,
+            intervalMillis = refreshInterval,
+        )
         if (!shouldFetch) return true
-        repository.fetch(maxCount = WIDE_ROW_COUNT) ?: return false
+        repository.fetch(maxCount = MAX_TOPIC_COUNT) ?: return false
         HotTopicWidgetUpdater.updateAll(context)
         return true
     }
@@ -201,13 +208,6 @@ internal enum class HotTopicWidthSizeClass {
     Medium,
     Expanded;
 
-    val displayCount: Int
-        get() = when (this) {
-            Compact -> HotTopicWidgetRefresher.COMPACT_ROW_COUNT
-            Medium -> HotTopicWidgetRefresher.MEDIUM_ROW_COUNT
-            Expanded -> HotTopicWidgetRefresher.WIDE_ROW_COUNT
-        }
-
     companion object {
         fun fromWidth(width: androidx.compose.ui.unit.Dp): HotTopicWidthSizeClass = when {
             width < 230.dp -> Compact
@@ -215,6 +215,24 @@ internal enum class HotTopicWidthSizeClass {
             else -> Expanded
         }
     }
+}
+
+/**
+ * 用真实 widget 高度估算可容纳行数。行高只按一行文本估算；`defaultWeight`
+ * 会把这些行均分剩余空间，因此宁可保守少算，也不能让估算偏大导致溢出。
+ */
+internal fun hotTopicRowCount(
+    widgetHeight: Dp,
+    rowHeight: Dp,
+    maxCount: Int,
+    headerHeight: Dp = 18.dp,
+    rowSpacing: Dp = 6.dp,
+    verticalPadding: Dp = 16.dp,
+): Int {
+    val availableHeight = widgetHeight - headerHeight - 5.dp - verticalPadding
+    if (availableHeight <= 0.dp || maxCount <= 0 || rowHeight <= 0.dp) return 0
+    val capacity = ((availableHeight + rowSpacing) / (rowHeight + rowSpacing)).toInt()
+    return capacity.coerceIn(0, maxCount)
 }
 
 /** 缓存只保存时间戳，展示文本在渲染时按设备时区生成。 */
@@ -299,7 +317,8 @@ internal fun HotTopicWidgetContent(
                 }
             } else {
                 if (wideLayout) {
-                    val columns = topics.chunked(HotTopicWidgetRefresher.WIDE_COLUMN_ROW_COUNT)
+                    val rowsPerColumn = (topics.size + 1) / 2
+                    val columns = topics.chunked(rowsPerColumn)
                     Row(
                         modifier = GlanceModifier.fillMaxWidth()
                             .defaultWeight(),
@@ -313,7 +332,7 @@ internal fun HotTopicWidgetContent(
                                     if (index > 0) Spacer(modifier = GlanceModifier.height(6.dp))
                                     TopicRow(
                                         topic = topic,
-                                        rank = columnIndex * HotTopicWidgetRefresher.WIDE_COLUMN_ROW_COUNT +
+                                        rank = columnIndex * rowsPerColumn +
                                             index + 1,
                                         modifier = GlanceModifier.defaultWeight(),
                                         action = actionStartActivity(topicIntent(context, topic)),

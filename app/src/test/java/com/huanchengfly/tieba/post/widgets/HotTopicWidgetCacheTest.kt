@@ -1,6 +1,5 @@
 package com.huanchengfly.tieba.post.widgets
 
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -65,8 +64,16 @@ class HotTopicWidgetCacheTest {
         val (stale, _) = repository(now = { interval })
         val (missing, _) = repository(now = { 0L })
 
-        assertEquals(true, stale.updatedBefore(interval))
-        assertEquals(true, missing.updatedBefore(interval))
+        assertEquals(true, stale.refreshNeeded(maxCount = 30, intervalMillis = interval))
+        assertEquals(true, missing.refreshNeeded(maxCount = 30, intervalMillis = interval))
+    }
+
+    @Test
+    fun `short cache is refresh eligible even while fresh`() = runTest {
+        val (repository, _) = repository(now = { 0L })
+        repository.save(listOf(HotTopicWidgetTopic("短缓存", 100, 0, 1)).toCache(0L))
+
+        assertEquals(true, repository.refreshNeeded(maxCount = 30, intervalMillis = 45 * 60 * 1000L))
     }
 
     @Test
@@ -74,11 +81,11 @@ class HotTopicWidgetCacheTest {
         val narrow = HotTopicWidgetPreview.narrowTopics()
         val wide = HotTopicWidgetPreview.wideTopics()
 
-        assertEquals(3, narrow.size)
+        assertEquals(5, narrow.size)
         assertEquals(8, wide.size)
         assertEquals(HotTopicWidgetPreview.narrowTopics(), narrow)
         assertEquals(HotTopicWidgetPreview.wideTopics(), wide)
-        assertEquals(narrow, wide.take(3))
+        assertEquals(narrow, wide.take(5))
     }
 
     @Test
@@ -98,12 +105,29 @@ class HotTopicWidgetCacheTest {
     }
 
     @Test
-    fun `responsive sizes expose compact medium and expanded slots`() {
-        val sizes = HotTopicWidgetBase.RESPONSIVE_SIZES
+    fun `row count follows real height and never exceeds cache`() {
+        assertEquals(5, hotTopicRowCount(widgetHeight = 150.dp, rowHeight = 16.dp, maxCount = 30))
+        assertEquals(8, hotTopicRowCount(widgetHeight = 225.dp, rowHeight = 16.dp, maxCount = 30))
+        assertEquals(12, hotTopicRowCount(widgetHeight = 300.dp, rowHeight = 16.dp, maxCount = 30))
+        assertEquals(21, hotTopicRowCount(widgetHeight = 500.dp, rowHeight = 16.dp, maxCount = 30))
+        assertEquals(8, hotTopicRowCount(widgetHeight = 300.dp, rowHeight = 16.dp, maxCount = 8))
+        assertEquals(0, hotTopicRowCount(widgetHeight = 30.dp, rowHeight = 16.dp, maxCount = 30))
+    }
+
+    @Test
+    fun `row count reserves scaled header and text height`() {
+        val fontScale = 1.3f
+        val rowHeight = (16.dp * fontScale) + 1.dp
+        val headerHeight = maxOf(18.dp, (18.dp * fontScale) + 1.dp)
 
         assertEquals(
-            setOf(DpSize(180.dp, 150.dp), DpSize(280.dp, 150.dp), DpSize(360.dp, 150.dp)),
-            sizes,
+            6,
+            hotTopicRowCount(
+                widgetHeight = 225.dp,
+                rowHeight = rowHeight,
+                maxCount = 30,
+                headerHeight = headerHeight,
+            ),
         )
     }
 }

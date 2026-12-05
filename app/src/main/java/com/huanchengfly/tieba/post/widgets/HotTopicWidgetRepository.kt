@@ -25,11 +25,13 @@ internal class HotTopicWidgetRepository(
         decodeHotTopicWidgetCache(preferences[CacheKeys.topics])
     }.getOrNull()
 
-    suspend fun updatedBefore(intervalMillis: Long): Boolean {
-        val updatedAt = runCatching {
-            dataStore.data.map { it[CacheKeys.updatedAt] }.first()
-        }.getOrNull() ?: return true
-        return now() - updatedAt >= intervalMillis
+    /**
+     * 时间过期需要刷新；旧版本缓存不足 30 条也要补拉，
+     * 否则已放置实例升级后会因数据池不足而在高组件里留白。
+     */
+    suspend fun refreshNeeded(maxCount: Int, intervalMillis: Long): Boolean {
+        val cache = load() ?: return true
+        return cache.topics.size < maxCount || now() - cache.updatedAt >= intervalMillis
     }
 
     /**
