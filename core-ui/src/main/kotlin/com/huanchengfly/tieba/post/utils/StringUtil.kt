@@ -1,7 +1,6 @@
 package com.huanchengfly.tieba.post.utils
 
 import android.content.Context
-import android.text.Spannable
 import android.text.SpannableString
 import android.text.SpannableStringBuilder
 import android.text.Spanned
@@ -16,63 +15,11 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withAnnotation
 import androidx.compose.ui.text.withStyle
-import com.huanchengfly.tieba.post.App
-import com.huanchengfly.tieba.post.R
-import com.huanchengfly.tieba.post.components.spans.EmoticonSpanV2
+import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
+import com.huanchengfly.tieba.post.DataRuntime
 import com.huanchengfly.tieba.post.ui.common.theme.utils.ThemeUtils
-import com.huanchengfly.tieba.post.utils.EmoticonManager.getEmoticonDrawable
-import com.huanchengfly.tieba.post.utils.EmoticonManager.getEmoticonIdByName
-import java.util.regex.Pattern
-import kotlin.math.roundToInt
 
 object StringUtil {
-    @JvmStatic
-    fun getEmoticonContent(
-        tv: TextView,
-        source: CharSequence?,
-        emoticonType: Int = EmoticonUtil.EMOTICON_ALL_TYPE
-    ): SpannableString {
-        return try {
-            if (source == null) {
-                return SpannableString("")
-            }
-            val spannableString: SpannableString = if (source is SpannableString) {
-                source
-            } else {
-                SpannableString(source)
-            }
-            val regexEmoticon = EmoticonUtil.getRegex(emoticonType)
-            val patternEmoticon = Pattern.compile(regexEmoticon)
-            val matcherEmoticon = patternEmoticon.matcher(spannableString)
-            while (matcherEmoticon.find()) {
-                val key = matcherEmoticon.group()
-                val start = matcherEmoticon.start()
-                val group1 = matcherEmoticon.group(1) ?: ""
-                val emoticonDrawable = getEmoticonDrawable(tv.context, getEmoticonIdByName(group1))
-                if (emoticonDrawable != null) {
-                    val paint = tv.paint
-                    val size = (-paint.ascent() + paint.descent()).roundToInt()
-                    val span = EmoticonSpanV2(emoticonDrawable, size)
-                    spannableString.setSpan(
-                        span,
-                        start,
-                        start + key.length,
-                        Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-                    )
-                }
-            }
-            spannableString
-        } catch (e: Exception) {
-            e.printStackTrace()
-            val spannableString: SpannableString = if (source is SpannableString) {
-                source
-            } else {
-                SpannableString(source)
-            }
-            spannableString
-        }
-    }
-
     @JvmStatic
     fun getUsernameString(context: Context, username: String, nickname: String?): CharSequence {
         val showBoth = context.appPreferences.showBothUsernameAndNickname
@@ -86,7 +33,7 @@ object StringUtil {
             val builder = SpannableStringBuilder(nickname)
             builder.append(
                 "($username)",
-                ForegroundColorSpan(ThemeUtils.getColorByAttr(context, R.attr.color_text_disabled)),
+                ForegroundColorSpan(ThemeUtils.getColorByAttr(context, CoreUiR.attr.color_text_disabled)),
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
             )
             return builder
@@ -101,7 +48,7 @@ object StringUtil {
         nickname: String?,
         color: Color = Color.Unspecified
     ): AnnotatedString {
-        val showBoth = App.isInitialized && context.appPreferences.showBothUsernameAndNickname
+        val showBoth = context.appPreferences.showBothUsernameAndNickname
         return buildAnnotatedString {
             if (showBoth && !nickname.isNullOrBlank() && username != nickname && username.isNotBlank()) {
                 append(nickname)
@@ -121,13 +68,13 @@ object StringUtil {
         username: String,
         nickname: String?,
         content: String,
-        context: Context = App.INSTANCE,
+        context: Context = DataRuntime.requireContext(),
     ): AnnotatedString {
         return buildAnnotatedString {
             withAnnotation(tag = "user", annotation = userId) {
                 withStyle(
                     SpanStyle(
-                        color = Color(ThemeUtils.getColorByAttr(context, R.attr.colorNewPrimary))
+                        color = Color(ThemeUtils.getColorByAttr(context, CoreUiR.attr.colorNewPrimary))
                     )
                 ) {
                     append("@")

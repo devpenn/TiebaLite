@@ -1,7 +1,7 @@
 package com.huanchengfly.tieba.post.utils
 
 import android.content.Context
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
 import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.*
@@ -32,22 +32,22 @@ object DateTimeUtils {
                     if (calendar.get(Calendar.HOUR_OF_DAY) == currentCalendar.get(Calendar.HOUR_OF_DAY)) {
                         if (calendar.get(Calendar.MINUTE) == currentCalendar.get(Calendar.MINUTE)) {
                             if (calendar.get(Calendar.SECOND) == currentCalendar.get(Calendar.SECOND)) {
-                                calendar.format(context.getString(R.string.relative_date_after))
+                                calendar.format(context.getString(CoreUiR.string.relative_date_after))
                             } else {
                                 context.getString(
-                                    R.string.relative_date_second,
+                                    CoreUiR.string.relative_date_second,
                                     currentCalendar.get(Calendar.SECOND) - calendar.get(Calendar.SECOND)
                                 )
                             }
                         } else {
                             context.getString(
-                                R.string.relative_date_minute,
+                                CoreUiR.string.relative_date_minute,
                                 currentCalendar.get(Calendar.MINUTE) - calendar.get(Calendar.MINUTE)
                             )
                         }
                     } else {
                         context.getString(
-                            R.string.relative_date_today,
+                            CoreUiR.string.relative_date_today,
                             calendar.format("HH:mm")
                         )
                     }
@@ -58,7 +58,7 @@ object DateTimeUtils {
                 calendar.format("yyyy-MM-dd HH:mm")
             }
         } else {
-            calendar.format(context.getString(R.string.relative_date_after))
+            calendar.format(context.getString(CoreUiR.string.relative_date_after))
         }
     }
 

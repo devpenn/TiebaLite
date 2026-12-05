@@ -251,7 +251,7 @@ internal fun ReplyPageContent(
 
     fun setText(text: String) {
         if (editTextView != null) {
-            editTextView?.setText(StringUtil.getEmoticonContent(editTextView!!, text))
+            editTextView?.setText(ReplyTextUtils.getEmoticonContent(editTextView!!, text))
             editTextView?.setSelection(text.length)
         } else {
             initialText = text
@@ -263,7 +263,7 @@ internal fun ReplyPageContent(
         editTextView?.apply {
             val start = selectionStart
             this.text?.insert(start, text)
-            this.setText(StringUtil.getEmoticonContent(this, this.text))
+            this.setText(ReplyTextUtils.getEmoticonContent(this, this.text))
             setSelection(start + text.length)
         }
     }
@@ -560,7 +560,7 @@ internal fun ReplyPageContent(
                             )
                             if (waitEditTextToSet) {
                                 waitEditTextToSet = false
-                                this.setText(StringUtil.getEmoticonContent(this, initialText))
+                                this.setText(ReplyTextUtils.getEmoticonContent(this, initialText))
                                 this.setSelection(initialText.length)
                             }
                         }
