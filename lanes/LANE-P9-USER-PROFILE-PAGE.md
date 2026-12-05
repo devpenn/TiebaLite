@@ -21,3 +21,13 @@
 三道门全绿；`UserProfilePage.kt` 不超过 500 行；REFACTORING.md 追加拆分映射与自验结果。
 ## 完成动作
 分支提交干净即报告完成。不合并、不 push、不碰主线。
+
+## 执行报告（2026-12-05）
+
+- 实际分支：`feature/refactor-lane-p9-user`（编排者给定 worktree 分支）。
+- `UserProfilePage.kt`：1194 → 277 行。
+- 拆分文件：`UserProfileDialogs.kt`（151）、`UserProfileDetail.kt`（304）、`UserProfileContentNormal.kt`（282）、`UserProfileContentExpanded.kt`（180）、`UserProfileToolbar.kt`（168）、`UserProfileTabs.kt`（89）。
+- 12 个迁移 symbol 原块归一化 diff 为空；仅文件内私有符号改模块内 `internal`。
+- 三道门全绿：assembleDebug PASS；`:feature-user:clean assembleRelease --no-build-cache` PASS（R8 / minify=true / shrinkResources=false）；testDebugUnitTest PASS（16/0/0/0）。
+- 红线审计零 diff：proto、schema、`version.properties`、共享禁区；MVI Eagerly 保持。
+- 状态：完成，分支干净；不合并、不 push。

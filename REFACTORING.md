@@ -1042,6 +1042,30 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 ### 本轮代码提交
 
 `5a9d2872`（用户头）、`35b363ce`（卡片骨架/文本/吧信息）、`ac92692a`（媒体区）、`0e0964fe`（骨架屏）、`8a504b75`（互动按钮）、`5bdd8744`（转帖预览）、`ef003a81`（三种 FeedCard 变体）、`7db165a4`（视频播放器）、`95701ff5`（facade import 清理）、`1bd3988e`（计数映射 + 骨架 facade 恢复）、`ee299230`（非数字计数回退修复）。
+## Lane P9 UserProfilePage 报告（2026-12-05）
+
+### 变换内容
+
+本 lane 只做 `UserProfilePage.kt` 结构拆解，不改页面行为、路由契约、登录态判断、关注/拉黑交互、文案与协议参数。`UserProfilePage` 源文件从 1194 行降到 277 行；新增 6 个拆分文件均落在 89~304 行。`UserProfilePage` 的 `@Destination` 函数签名保持 `uid: Long`、`DestinationsNavigator`、`pageViewModel()` 默认值不变；`FollowListPage` 与 generated destination 生成契约未触碰。
+
+### 拆解映射
+
+| 原符号 / 职责 | 现文件 | 当前行数 |
+|---|---|---:|
+| `UserProfilePage` 页面骨架 + `UserProfileContent` 宽窄屏分发 | `UserProfilePage.kt` | 277 |
+| `PreviewPermissionDialog` + `PermissionSettingDialogM2` 拉黑权限弹窗 | `UserProfileDialogs.kt` | 151 |
+| `UserProfileDetail` 资料头/关注编辑入口 + `HorizontalDivider` | `UserProfileDetail.kt` | 304 |
+| `UserProfileContentNormal` 窄屏 Tab 内容 | `UserProfileContentNormal.kt` | 282 |
+| `UserProfileContentExpanded` 宽屏 Tab 内容 | `UserProfileContentExpanded.kt` | 180 |
+| `UserProfileToolbar` 拉黑菜单 + `ToolbarUserTitle` | `UserProfileToolbar.kt` | 168 |
+| `UserProfilePageData` + `UserProfileTabRow` | `UserProfileTabs.kt` | 89 |
+
+### 等价性与稳定性审计
+
+1. 对 12 个迁移 symbol（页面、内容分发、弹窗/Preview、资料头、Divider、宽窄内容、Toolbar、Title、PageData、TabRow）做原块与现块归一化对比；除 `private` 提升为同模块 `internal` 外，函数/属性体逐行一致。
+2. 公共参数类型保持原样：`ImmutableHolder<User>`、`Boolean`、`PagerState`、`ImmutableList<UserProfilePageData>` 与回调类型不变；未引入新状态包装或新重组语义。
+3. `git diff --check` 干净；`settings.gradle.kts`、`libs.versions.toml`、`build-logic/**`、`:app`、`:core-*`、其他 feature、proto、Room schema、`version.properties` 相对派发基线零 diff。
+4. feature-user user 域无 `SharingStarted.WhileSubscribed`、无 `project(":app")`；`EditProfileActivity` 调用与 `HostActionRuntime.copy` 调用保持原语义。
 
 ### 自验结果
 
@@ -1096,3 +1120,17 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 ### 当前状态 / 待总控处理
 
 **FORUM-PAGE lane 完成，分支保持未合并、未 push。** 本轮无需共享禁区变更；原文件中 `LoadDistance` 与 commented-out 统计卡仍随现有域保留，后续 UI 清理可由总控统一裁决。`ForumContent` 使用调用方传入的 `accountTbs`，未把 `Account` 对象下探到子组件；若后续账号类型上收到 core，按总控统一契约收敛。
+| 每个拆分 commit 后 `:feature-user:compileDebugKotlin` | PASS（共 5 个结构拆分提交均独立验证；中间边界失败已即时修正，未带入提交） |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleDebug --no-build-cache` | PASS，BUILD SUCCESSFUL in 1m 25s |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew :feature-user:clean assembleRelease --no-build-cache` | PASS，BUILD SUCCESSFUL in 4m 24s；R8 执行，release minify=true / shrinkResources=false |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew testDebugUnitTest` | PASS，16 tests / 0 failures / 0 errors / 0 skipped |
+| generated destination | `UserProfilePageDestination` route 仍为 `user_profile_page/{uid}`，NavArgs 仍只有 `uid: Long` |
+| 行数门 | `UserProfilePage.kt` 277 行，达标；新增文件 89~304 行 |
+
+### 本轮提交
+
+`4ec51813` 权限弹窗、`577e801b` 资料头、`21f167f9` 宽窄 Tab 内容、`2c43d50d` Toolbar、`c687a2b7` Tabs、`10c89c87` EOF 清理；台账提交随后落盘。不合并、不 push。
+
+### 待总控处理
+
+无新增共享边界缺口。原 `UserProfileToolbar`、`UserProfileTabRow`、`UserProfileDetail` 等文件内私有符号改为模块内 `internal` 以支撑同包文件拆分；不对外导出新 API，后续如进一步模块化可统一收口组件可见性。
