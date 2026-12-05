@@ -40,7 +40,7 @@ import kotlinx.coroutines.flow.Flow
 import retrofit2.Call
 import java.io.File
 
-interface ITiebaApi : ThreadStoreApi, MessageApi {
+interface ITiebaApi : ThreadStoreApi, MessageApi, SearchApi {
     /**
      * 个性推荐（每页 15 贴）
      *
@@ -534,73 +534,6 @@ interface ITiebaApi : ThreadStoreApi, MessageApi {
      * @param page 分页页码（从 1 开始）
      * @param pageSize 每页贴数（默认 30）
      */
-    fun searchPost(
-        keyword: String,
-        forumName: String,
-        onlyThread: Boolean = false,
-        sortMode: Int = 1,
-        page: Int = 1,
-        pageSize: Int = 30
-    ): Call<SearchPostBean>
-
-
-    /**
-     * 吧内搜索（异步）
-     *
-     * @param keyword 搜索关键词
-     * @param forumName 搜索吧名
-     * @param onlyThread 是否仅搜索主题贴
-     * @param sortMode 排序模式（1 = 时间倒序，2 = 相关性排序）
-     * @param page 分页页码（从 1 开始）
-     * @param pageSize 每页贴数（默认 30）
-     */
-    fun searchPostAsync(
-        keyword: String,
-        forumName: String,
-        onlyThread: Boolean = false,
-        sortMode: Int = 1,
-        page: Int = 1,
-        pageSize: Int = 30
-    ): Deferred<ApiResult<SearchPostBean>>
-
-
-    /**
-     * 搜索用户
-     *
-     * @param keyword 搜索关键词
-     */
-    fun searchUser(
-        keyword: String,
-    ): Call<SearchUserBean>
-
-
-    /**
-     * 搜索用户
-     *
-     * @param keyword 搜索关键词
-     */
-    fun searchUserFlow(
-        keyword: String,
-    ): Flow<SearchUserBean>
-
-
-
-
-
-
-
-
-
-
-
-    /**
-     * 贴页面
-     *
-     * @param threadId 贴 ID
-     * @param page 分页页码（从 1 开始）
-     * @param seeLz 是否只看楼主
-     * @param reverse 是否逆序
-     */
     fun threadContent(
         threadId: String,
         page: Int = 1,
@@ -798,102 +731,6 @@ interface ITiebaApi : ThreadStoreApi, MessageApi {
      * 搜索吧
      *
      * @param keyword 关键词
-     */
-    fun searchForum(
-        keyword: String,
-    ): Call<SearchForumBean>
-
-
-    /**
-     * 搜索吧
-     *
-     * @param keyword 关键词
-     */
-    fun searchForumFlow(
-        keyword: String,
-    ): Flow<SearchForumBean>
-
-
-    /**
-     * 搜索贴
-     *
-     * @param keyword 关键词
-     * @param page 分页页码
-     * @param order 排序设置 [com.huanchengfly.tieba.post.api.SearchThreadOrder]
-     * @param filter 过滤设置 [com.huanchengfly.tieba.post.api.SearchThreadFilter]
-     */
-    fun searchThread(
-        keyword: String,
-        page: Int,
-        order: SearchThreadOrder,
-        filter: SearchThreadFilter,
-    ): Call<SearchThreadBean>
-
-
-    /**
-     * 搜索主题贴
-     *
-     * @param keyword 关键词
-     * @param page 分页页码
-     * @param sort 结果排序（0 = 旧贴在前，2 = 相关程度，5 = 新贴在前）
-     */
-    fun searchThreadFlow(
-        keyword: String,
-        page: Int,
-        sort: Int,
-    ): Flow<SearchThreadBean>
-
-
-    /**
-     * 话题详情
-     *
-     * @param topicId 话题id
-     * @param topicName 话题名
-     * @param isNew
-     * @param isShare
-     * @param page 分页页码(初始为1)
-     * @param pageSize 分页大小
-     * @param offset （分页页码-1）* 分页大小
-     * @param lastId 上次返回的最后一个feedid，初次请求留空
-     */
-     fun topicDetailFlow(
-        topicId: String,
-        topicName: String,
-        isNew: Int,
-        isShare: Int,
-        page: Int,
-        pageSize: Int,
-        offset: Int,
-        lastId: String,
-    ): Flow<TopicDetailBean>
-
-
-    /**
-     * 吧内搜索
-     *
-     * @param keyword 搜索关键词
-     * @param forumName 搜索吧名
-     * @param forumId 搜索吧 ID
-     * @param sortType 排序模式（1 = 时间倒序，2 = 相关性排序）
-     * @param filterType 过滤（1 = 全部，2 = 仅看主题贴）
-     * @param page 分页页码（从 1 开始）
-     * @param pageSize 每页贴数（默认 20）
-     */
-    fun searchPostFlow(
-        keyword: String,
-        forumName: String,
-        forumId: Long,
-        sortType: Int = 1,
-        filterType: Int = 1,
-        page: Int = 1,
-        pageSize: Int = 20,
-    ): Flow<SearchThreadBean>
-
-
-    /**
-     * 上传图片（web 接口）
-     *
-     * **需登录**
      */
     fun webUploadPic(
         photoInfoBean: PhotoInfoBean,
@@ -1421,17 +1258,6 @@ interface ITiebaApi : ThreadStoreApi, MessageApi {
      * @param keyword 关键词
      * @param isForum 是否为吧
      */
-    fun searchSuggestionsFlow(
-        keyword: String,
-        isForum: Boolean = false,
-    ): Flow<SearchSugResponse>
-
-
-    /**
-     * 获取吧信息
-     *
-     * @param forumId 吧 ID
-     */
     fun getForumDetailFlow(
         forumId: Long,
     ): Flow<GetForumDetailResponse>
@@ -1614,4 +1440,28 @@ interface ITiebaApi : ThreadStoreApi, MessageApi {
         threadId: Long,
         option: String,
     ): Flow<AddPollPostReponse>
+
+/**
+     * 话题详情
+     *
+     * @param topicId 话题id
+     * @param topicName 话题名
+     * @param isNew
+     * @param isShare
+     * @param page 分页页码(初始为1)
+     * @param pageSize 分页大小
+     * @param offset （分页页码-1）* 分页大小
+     * @param lastId 上次返回的最后一个feedid，初次请求留空
+     */
+     fun topicDetailFlow(
+        topicId: String,
+        topicName: String,
+        isNew: Int,
+        isShare: Int,
+        page: Int,
+        pageSize: Int,
+        offset: Int,
+        lastId: String,
+    ): Flow<TopicDetailBean>
+
 }
