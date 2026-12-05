@@ -554,7 +554,7 @@ fun ThreadPage(
                         ) {
                             MyLazyColumn(
                                 state = lazyListState,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxSize()
                             ) {
 threadLazyListItems(
                                 firstPost = firstPost,
