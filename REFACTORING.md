@@ -823,3 +823,16 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 1. main/home/notifications 三处 `SearchPageDestination` 旧调用点由总控在 main lane 或导航收口阶段切 `FeatureRoutes.SEARCH`，然后删除 search 的同包 typealias。
 2. 10 个 app/feature 同名 string 与多个未迁域共享：`button_clear_all`、`button_expand_less_history`、`button_expand_more_history`、`hint_search`、`tip_empty`、`title_forum`、`title_search_history`、`toast_clear_failure`、`toast_clear_success`、`toast_delete_failure`；对应 lane 迁移后继续删除 app 副本。
 3. `FeatureRoutes.SEARCH` 当前是字符串契约，feature 内 `SearchPage` 导出走生成 destination；总控可在多 lane 合并后统一决定是否补 route-only 导航 runtime，避免中间 typealias。
+
+## P8 v3 第一波合并与收口（2026-12-05）
+
+### 合并
+按 main → forum → user → search 合并四条 lane；main/forum/user/search 合并资源冲突按“保留双方报告 + 保留剩余 app strings、去重同名项”解决；每条合并后跑 `:app:compileDebugKotlin`，全部 PASS。
+
+### 收口
+1. 删除 search/forum/user 三组 destination compatibility；app forum 旧包 import 切 feature generated 包；app user 调用点改 `RouteRuntime.navigateUserProfile`。
+2. `FeatureRoutes` 补 appTheme/settings/about/followList/hotTopicList/topicDetail/threadStore；main `FallbackRoutes/Direction` 删除，main 内改共享 route contract；共享 `routeDirection` 下沉 core-ui。
+3. `LaneMainStartSeed` 正式化为永久 `AppStartAnchor`，用 `@RootNavGraph(start=true)` 保留 :app KSP 根锚点；运行时 start 仍由聚合图选择 feature MainPage。
+4. 绑定 `MainFeatureRuntime`（CUID/night mode/switch）、`EditProfileHostRuntime`（photo picker intent/storage/status/navigation bars）、`HostActionRuntime.pinShortcut`；forum 局部 shortcut 实现上提 core-ui，删除 forum 局部版。
+5. `ThreadItemData/distinctById` 统一到 `core-ui/ui.models`，删除 main/forum/app 三份重复。
+6. 新增 `tieba-android-feature` convention plugin，固化 feature 通用 serialization/parcelize/KSP destinations/Compose/icons/Lottie/ConstraintLayout/SystemUIBars/Sketch 依赖；六域 feature build 改用该 plugin。

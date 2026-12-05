@@ -27,3 +27,12 @@ feature-thread 已接 core 与 Destinations KSP `featureThread`；空导出列�
 4. 不改加载语义、MVI Eagerly、协议参数；app 专属能力用接口解耦并记录「待总控绑定」。
 ## 纪律 / 完成标准
 通用纪律；三道门全绿；报告追加；不合并不 push。
+
+## P8 v3 基座更新（2026-12-05）
+- thread 仍最后单独；第一波 main/forum/user/search 已合并，misc 建议先完成。
+- `ThreadItemData/distinctById` 统一在 `core-ui/ui.models`；不要复制 ThreadViewModel 内模型。
+- ThreadPage 跨 forum/user 目的地旧兼容已删除，必须 `RouteRuntime.navigateForumSearch`（如已有）/`navigateUserProfile`/`navigateThread`/`navigateWeb`；forum 跳转用 `FeatureRoutes.forum`。
+- `HostActionRuntime` 已支持 copy/share/sign/report/pinShortcut；app runtime 已绑定。
+- feature 通用依赖已进 `tieba-android-feature` convention；thread build 只保留模块特有依赖与 `featureThread` KSP 参数。
+- thread 资源已预复制；迁移时切 `FeatureThreadR.*`，完成后删除 app 对应重复资源。
+
