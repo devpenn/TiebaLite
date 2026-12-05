@@ -14,5 +14,9 @@ object TiebaApiModule {
     @Provides
     @Singleton
     @JvmStatic
-    fun getInstance(): ITiebaApi = MixedTiebaApiImpl.also(TiebaApi::bind)
+    fun provideTiebaApi(): ITiebaApi {
+        val impl = MixedTiebaApiImpl
+        TiebaApi.bind(impl)
+        return impl
+    }
 }

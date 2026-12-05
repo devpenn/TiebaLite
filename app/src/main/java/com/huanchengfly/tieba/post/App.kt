@@ -51,6 +51,7 @@ import com.huanchengfly.tieba.post.utils.AccountAuthGatewayBridge
 import com.huanchengfly.tieba.post.utils.AccountRuntime
 import com.huanchengfly.tieba.post.utils.AppIconUtil
 import com.huanchengfly.tieba.post.api.NetworkRuntime
+import com.huanchengfly.tieba.post.api.interfaces.ITiebaApi
 import com.huanchengfly.tieba.post.api.models.protos.ProtoTextRuntime
 import com.huanchengfly.tieba.post.api.models.protos.plainText
 import com.huanchengfly.tieba.post.ui.page.photoview.MiscHostRuntime
@@ -88,12 +89,16 @@ import com.huanchengfly.tieba.post.utils.compose.calcStatusBarColor
 import com.huanchengfly.tieba.post.utils.appPreferences
 import com.huanchengfly.tieba.post.utils.applicationMetaData
 import dagger.hilt.android.HiltAndroidApp
+import javax.inject.Inject
 import kotlin.concurrent.thread
 import java.nio.ByteBuffer
 
 
 @HiltAndroidApp
 class App : Application(), SketchFactory {
+
+    @Inject
+    lateinit var tiebaApi: ITiebaApi
 
     @RequiresApi(api = 28)
     private fun setWebViewPath(context: Context) {
@@ -118,6 +123,7 @@ class App : Application(), SketchFactory {
     override fun onCreate() {
         INSTANCE = this
         super.onCreate()
+        check(::tiebaApi.isInitialized)
         DataRuntime.init(this)
         bindAppRuntime()
         AccountRuntime.authGateway = AccountAuthGatewayBridge()
