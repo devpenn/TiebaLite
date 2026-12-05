@@ -762,3 +762,30 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 2. **destination 兼容导出生命周期**：`:app` 31 处旧包路径 import 当前由 `ForumDestinationExports.kt` 承接。总控可在合并后批量切到 feature generated 包，或保留为 `:app` 聚合兼容 API。
 3. **`HostActionRuntime` pin-shortcut 契约**：基座未提供 send-to-desktop 能力；本轮用 forum 局部实现保持行为。若 shortcut 会跨 user/main 域复用，应上提 runtime，并在 `:app` 绑定统一实现。
 4. **同名 string 未清理**：预复制的 46 条中有部分与 search/user/thread/main 仍共用；本轮只删除无消费点条目。待各域迁移完成后由总控统一删除共享残留。
+## Lane u1 报告（2026-12-05）
+
+### 变换内容
+1. `feature-user` 10 个迁移源完成契约适配：资源切 feature `R` 别名，ViewModel 上下文走 `HostDisplayRuntime.context()`，用户复制走 `HostActionRuntime.copy`，窗口尺寸走 core-ui `LocalWindowSizeClass`。
+2. `UserProfilePage` / `FollowListPage` 两个目的地精确生成并填充导出列表；`UserPostPage` / `UserLikeForumPage` 的 forum/thread/subPosts/userProfile 跳转改为 `FeatureRoutes` + Compose Destinations `Direction` 包装。
+3. `EditProfileActivity` 移除 `:app` 依赖：本模块内新增 `EditProfileHostRuntime` 承接 PhotoPicker、存储权限与系统栏外观契约；UCrop 保留在 feature 本地实现。
+4. app 侧删除 51 个 user strings、2 个 user drawable、`lottie_hide` raw 与 `card_margin` 重复 dimen；feature 侧补充遗漏的 `profile_sex_unset` 与本页使用的 `card_margin`，共享 `button_cancel`、`toast_add_success`、`lottie_empty_box` 继续取 `CoreUiR`。
+5. 因任务书可写范围不含其他 app 调用点，新增 `UserDestinationCompatibility` 旧包路径桥接，保证当前 `:app` 可编译；该文件已标记待总控删除。
+
+### 待总控事项
+- 把 app 中 `UserProfilePageDestination` / `FollowListPageDestination` 调用点切换到 `FeatureRoutes` / `RouteRuntime` 后删除 `UserDestinationCompatibility.kt`。
+- 在宿主绑定 `EditProfileHostRuntime`：`isPhotoPickerPreferred`、`pickPortrait`、`requestStoragePermission`、`statusBarFontDark`、`navigationBarFontDark`。当前默认 no-op，不 import `:app`。
+- 后续总控可决定把 `EditProfileHostRuntime` 上收为共享 Permission/Photo runtime。
+
+### 自验门
+| 门 / 审计 | 结果 |
+|---|---|
+| `assembleDebug` | PASS |
+| `assembleRelease` | PASS，`:app:minifyReleaseWithR8` 执行 |
+| `testDebugUnitTest` | PASS |
+| MVI | 无 `stateIn(...WhileSubscribed...)` |
+| proto / Room schema / version.properties | 无 diff |
+| feature→app | feature-user 无 `project(":app")`、无 `App` / `BaseActivity` import |
+| app user 资源重复 | 51 strings、2 drawables、1 raw、1 dimen 已删除，grep 复核为空 |
+
+### 本轮提交
+`9f753dce`（契约适配）、`3b6d6573`（资源去重与导航兼容桥）。

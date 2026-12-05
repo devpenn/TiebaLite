@@ -2,7 +2,6 @@
     <string name="hint_search_in_ba">在 %1$s 吧内搜索</string>
     <string name="app_name">贴吧 Lite</string>
 
-
     <string name="title_user">我</string>
     <string name="title_search">搜索</string>
     <string name="hint_search">发现更多</string>
@@ -15,6 +14,11 @@
 
     <string name="title_share">分享</string>
     <string name="title_history_delete">清空浏览记录</string>
+
+    <string name="my_info_settings">设置</string>
+
+    <string name="tip_signed">已签</string>
+
     <string name="title_open_in_browser">在浏览器内打开</string>
     <string name="title_pure_read">沉浸阅读</string>
     <string name="text_loading">正在加载…</string>
@@ -28,7 +32,6 @@
     <string name="hint_thread_title">输入标题</string>
     <string name="tip_thread_content">写下正文…</string>
     <string name="tip_reply">评论一番，提高自己的姿势水平…</string>
-
 
     <string name="toast_reply_success_default">回贴成功</string>
     <string name="toast_add_thread_success_default">发帖成功</string>
@@ -68,19 +71,22 @@
     <string name="tip_no_intro">这个人很懒，什么都没有写</string>
 
     <string name="toast_unlike_failed">取消关注失败 %1$s</string>
+
+    <string name="content_top">置顶</string>
+    <string name="tip_forum_header_liked">LV%1$s %2$s</string>
     <string name="title_forum_name">%1$s吧</string>
     <string name="tip_good">精</string>
     <string name="button_no">否</string>
     <string name="button_yes">是</string>
     <string name="title_agree">点赞</string>
     <string name="toast_agree_failed">点赞失败 %1$s</string>
+    <string name="title_copy_forum_name">复制吧名</string>
+
     <string name="button_next_time">下次再说</string>
     <string name="title_dialog_update">发现新版本 %1$s</string>
     <string name="toast_no_permission_insert_photo">未授予「存储空间」权限，无法插入图片</string>
-    <string name="tip_permission_storage">用于保存、上传图片，更换头像。</string>
     <string name="tip_no_permission">权限未授予，部分功能可能无法使用</string>
     <string name="toast_no_permission_save_photo">未授予「存储空间」权限，无法保存图片</string>
-    <string name="toast_no_permission_upload_portrait">未授予「存储空间」权限，无法上传头像</string>
     <string name="text_ip_location">来自%s</string>
     <string name="tip_post_floor">第 %d 楼</string>
     <string name="toast_success">成功</string>
@@ -88,12 +94,13 @@
     <string name="tip_empty">这里什么都没有</string>
 
 
+    <string name="my_info_service_center">服务中心</string>
+
     <string name="title_forum">%1$s吧</string>
     <string name="title_topic">#%1$s#</string>
     <string name="topic_index">贴吧话题榜 No.%1$d</string>
     <string name="forum_post_num">帖子数 %1$s</string>
     <string name="forum_concern_num">关注数 %1$s</string>
-    <string name="menu_edit_info">编辑资料</string>
     <string name="button_allow">允许</string>
     <string name="button_denied">禁止</string>
     <string name="title_not_ask">不再询问</string>
@@ -115,6 +122,16 @@
     <string name="toast_follow_list_unfollow_success">已取消关注</string>
     <string name="toast_follow_list_follow_success">关注成功</string>
     <string name="text_followed">已关注</string>
+    <string name="menu_top">置顶</string>
+    <string name="menu_top_del">取消置顶</string>
+
+    <string name="title_top_forum">置顶</string>
+
+    <string name="toast_feed_refresh">更新了 %1$d 条动态</string>
+    <string name="button_submit_dislike">不感兴趣</string>
+    <string name="title_dislike">不喜欢推荐用户的理由</string>
+    <string name="tip_refresh">上次阅读到此处，点击刷新</string>
+
     <string name="cpv_select">选择</string>
     <string name="cpv_custom">自定义</string>
     <string name="cpv_presets">预设</string>
@@ -122,14 +139,12 @@
     <string name="title_hot_message_list">话题榜</string>
     <string name="toast_photo_saved">图片保存在 %1$s</string>
 
-    <string name="toast_load_failed">加载失败</string>
     <string name="button_undo">撤销</string>
 
 
     <string name="tip_touch_to_view">轻按以查看</string>
     <string name="title_signing_progress">%1$s正在签到中 (%2$d/%3$d)</string>
     <string name="text_oksign_done">共签到 %1$d 个吧</string>
-
 
     <string name="title_share_pic">分享图片</string>
     <string name="tip_permission_storage_download">用于下载文件</string>
@@ -146,6 +161,7 @@
     <string name="tip_translucent_theme"><![CDATA[<strong>注意：透明主题当前为实验性特性，可能会存在部分界面显示异常问题。</strong><br>开启后打开界面背景短暂变黑是由于正在加载背景图片，属于正常现象。]]></string>
 
     <string name="toast_like_failed">关注失败 %s</string>
+    <string name="toast_sign_failed">签到失败 %s</string>
     <string name="hint_reply">回复 %1$s</string>
     <string name="tip_thread_store_update">更新到 %1$s 楼</string>
     <string name="text_load_failed">加载失败</string>
@@ -175,6 +191,7 @@
     <string name="btn_close">关闭</string>
     <string name="title_uncollected">未收藏</string>
     <string name="title_collected">已收藏</string>
+
     <string name="text_singing_progress">%1$s吧 ✓</string>
     <string name="text_singing_progress_fail">%1$s吧 : [%2$d]%3$s</string>
     <string name="text_singing_progress_exp">%1$s吧 ✓ 经验 +%2$s</string>
@@ -208,7 +225,6 @@
     <string name="title_dialog_error_detail">错误详情</string>
     <string name="button_copy_detail">复制详情</string>
     <string name="snackbar_error">出现了一点小问题(%1$d)</string>
-
 
     <string name="title_dialog_reply_warning">建议使用官方途径回贴</string>
     <string name="message_dialog_reply_warning">使用本 App 回贴可能会遇到回贴失败、需验证码等问题，甚至导致账户永久封禁等严重后果。\n建议你通过官方途径回贴。</string>
@@ -267,8 +283,12 @@
     <string name="title_intro">简介</string>
     <string name="toast_intro_length_beyond_restrict">你输入的字数超出限制</string>
     <string name="title_modify_sex">选择性别</string>
-    <string name="toast_feature_unavailable">该功能尚未实现</string>
+    <string name="title_search_post_sort_by_time">时间倒序</string>
+    <string name="title_search_post_sort_by_relevant">相关性排序</string>
+    <string name="forum_portrait">吧头像</string>
 
+    <string name="title_stat_posts_num">回贴</string>
+    <string name="toast_feature_unavailable">该功能尚未实现</string>
 
     <string name="desc_permission_post_notifications">用于发送消息通知、显示一键签到进度</string>
 
@@ -277,6 +297,9 @@
     <string name="desc_comment">评论</string>
     <string name="desc_share">分享</string>
     <string name="desc_like">赞</string>
+    <string name="title_concern">关注</string>
+    <string name="title_personalized">推荐</string>
+
     <string name="menu_translate">翻译</string>
     <string name="title_translate_result">翻译结果</string>
     <string name="toast_translate_fail">翻译失败，请检查网络或翻译接口设置</string>
@@ -384,26 +407,15 @@
     <string name="desc_search_sug">搜索联想：%s</string>
     <string name="pull_down_to_refresh">继续下拉以刷新</string>
     <string name="release_to_refresh">松手刷新</string>
-    <string name="text_stat_agrees">获赞</string>
-    <string name="text_profile_ip_location">IP 属地：%s</string>
-    <string name="text_profile_tb_age">吧龄 %s 年</string>
-    <string name="text_profile_user_id">ID: %s</string>
-    <string name="title_profile_threads_tab">贴子 %s</string>
-    <string name="title_profile_posts_tab">回复 %s</string>
-    <string name="title_profile_concern_forums_tab">关注吧 %s</string>
-    <string name="title_user_hide_post">该用户已隐藏动态</string>
-    <string name="menu_add_user_to_black_list">添加到黑名单</string>
-    <string name="menu_add_user_to_white_list">添加到白名单</string>
-    <string name="ban_interact">拉黑</string>
-    <string name="toast_ban_interact_failed">更改拉黑配置失败 %1$s</string>
-    <string name="btn_block">屏蔽选项</string>
-    <string name="text_god_verify">%s领域大神</string>
     <string name="text_login_failed">登录失败 %s</string>
     <string name="text_login_success">登录成功，即将跳转</string>
     <string name="text_login_failed_default">登录失败</string>
     <string name="text_database_failed_default">sqlite操作失败</string>
     <string name="video_preview_not_supported">暂不支持视频预览</string>
     <string name="button_sure">确定(%1$d)</string>
+
+    <string name="desc_show">显示</string>
+
     <string name="release_to_load_latest_posts">松开加载最新回复</string>
     <string name="pull_to_load_latest_posts">继续上拉加载最新回复</string>
 

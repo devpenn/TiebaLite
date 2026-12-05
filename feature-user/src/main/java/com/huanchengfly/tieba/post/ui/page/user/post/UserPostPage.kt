@@ -1,6 +1,6 @@
 package com.huanchengfly.tieba.post.ui.page.user.post
-
 import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,7 +38,9 @@ import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.LottieConstants
 import com.airbnb.lottie.compose.rememberLottieComposition
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.user.R as FeatureUserR
+import com.ramcosta.composedestinations.spec.Direction
+import com.huanchengfly.tieba.post.ui.widgets.compose.FeatureRoutes
 import com.huanchengfly.tieba.post.api.models.protos.PostInfoList
 import com.huanchengfly.tieba.post.arch.GlobalEvent
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
@@ -48,10 +50,7 @@ import com.huanchengfly.tieba.post.arch.pageViewModel
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
-import com.huanchengfly.tieba.post.ui.page.destinations.ForumPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.SubPostsPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.UserProfilePageDestination
+import com.huanchengfly.tieba.post.ui.page.user.destinations.UserProfilePageDestination
 import com.huanchengfly.tieba.post.ui.widgets.compose.Button
 import com.huanchengfly.tieba.post.ui.widgets.compose.Card
 import com.huanchengfly.tieba.post.ui.widgets.compose.Container
@@ -157,11 +156,11 @@ fun UserPostPage(
             ) {
                 if (hidePost) {
                     TipScreen(
-                        title = { Text(text = stringResource(id = R.string.title_user_hide_post)) },
+                        title = { Text(text = stringResource(id = FeatureUserR.string.title_user_hide_post)) },
                         image = {
                             val composition by rememberLottieComposition(
                                 LottieCompositionSpec.RawRes(
-                                    R.raw.lottie_hide
+                                    FeatureUserR.raw.lottie_hide
                                 )
                             )
                             LottieAnimation(
@@ -181,7 +180,7 @@ fun UserPostPage(
                         image = {
                             val composition by rememberLottieComposition(
                                 LottieCompositionSpec.RawRes(
-                                    R.raw.lottie_empty_box
+                                    CoreUiR.raw.lottie_empty_box
                                 )
                             )
                             LottieAnimation(
@@ -230,22 +229,26 @@ fun UserPostPage(
                     lazyListState = lazyListState,
                     onClickItem = { threadId, postId, isSubPost ->
                         if (postId == null) {
-                            navigator.navigate(ThreadPageDestination(threadId))
+                            navigator.navigate(Direction(FeatureRoutes.thread(threadId)))
                         } else {
                             if (isSubPost) {
                                 navigator.navigate(
-                                    SubPostsPageDestination(
-                                        threadId = threadId,
-                                        subPostId = postId,
-                                        loadFromSubPost = true
+                                    Direction(
+                                        FeatureRoutes.subPosts(
+                                            threadId = threadId,
+                                            subPostId = postId,
+                                            loadFromSubPost = true
+                                        )
                                     )
                                 )
                             } else {
                                 navigator.navigate(
-                                    ThreadPageDestination(
-                                        threadId,
-                                        postId = postId,
-                                        scrollToReply = true
+                                    Direction(
+                                        FeatureRoutes.thread(
+                                            threadId,
+                                            postId = postId,
+                                            scrollToReply = true
+                                        )
                                     )
                                 )
                             }
@@ -262,21 +265,23 @@ fun UserPostPage(
                     },
                     onClickReply = {
                         navigator.navigate(
-                            ThreadPageDestination(
-                                it.thread_id,
-                                it.forum_id,
-                                scrollToReply = true
+                            Direction(
+                                FeatureRoutes.thread(
+                                    it.thread_id,
+                                    forumId = it.forum_id,
+                                    scrollToReply = true
+                                )
                             )
                         )
                     },
                     onClickUser = {
-                        navigator.navigate(UserProfilePageDestination(it))
+                        navigator.navigate(Direction(FeatureRoutes.userProfile(it)))
                     },
                     onClickForum = {
-                        navigator.navigate(ForumPageDestination(it))
+                        navigator.navigate(Direction(FeatureRoutes.forum(it)))
                     },
                     onClickOriginThread = {
-                        navigator.navigate(ThreadPageDestination(it))
+                        navigator.navigate(Direction(FeatureRoutes.thread(it)))
                     },
                 )
             }

@@ -1,8 +1,8 @@
 package com.huanchengfly.tieba.post.ui.page.user.post
 
 import androidx.compose.runtime.Immutable
-import com.huanchengfly.tieba.post.App
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.HostDisplayRuntime
+import com.huanchengfly.tieba.post.feature.user.R as FeatureUserR
 import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.api.models.AgreeBean
 import com.huanchengfly.tieba.post.api.models.protos.PostInfoList
@@ -44,8 +44,8 @@ class UserPostViewModel @Inject constructor() :
     override fun dispatchEvent(partialChange: UserPostPartialChange): UiEvent? =
         when (partialChange) {
             is UserPostPartialChange.Agree.Failure -> CommonUiEvent.Toast(
-                App.INSTANCE.getString(
-                    R.string.toast_agree_failed,
+                HostDisplayRuntime.context().getString(
+                    FeatureUserR.string.toast_agree_failed,
                     partialChange.error.getErrorMessage()
                 )
             )

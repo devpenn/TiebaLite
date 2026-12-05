@@ -57,14 +57,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import com.github.panpf.sketch.compose.AsyncImage
 import com.eygraber.compose.placeholder.material.placeholder
 import com.stoyanvuchev.systemuibarstweaker.SystemBarStyle
 import com.stoyanvuchev.systemuibarstweaker.rememberSystemUIBarsTweaker
-import com.huanchengfly.tieba.post.R
-import com.huanchengfly.tieba.post.activities.BaseActivity
+import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
+import com.huanchengfly.tieba.post.feature.user.R as FeatureUserR
 import com.huanchengfly.tieba.post.arch.collectIn
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.toastShort
@@ -82,13 +83,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.picker.ListSinglePicker
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
 import com.huanchengfly.tieba.post.utils.AccountUtil
 import com.huanchengfly.tieba.post.utils.ColorUtils
-import com.huanchengfly.tieba.post.utils.PermissionUtils
-import com.huanchengfly.tieba.post.utils.PickMediasRequest
 import com.huanchengfly.tieba.post.utils.StringUtil
-import com.huanchengfly.tieba.post.utils.ThemeUtil
-import com.huanchengfly.tieba.post.utils.registerPickMediasLauncher
-import com.huanchengfly.tieba.post.utils.requestPermission
-import com.huanchengfly.tieba.post.utils.shouldUsePhotoPicker
 import com.yalantis.ucrop.UCrop
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.collections.immutable.persistentListOf
@@ -102,7 +97,7 @@ import kotlinx.coroutines.flow.onEach
 import java.io.File
 
 @AndroidEntryPoint
-class EditProfileActivity : BaseActivity<Nothing>() {
+class EditProfileActivity : AppCompatActivity() {
     private val uCropLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             if (it.resultCode == Activity.RESULT_OK) {
@@ -113,25 +108,22 @@ class EditProfileActivity : BaseActivity<Nothing>() {
             }
         }
 
-    private val pickMediasLauncher =
-        registerPickMediasLauncher { (_, uris) ->
-            if (uris.isNotEmpty()) {
-                val sourceUri = uris[0]
-                lifecycleScope.launch(Dispatchers.IO) {
-                    runCatching {
-                        val pickedFile = File(cacheDir, "picked_portrait")
-                        contentResolver.openInputStream(sourceUri)?.use { input ->
-                            pickedFile.outputStream().use(input::copyTo)
-                        } ?: error(getString(R.string.toast_load_failed))
-                        pickedFile
-                    }.onSuccess { sourceFile ->
-                        startCropPortrait(Uri.fromFile(sourceFile))
-                    }.onFailure { e ->
-                        e.printStackTrace()
-                    }
-                }
+    private fun onPortraitPicked(sourceUri: Uri?) {
+        if (sourceUri == null) return
+        lifecycleScope.launch(Dispatchers.IO) {
+            runCatching {
+                val pickedFile = File(cacheDir, "picked_portrait")
+                contentResolver.openInputStream(sourceUri)?.use { input ->
+                    pickedFile.outputStream().use(input::copyTo)
+                } ?: error(getString(FeatureUserR.string.toast_load_failed))
+                pickedFile
+            }.onSuccess { sourceFile ->
+                startCropPortrait(Uri.fromFile(sourceFile))
+            }.onFailure { e ->
+                e.printStackTrace()
             }
         }
+    }
 
     private fun startCropPortrait(sourceFileUri: Uri) {
         val destUri = Uri.fromFile(File(cacheDir, "cropped_portrait"))
@@ -141,16 +133,16 @@ class EditProfileActivity : BaseActivity<Nothing>() {
                 setShowCropFrame(true)
                 setShowCropGrid(true)
                 setToolbarColor(
-                    ThemeUtils.getColorByAttr(this@EditProfileActivity, R.attr.colorPrimary)
+                    ThemeUtils.getColorByAttr(this@EditProfileActivity, FeatureUserR.attr.colorPrimary)
                 )
                 setToolbarWidgetColor(
-                    ThemeUtils.getColorByAttr(this@EditProfileActivity, R.attr.colorTextOnPrimary)
+                    ThemeUtils.getColorByAttr(this@EditProfileActivity, FeatureUserR.attr.colorTextOnPrimary)
                 )
                 setActiveControlsWidgetColor(
-                    ThemeUtils.getColorByAttr(this@EditProfileActivity, R.attr.colorAccent)
+                    ThemeUtils.getColorByAttr(this@EditProfileActivity, FeatureUserR.attr.colorAccent)
                 )
                 setLogoColor(
-                    ThemeUtils.getColorByAttr(this@EditProfileActivity, R.attr.colorPrimary)
+                    ThemeUtils.getColorByAttr(this@EditProfileActivity, FeatureUserR.attr.colorPrimary)
                 )
                 setCompressionFormat(Bitmap.CompressFormat.JPEG)
             })
@@ -166,9 +158,6 @@ class EditProfileActivity : BaseActivity<Nothing>() {
         )
     }
     private val handler = Handler(Looper.getMainLooper())
-    override val isNeedImmersionBar: Boolean
-        get() = false
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -176,8 +165,8 @@ class EditProfileActivity : BaseActivity<Nothing>() {
             TiebaLiteTheme {
                 val systemUIBarsTweaker = rememberSystemUIBarsTweaker()
                 SideEffect {
-                    val statusBarDarkIcons = ThemeUtil.isStatusBarFontDark()
-                    val navigationBarDarkIcons = ThemeUtil.isNavigationBarFontDark()
+                    val statusBarDarkIcons = EditProfileHostRuntime.statusBarFontDark()
+                    val navigationBarDarkIcons = EditProfileHostRuntime.navigationBarFontDark()
 
                     systemUIBarsTweaker.tweakStatusBarStyle(
                         SystemBarStyle(
@@ -211,7 +200,7 @@ class EditProfileActivity : BaseActivity<Nothing>() {
 
             is EditProfileEvent.Submit.Result -> {
                 if (event.success) {
-                    if (event.changed) toastShort(R.string.toast_success)
+                    if (event.changed) toastShort(FeatureUserR.string.toast_success)
                     finish()
                 } else {
                     toastShort(event.message)
@@ -219,30 +208,14 @@ class EditProfileActivity : BaseActivity<Nothing>() {
             }
 
             EditProfileEvent.UploadPortrait.Pick -> {
-                if (shouldUsePhotoPicker()) {
-                    pickMediasLauncher.launch(PickMediasRequest(mediaType = PickMediasRequest.ImageOnly))
+                if (EditProfileHostRuntime.isPhotoPickerPreferred()) {
+                    EditProfileHostRuntime.pickPortrait(this, ::onPortraitPicked)
                 } else {
-                    requestPermission {
-                        permissions = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-                            listOf(
-                                PermissionUtils.READ_EXTERNAL_STORAGE,
-                                PermissionUtils.WRITE_EXTERNAL_STORAGE
-                            )
-                        } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                            listOf(
-                                PermissionUtils.READ_EXTERNAL_STORAGE
-                            )
-                        } else {
-                            listOf(PermissionUtils.READ_MEDIA_IMAGES)
-                        }
-                        description = context.getString(R.string.tip_permission_storage)
-                        onGranted = {
-                            pickMediasLauncher.launch(PickMediasRequest(mediaType = PickMediasRequest.ImageOnly))
-                        }
-                        onDenied = {
-                            toastShort(R.string.toast_no_permission_upload_portrait)
-                        }
-                    }
+                    EditProfileHostRuntime.requestStoragePermission(
+                        this,
+                        { EditProfileHostRuntime.pickPortrait(this, ::onPortraitPicked) },
+                        { toastShort(FeatureUserR.string.toast_no_permission_upload_portrait) }
+                    )
                 }
             }
 
@@ -272,7 +245,7 @@ fun EditProfileCard(
     Card(elevation = 0.dp, backgroundColor = color) {
         Column(
             modifier = Modifier
-                .padding(dimensionResource(id = R.dimen.card_margin))
+                .padding(dimensionResource(id = FeatureUserR.dimen.card_margin))
                 .fillMaxWidth()
         ) {
             Box(
@@ -297,7 +270,7 @@ fun EditProfileCard(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.PhotoCamera,
-                        contentDescription = stringResource(id = R.string.upload_portrait),
+                        contentDescription = stringResource(id = FeatureUserR.string.upload_portrait),
                         modifier = Modifier
                             .size(24.dp)
                             .align(Alignment.Center),
@@ -329,7 +302,7 @@ fun EditProfileCard(
                 )
 
                 Text(
-                    text = stringResource(id = R.string.title_username),
+                    text = stringResource(id = FeatureUserR.string.title_username),
                     color = ExtendedTheme.colors.textDisabled,
                     modifier = Modifier.constrainAs(nameTitle) {
                         top.linkTo(parent.top)
@@ -352,7 +325,7 @@ fun EditProfileCard(
                 )
 
                 Text(
-                    text = stringResource(id = R.string.title_nickname),
+                    text = stringResource(id = FeatureUserR.string.title_nickname),
                     color = ExtendedTheme.colors.textDisabled,
                     modifier = Modifier.constrainAs(nickNameTitle) {
                         top.linkTo(nameTitle.bottom, margin = 16.dp)
@@ -380,7 +353,7 @@ fun EditProfileCard(
                 }
 
                 Text(
-                    text = stringResource(id = R.string.profile_sex),
+                    text = stringResource(id = FeatureUserR.string.profile_sex),
                     color = ExtendedTheme.colors.textDisabled,
                     modifier = Modifier.constrainAs(sexTitle) {
                         top.linkTo(nickNameTitle.bottom, margin = 16.dp)
@@ -405,16 +378,16 @@ fun EditProfileCard(
                     Text(
                         text = stringResource(
                             id = when (sex) {
-                                1 -> R.string.profile_sex_male
-                                2 -> R.string.profile_sex_female
-                                else -> R.string.profile_sex_unset
+                                1 -> FeatureUserR.string.profile_sex_male
+                                2 -> FeatureUserR.string.profile_sex_female
+                                else -> FeatureUserR.string.profile_sex_unset
                             }
                         ),
                         color = ExtendedTheme.colors.text,
                         modifier = Modifier.weight(1f)
                     )
                     Icon(
-                        imageVector = ImageVector.vectorResource(id = R.drawable.ic_round_chevron_right),
+                        imageVector = ImageVector.vectorResource(id = FeatureUserR.drawable.ic_round_chevron_right),
                         contentDescription = null,
                         tint = ExtendedTheme.colors.textSecondary,
                         modifier = Modifier
@@ -424,7 +397,7 @@ fun EditProfileCard(
                 }
 
                 Text(
-                    text = stringResource(id = R.string.title_intro),
+                    text = stringResource(id = FeatureUserR.string.title_intro),
                     color = ExtendedTheme.colors.textDisabled,
                     modifier = Modifier.constrainAs(introTitle) {
                         top.linkTo(sexTitle.bottom, margin = 16.dp)
@@ -436,8 +409,8 @@ fun EditProfileCard(
                     onValueChange = { onIntroChange?.invoke(it) },
                     maxLength = 500,
                     countWhitespace = false,
-                    onLengthBeyondRestrict = { context.toastShort(R.string.toast_intro_length_beyond_restrict) },
-                    placeholder = { Text(text = stringResource(id = R.string.tip_no_intro)) },
+                    onLengthBeyondRestrict = { context.toastShort(FeatureUserR.string.toast_intro_length_beyond_restrict) },
+                    placeholder = { Text(text = stringResource(id = FeatureUserR.string.tip_no_intro)) },
                     modifier = Modifier
                         .constrainAs(introContent) {
                             top.linkTo(introTitle.top)
@@ -472,12 +445,12 @@ fun PageEditProfile(
         Scaffold(
             topBar = {
                 Toolbar(
-                    title = stringResource(id = R.string.title_activity_edit_profile),
+                    title = stringResource(id = FeatureUserR.string.title_activity_edit_profile),
                     navigationIcon = { BackNavigationIcon { onBackPressed() } },
                     actions = {
                         ActionItem(
-                            icon = ImageVector.vectorResource(id = R.drawable.ic_round_save_24),
-                            contentDescription = stringResource(id = R.string.button_save_profile)
+                            icon = ImageVector.vectorResource(id = FeatureUserR.drawable.ic_round_save_24),
+                            contentDescription = stringResource(id = FeatureUserR.string.button_save_profile)
                         ) {
                             if (sex != uiState.sex ||
                                 birthdayTime != uiState.birthdayTime ||
@@ -507,7 +480,7 @@ fun PageEditProfile(
             Column(
                 modifier = Modifier
                     .padding(contentPadding)
-                    .padding(horizontal = dimensionResource(id = R.dimen.card_margin))
+                    .padding(horizontal = dimensionResource(id = FeatureUserR.dimen.card_margin))
                     .imePadding()
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
@@ -515,15 +488,15 @@ fun PageEditProfile(
                 val dialogState = rememberDialogState()
                 Dialog(
                     dialogState = dialogState,
-                    title = { Text(text = stringResource(id = R.string.title_modify_sex)) },
+                    title = { Text(text = stringResource(id = FeatureUserR.string.title_modify_sex)) },
                     buttons = {
-                        DialogNegativeButton(text = stringResource(id = R.string.button_cancel))
+                        DialogNegativeButton(text = stringResource(id = CoreUiR.string.button_cancel))
                     }
                 ) {
                     ListSinglePicker(
                         itemTitles = persistentListOf(
-                            stringResource(id = R.string.profile_sex_male),
-                            stringResource(id = R.string.profile_sex_female)
+                            stringResource(id = FeatureUserR.string.profile_sex_male),
+                            stringResource(id = FeatureUserR.string.profile_sex_female)
                         ),
                         itemValues = persistentListOf(1, 2),
                         selectedPosition = if (sex == 1) 0 else if (sex == 2) 1 else -1,
@@ -533,7 +506,7 @@ fun PageEditProfile(
                         }
                     )
                 }
-                Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.card_margin)))
+                Spacer(modifier = Modifier.height(dimensionResource(id = FeatureUserR.dimen.card_margin)))
                 EditProfileCard(
                     portrait = uiState.portrait,
                     name = uiState.name,
@@ -546,14 +519,14 @@ fun PageEditProfile(
                     onUploadPortrait = { viewModel.send(EditProfileIntent.UploadPortraitStart) },
                     onModifySex = { dialogState.show = true }
                 )
-                Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.card_margin)))
+                Spacer(modifier = Modifier.height(dimensionResource(id = FeatureUserR.dimen.card_margin)))
             }
         }
     } else {
         Scaffold(
             topBar = {
                 Toolbar(
-                    title = stringResource(id = R.string.title_activity_edit_profile),
+                    title = stringResource(id = FeatureUserR.string.title_activity_edit_profile),
                     navigationIcon = { BackNavigationIcon { onBackPressed() } }
                 )
             },
@@ -561,11 +534,11 @@ fun PageEditProfile(
             Column(
                 modifier = Modifier
                     .padding(contentPadding)
-                    .padding(horizontal = dimensionResource(id = R.dimen.card_margin))
+                    .padding(horizontal = dimensionResource(id = FeatureUserR.dimen.card_margin))
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
             ) {
-                Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.card_margin)))
+                Spacer(modifier = Modifier.height(dimensionResource(id = FeatureUserR.dimen.card_margin)))
                 EditProfileCard(
                     portrait = "",
                     name = "",
@@ -574,7 +547,7 @@ fun PageEditProfile(
                     intro = "",
                     loading = true
                 )
-                Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.card_margin)))
+                Spacer(modifier = Modifier.height(dimensionResource(id = FeatureUserR.dimen.card_margin)))
             }
         }
     }

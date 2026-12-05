@@ -42,14 +42,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.user.R as FeatureUserR
 import com.huanchengfly.tieba.post.api.models.FollowListBean
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.getOrNull
 import com.huanchengfly.tieba.post.arch.pageViewModel
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
-import com.huanchengfly.tieba.post.ui.page.destinations.UserProfilePageDestination
+import com.huanchengfly.tieba.post.ui.page.user.destinations.UserProfilePageDestination
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
 import com.huanchengfly.tieba.post.ui.widgets.compose.BackNavigationIcon
 import com.huanchengfly.tieba.post.ui.widgets.compose.ErrorScreen
@@ -148,7 +148,7 @@ fun FollowListPage(
             TitleCentredToolbar(
                 title = {
                     Text(
-                        text = stringResource(id = R.string.title_follow_list),
+                        text = stringResource(id = FeatureUserR.string.title_follow_list),
                         style = MaterialTheme.typography.h6,
                         fontWeight = FontWeight.Bold
                     )
@@ -277,7 +277,7 @@ private fun FollowListHeader(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = stringResource(id = R.string.text_follow_list_count, totalFollowNum),
+                text = stringResource(id = FeatureUserR.string.text_follow_list_count, totalFollowNum),
                 style = MaterialTheme.typography.body2,
                 color = ExtendedTheme.colors.textSecondary
             )
@@ -295,9 +295,9 @@ private fun FollowListHeader(
                         Text(
                             text = stringResource(
                                 id = if (filter == FollowListFilter.All) {
-                                    R.string.filter_follow_all
+                                    FeatureUserR.string.filter_follow_all
                                 } else {
-                                    R.string.filter_follow_mutual
+                                    FeatureUserR.string.filter_follow_mutual
                                 }
                             ),
                             fontSize = 13.sp,
@@ -320,7 +320,7 @@ private fun FollowListHeader(
                                 expanded = false
                             }
                         ) {
-                            Text(text = stringResource(id = R.string.filter_follow_all))
+                            Text(text = stringResource(id = FeatureUserR.string.filter_follow_all))
                         }
                         DropdownMenuItem(
                             onClick = {
@@ -328,7 +328,7 @@ private fun FollowListHeader(
                                 expanded = false
                             }
                         ) {
-                            Text(text = stringResource(id = R.string.filter_follow_mutual))
+                            Text(text = stringResource(id = FeatureUserR.string.filter_follow_mutual))
                         }
                     }
                 }
@@ -427,9 +427,9 @@ private fun FollowListItem(
         if (showButton) {
             FollowListFollowButton(
                 text = when {
-                    unfollowed -> stringResource(id = R.string.button_follow)
-                    item.hasConcerned == 2 -> stringResource(id = R.string.filter_follow_mutual)
-                    else -> stringResource(id = R.string.text_followed)
+                    unfollowed -> stringResource(id = FeatureUserR.string.button_follow)
+                    item.hasConcerned == 2 -> stringResource(id = FeatureUserR.string.filter_follow_mutual)
+                    else -> stringResource(id = FeatureUserR.string.text_followed)
                 },
                 followed = !unfollowed,
                 onClick = onButtonClick,
