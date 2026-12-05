@@ -1269,7 +1269,7 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 4. 小组件：热门话题窄版/宽版添加、手动刷新、点击跳转。
 5. Settings：主题、图片加载、字体缩放、通知、应用图标变更。
 6. 搜索：贴吧、帖子、用户、历史记录。
-7. Forum：进入、刷新、排序筛选、签到、关注。
+7. Forum：进入、刷新、排序筛选、签到、关注；已观察游客模式打开数秒后进程静默消失（logcat/DropBox 无痕迹，疑 vivo 系统管控），登录态下需重点复测。
 8. User：资料、关注/粉丝、拉黑、编辑入口。
 
 ### 当前状态（最终）
@@ -1302,3 +1302,34 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 ### 门
 
 `clean assembleDebug assembleRelease testDebugUnitTest` PASS，BUILD SUCCESSFUL in 2m3s；release R8 执行且资源收缩关闭。真机安装复测请求被手机端拒绝，未记为 smoke PASS；等待编排者授权/复测 forum 列表与帖子回复。
+
+## 登录空壳 Account 缺陷修复（2026-12-05）
+
+### 缺陷证据
+
+用户真机完整走通 WebView 手机号 + 短信验证码登录，百度侧成功，但 App 仍判定未登录。数据库证据：`accountData.xml` 的 `now=1`；`tblite.db` account 表 1 行 `bduss/stoken/cookie` 正常，但 `uid="0"`、`name=""`、`tbs=""`、`portrait=""`。用户两次复现。
+
+### 根因
+
+1. `AccountAuthGatewayBridge.fetchAccount()` 原实现构造 `uid="0"` 的默认 Account，`getUserInfoFlow` 失败时 `catch { emit(base) }` 把错误吞成空壳。
+2. `AccountUtil.fetchAccountFlow()` 最终 zip 使用 `{ base, account -> account }`，直接丢弃 loginFlow 产出的 base；因此 gateway 空壳覆盖了有效登录数据。
+3. `MixedAuthProfileApiImpl.loginFlow()` 是 Retrofit flow 直连，协议失败会正常抛错；但若协议成功却返回空 user，原链路没有身份校验，也会继续产空壳。
+
+### 修复
+
+1. `fetchAccount()` 移除 `catch { emit(base) }`；`getUserInfoFlow` 失败穿透到 LoginPage catch。返回前校验 `user.id > 0` 且 `name` 非空，否则抛错。
+2. `AccountUtil.fetchAccountFlow()` 第一段 zip 后校验 loginBean 身份与 tbs；最终 zip 改为显式合并：以 loginFlow/base 保留既有 profile、uuid、zid 等数据，用 gateway fetch 结果补全/覆盖身份字段，再整体校验。
+3. 入库前防御校验 `uid.toLong() > 0`、`name.isNotBlank()`、`tbs.isNotBlank()`；不满足抛 `TiebaLocalException("登录结果缺少用户身份")`，不会调用 `newAccount` 入库。
+4. 新增 `core-data` 2 条身份合并/空壳防御单测；`core-data` 补 JUnit test scope。
+
+### 门 / 回归
+
+| 门 / 审计 | 结果 |
+|---|---|
+| `clean assembleDebug` | PASS（最终 2m11s 综合门内） |
+| `assembleRelease` | PASS，R8 执行，`isShrinkResources=false` |
+| `testDebugUnitTest` | PASS，含 thread reducer、core-ui feed count、core-data account identity |
+| 空壳 fallback grep | `catch { emit(base) }` 无命中 |
+| proto / Room schema / version.properties | 本轮无 diff |
+
+真机重登由编排者安排用户复测；预期协议/资料拉取失败时 LoginPage 显示“登录失败：原因”，成功时入库完整 uid/name/tbs/portrait。
