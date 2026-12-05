@@ -333,7 +333,6 @@ fun ThreadPage(
         coroutineScope = coroutineScope,
         navigator = navigator,
     )
-
     val confirmDeleteDialogState = rememberDialogState()
     val deletePostState = remember { mutableStateOf<ImmutableHolder<Post>?>(null) }
     val renderPostCard: @Composable (PostItemData) -> Unit = { (item, blocked, renders, subPosts) ->
@@ -405,7 +404,6 @@ fun ThreadPage(
         lastVisibilityPostId = lastVisibilityPostId,
         context = context,
     )
-
     val pullRefreshState = rememberPullRefreshState(
         refreshing = isRefreshing,
         onRefresh = {
@@ -461,45 +459,19 @@ fun ThreadPage(
                     )
                 },
                 bottomBar = {
-                    BottomBar(
+                    ThreadBottomBarActions(
                         user = user,
-                        onClickReply = {
-                                    RouteRuntime.navigateReply(
-                                        ReplyRouteRequest(
-                                            forumId = curForumId ?: 0,
-                                            forumName = forum?.get { name }.orEmpty(),
-                                            threadId = threadId,
-                                        )
-                            )
-                        },
-                        onAgree = {
-                            val firstPostId =
-                                thread?.get { firstPostId }.takeIf { it != 0L }
-                                    ?: firstPost?.get { id }
-                                    ?: 0L
-                            if (firstPostId != 0L) viewModel.send(
-                                ThreadUiIntent.AgreeThread(
-                                    threadId,
-                                    firstPostId,
-                                    !hasThreadAgreed
-                                )
-                            )
-                        },
-                        onClickMore = {
-                            if (bottomSheetState.isVisible) {
-                                closeBottomSheet()
-                            } else {
-                                openBottomSheet()
-                            }
-                        },
-                        hasAgreed = hasThreadAgreed,
-                        agreeNum = threadAgreeNum,
-                        modifier = Modifier
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = {}
-                            )
+                        curForumId = curForumId,
+                        forum = forum,
+                        threadId = threadId,
+                        thread = thread,
+                        firstPost = firstPost,
+                        hasThreadAgreed = hasThreadAgreed,
+                        threadAgreeNum = threadAgreeNum,
+                        bottomSheetState = bottomSheetState,
+                        openBottomSheet = { openBottomSheet() },
+                        closeBottomSheet = { closeBottomSheet() },
+                        viewModel = viewModel,
                     )
                 },
             ) { paddingValues ->
@@ -587,70 +559,32 @@ fun ThreadPage(
                                 state = lazyListState,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-threadFirstPostItem(
-                                    firstPost = firstPost,
-                                    firstPostContentRenders = firstPostContentRenders,
-                                    user = user,
-                                    isImmersiveMode = isImmersiveMode,
-                                    thread = thread,
-                                    curForumId = curForumId,
-                                    forum = forum,
-                                    threadId = threadId,
-                                    context = context,
-                                    viewModel = viewModel,
-                                    navigator = navigator,
-                                    onDeletePost = {
-                                        deletePostState.value = null
-                                        confirmDeleteDialogState.show()
-                                    },
-                                )
-                                threadHeaderItem(
-                                    thread = thread,
-                                    isSeeLz = isSeeLz,
-                                    curSortType = curSortType,
-                                    forumId = forumId,
-                                    threadId = threadId,
-                                    viewModel = viewModel,
-                                )
-                                threadLoadPreviousItem(
-                                    hasPrevious = hasPrevious,
-                                    threadId = threadId,
-                                    currentPageMax = currentPageMax,
-                                    forumId = forumId,
-                                    data = data,
-                                    isSeeLz = isSeeLz,
-                                    sortType = curSortType,
-                                    viewModel = viewModel,
-                                )
-                                if (!isRefreshing && data.isEmpty()) {
-                                    threadEmptyTipItem(
-                                        canReload = canReload,
-                                        onReload = { reload() },
-                                    )
-                                } else {
-                                    items(
-                                        items = data,
-                                        key = { (item) -> "Post_${item.get { id }}" }
-                                    ) { (item, blocked, renders, subPosts) ->
-                                        Container {
-                                            renderPostCard(
-                                                PostItemData(
-                                                    post = item,
-                                                    blocked = blocked,
-                                                    contentRenders = renders,
-                                                    subPosts = subPosts,
-                                                )
-                                            )
-                                        }
-                                    }
-                                }
-                                if (curSortType != ThreadSortType.SORT_TYPE_DESC) {
-                                    threadLatestPosts(
-                                        desc = false,
-                                        latestPosts = latestPosts,
-                                        postCard = renderPostCard,
-                                    )
-                                }
+threadLazyListItems(
+                                firstPost = firstPost,
+                                firstPostContentRenders = firstPostContentRenders,
+                                user = user,
+                                isImmersiveMode = isImmersiveMode,
+                                thread = thread,
+                                curForumId = curForumId,
+                                forum = forum,
+                                threadId = threadId,
+                                context = context,
+                                viewModel = viewModel,
+                                navigator = navigator,
+                                deletePostState = deletePostState,
+                                confirmDeleteDialogState = confirmDeleteDialogState,
+                                renderPostCard = renderPostCard,
+                                latestPosts = latestPosts,
+                                isRefreshing = isRefreshing,
+                                isSeeLz = isSeeLz,
+                                curSortType = curSortType,
+                                canReload = canReload,
+                                onReload = { reload() },
+                                forumId = forumId,
+                                hasPrevious = hasPrevious,
+                                currentPageMax = currentPageMax,
+                                data = data,
+                            )
                             }
                         }
 
