@@ -691,3 +691,37 @@ forum lane 的阻塞证据证明：即使代码编译修复到 DTO 层，API-hea
 - `forum`：全新 `feature/refactor-lane-f1`。
 - `search`：全新 `feature/refactor-lane-s1`。
 - `misc`/`thread` 按任务书后置派发；thread 仍最后单独。
+
+## P8 main lane 适配（2026-12-05）
+
+### 变换内容
+
+1. 继承 `89eb817a` 的 19 个 `R100` 纯移动成果，不重做移动；本次只做 feature 边界适配。
+2. `:feature-main` 填充 `MainPageDestination`、`NotificationsPageDestination`、`HotPageDestination` 三项导出；`AggregatedNavGraphs` 运行时 start 继续固定匹配 `FeatureRoutes.MAIN`。
+3. main 源码全部切换 `FeatureMainR`；54 个本域 strings 与 10 个本域 drawable 从 `:app` 删除，保留 feature 副本作为唯一本地资源。跨模块合并后 app 端继续按资源合并消费。
+4. 宿主能力切换到共享契约：copy/sign 走 `HostActionRuntime`，通知流/折叠屏姿态走 `LocalNotificationCountFlow`/`LocalDevicePosture`，跨 feature thread/subposts/user/web 导航走 `RouteRuntime`，search/forum 路由走 `FeatureRoutes`。
+5. main 专属局部模型建为 `feature.main.model.ThreadItemData/distinctById`，不占用 app 侧旧 FQCN；补充 Hilt、animation-graphics、datastore、preview 依赖。
+6. 因 Compose Destinations 的 root start 校验必须在 `:app` KSP 模块内可见，新增 `ui/page/main/LaneMainStartSeed.kt` 空 destination 作为生成器锚点；`AggregatedNavGraphs` 仍以 feature MainPage 为真正运行时 start，未引入 feature→app 依赖。
+
+### 决策理由
+
+1. history/threadStore/appTheme/settings/about/followList/hotTopicList/topicDetail 的路由契约还未进入 `FeatureRoutes`；用 feature 内 `FallbackRoutes + Direction` 避免导入其他 feature 或 `:app` 生成目的地。待共享路由契约下沉后可一次性删除。
+2. CUID 与主题日夜切换仍无共享 runtime 契约，临时建 `MainFeatureRuntime` 的 provider/switcher 缺口；feature 不复制 app 实现，也不反向依赖 `:app`。
+3. `MainPage` 同时保留 `@RootNavGraph(start=true)` 与 `@Destination(start=true)`，`@RootNavGraph` 在 feature destinations-only 模式被忽略，后者仅支撑 app 生成器校验；真实 start 由聚合层决定。
+
+### 自验结果
+
+| 门 / 审计 | 结果 |
+|---|---|
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleDebug` | PASS，BUILD SUCCESSFUL in 1m30s |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleRelease` | PASS，BUILD SUCCESSFUL in 4m17s；R8 执行，shrinkResources 保持关闭 |
+| `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew testDebugUnitTest` | PASS，BUILD SUCCESSFUL in 47s |
+| feature→app import | 无命中 |
+| MVI `WhileSubscribed` | 无命中 |
+| proto / schema / version | 本轮无 diff |
+
+### 待总控处理
+
+1. 下沉 history/threadStore/appTheme/settings/about/followList/hotTopicList/topicDetail 到 `FeatureRoutes`，替换 `feature-main` 的 `FallbackRoutes`。
+2. 为 CUID provider 与主题日夜切换增加共享宿主 runtime 并在 `App`/`MainActivityV2` 绑定；当前 `MainFeatureRuntime` 未绑定会在运行期显式失败。
+3. 评估用一个正式的跨模块 root-start 契约替换 `LaneMainStartSeed`，或将 seed 收口重命名为宿主导航锚点。

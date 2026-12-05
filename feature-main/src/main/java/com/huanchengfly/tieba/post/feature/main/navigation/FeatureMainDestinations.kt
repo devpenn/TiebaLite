@@ -1,6 +1,12 @@
 package com.huanchengfly.tieba.post.feature.main.navigation
 
+import com.huanchengfly.tieba.post.ui.page.main.destinations.HotPageDestination
+import com.huanchengfly.tieba.post.ui.page.main.destinations.MainPageDestination
+import com.huanchengfly.tieba.post.ui.page.main.destinations.NotificationsPageDestination
 import com.ramcosta.composedestinations.spec.DestinationSpec
 
-/** Lane 合并后由对应 feature 目的地列表填充；空列表保证 :app 可先预接线。 */
-val featureMainDestinations: List<DestinationSpec<*>> = emptyList()
+val featureMainDestinations: List<DestinationSpec<*>> = listOf(
+    MainPageDestination,
+    NotificationsPageDestination,
+    HotPageDestination,
+)
