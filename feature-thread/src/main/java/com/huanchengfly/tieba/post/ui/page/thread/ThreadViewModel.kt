@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.page.thread
 
+import android.util.Log
 import androidx.compose.runtime.Stable
 import com.huanchengfly.tieba.post.HostDisplayRuntime
 import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
@@ -142,6 +143,10 @@ class ThreadViewModel @Inject constructor() :
                     val postList = data.post_list
                     val firstPost = data.first_floor_post
                     val notFirstPosts = postList.filterNot { it.floor == 1 }
+                    Log.i(
+                        "ThreadViewModel",
+                        "pbPage load success: threadId=$threadId, page=$page, rawPosts=${postList.size}, replies=${notFirstPosts.size}, firstFloor=${firstPost != null}"
+                    )
                     Load.Success(
                         thread.title,
                         author,
@@ -166,7 +171,10 @@ class ThreadViewModel @Inject constructor() :
                     )
                 }
                 .onStart { emit(Load.Start) }
-                .catch { emit(Load.Failure(it)) }
+                .catch {
+                    Log.e("ThreadViewModel", "pbPage load failed: threadId=$threadId, page=$page, postId=$postId", it)
+                    emit(Load.Failure(it))
+                }
 
         fun ThreadUiIntent.LoadFirstPage.producePartialChange(): Flow<LoadFirstPage> =
             PbPageRepository

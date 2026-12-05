@@ -1,7 +1,9 @@
 package com.huanchengfly.tieba.post.repository
 
+import android.util.Log
 import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.api.models.protos.OriginThreadInfo
+import com.huanchengfly.tieba.post.api.models.protos.User
 import com.huanchengfly.tieba.post.api.models.protos.pbPage.PbPageResponse
 import com.huanchengfly.tieba.post.api.retrofit.exception.TiebaException
 import com.huanchengfly.tieba.post.api.retrofit.exception.TiebaUnknownException
@@ -53,14 +55,20 @@ object PbPageRepository {
                 val forum = requireNotNull(data.forum) { throw TiebaUnknownException }
                 requireNotNull(data.anti) { throw TiebaUnknownException }
                 val userList = data.user_list
+                fun resolveUser(userId: Long, current: User?): User =
+                    current
+                        ?: userList.firstOrNull { user -> user.id == userId }
+                        ?: User(id = userId)
                 val postList = data.post_list.map {
-                    val postAuthor = it.author
-                        ?: userList.first { user -> user.id == it.author_id }
-                    val subPostList = it.sub_post_list?.sub_post_list?.map { subPost ->
-                        subPost.copy(
-                            author = subPost.author
-                                ?: userList.first { user -> user.id == subPost.author_id }
+                    if (it.author == null && userList.none { user -> user.id == it.author_id }) {
+                        Log.w(
+                            "PbPageRepository",
+                            "pb page author missing from user_list: postId=${it.id}, authorId=${it.author_id}"
                         )
+                    }
+                    val postAuthor = resolveUser(it.author_id, it.author)
+                    val subPostList = it.sub_post_list?.sub_post_list?.map { subPost ->
+                        subPost.copy(author = resolveUser(subPost.author_id, subPost.author))
                     }
                     it.copy(
                         author_id = postAuthor.id,
@@ -83,10 +91,7 @@ object PbPageRepository {
                         sub_post_list = fallbackFirstPost.sub_post_list?.let { fallbackSubPostList ->
                             fallbackSubPostList.copy(
                                 sub_post_list = fallbackSubPostList.sub_post_list.map { subPost ->
-                                subPost.copy(
-                                    author = subPost.author
-                                        ?: userList.first { user -> user.id == subPost.author_id }
-                                )
+                                subPost.copy(author = resolveUser(subPost.author_id, subPost.author))
                             }
                             )
                         }
