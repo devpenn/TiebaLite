@@ -33,7 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.main.R as FeatureMainR
 import com.huanchengfly.tieba.post.api.models.protos.personalized.DislikeReason
 import com.huanchengfly.tieba.post.api.models.protos.personalized.ThreadPersonalized
 import com.huanchengfly.tieba.post.arch.ImmutableHolder
@@ -77,13 +77,13 @@ fun Dislike(
                         .padding(horizontal = 16.dp),
                 ) {
                     Text(
-                        text = stringResource(id = R.string.title_dislike),
+                        text = stringResource(id = FeatureMainR.string.title_dislike),
                         style = MaterialTheme.typography.subtitle1,
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(modifier = Modifier.width(32.dp))
                     Text(
-                        text = stringResource(id = R.string.button_submit_dislike),
+                        text = stringResource(id = FeatureMainR.string.button_submit_dislike),
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
                             .background(color = ExtendedTheme.colors.primary)

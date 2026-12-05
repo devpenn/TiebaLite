@@ -37,8 +37,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eygraber.compose.placeholder.material.placeholder
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.main.R as FeatureMainR
 import com.huanchengfly.tieba.post.api.models.protos.hasAgree
+import com.huanchengfly.tieba.post.feature.main.navigation.routeDirection
+import com.huanchengfly.tieba.post.ui.widgets.compose.FeatureRoutes
+import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.ThreadRouteRequest
+import com.huanchengfly.tieba.post.feature.main.navigation.FallbackRoutes
 import com.huanchengfly.tieba.post.arch.GlobalEvent
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.onGlobalEvent
@@ -50,11 +55,6 @@ import com.huanchengfly.tieba.post.ui.common.theme.compose.White
 import com.huanchengfly.tieba.post.ui.common.theme.compose.Yellow
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
-import com.huanchengfly.tieba.post.ui.page.destinations.ForumPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.HotTopicListPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.TopicDetailPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.UserProfilePageDestination
 import com.huanchengfly.tieba.post.ui.widgets.compose.Container
 import com.huanchengfly.tieba.post.ui.widgets.compose.FeedCard
 import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
@@ -123,7 +123,7 @@ fun HotPage(
                             modifier = Modifier
                                 .padding(bottom = 8.dp)
                                 .padding(horizontal = 16.dp)
-                        ) { ChipHeader(text = stringResource(id = R.string.hot_topic_rank)) }
+                        ) { ChipHeader(text = stringResource(id = FeatureMainR.string.hot_topic_rank)) }
                     }
                 }
                 item(key = "TopicList") {
@@ -141,7 +141,7 @@ fun HotPage(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     modifier = Modifier.padding(vertical = 8.dp)
                                         .debounceClickable(onClick =  {
-                                            navigator.navigate(TopicDetailPageDestination(item.get { topicId }, item.get { topicName }))
+                                            navigator.navigate((FallbackRoutes.TOPIC_DETAIL + "/${item.get { topicId }}?topicName=${item.get { topicName }}").routeDirection())
                                         })
                                 ) {
                                     Text(
@@ -172,7 +172,7 @@ fun HotPage(
                                     )
                                     when (item.get { tag }) {
                                         2 -> Text(
-                                            text = stringResource(id = R.string.topic_tag_hot),
+                                            text = stringResource(id = FeatureMainR.string.topic_tag_hot),
                                             fontSize = 10.sp,
                                             color = White,
                                             modifier = Modifier
@@ -182,7 +182,7 @@ fun HotPage(
                                         )
 
                                         1 -> Text(
-                                            text = stringResource(id = R.string.topic_tag_new),
+                                            text = stringResource(id = FeatureMainR.string.topic_tag_new),
                                             fontSize = 10.sp,
                                             color = White,
                                             modifier = Modifier
@@ -201,12 +201,12 @@ fun HotPage(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .debounceClickable( onClick =  {
-                                                navigator.navigate(HotTopicListPageDestination)
+                                                navigator.navigate(FallbackRoutes.HotTopicListPageDestination)
                                             })
                                             .padding(vertical = 8.dp)
                                     ) {
                                         Text(
-                                            text = stringResource(id = R.string.tip_more_topic),
+                                            text = stringResource(id = FeatureMainR.string.tip_more_topic),
                                             fontWeight = FontWeight.Bold
                                         )
                                         Icon(
@@ -246,7 +246,7 @@ fun HotPage(
                             ) {
                                 item {
                                     ThreadListTab(
-                                        text = stringResource(id = R.string.tab_all_hot_thread),
+                                        text = stringResource(id = FeatureMainR.string.tab_all_hot_thread),
                                         selected = currentTabCode == "all",
                                         onSelected = {
                                             viewModel.send(
@@ -280,7 +280,7 @@ fun HotPage(
                             .padding(horizontal = 16.dp)
                     ) {
                         Text(
-                            text = stringResource(id = R.string.hot_thread_rank_rule),
+                            text = stringResource(id = FeatureMainR.string.hot_thread_rank_rule),
                             color = ExtendedTheme.colors.textSecondary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Normal,
@@ -298,20 +298,12 @@ fun HotPage(
                             FeedCard(
                                 item = item,
                                 onClick = {
-                                    navigator.navigate(
-                                        ThreadPageDestination(
-                                            threadId = it.id,
-                                            threadInfo = it
-                                        )
-                                    )
+                                    RouteRuntime.navigateThread(ThreadRouteRequest(threadId = it.id,
+                                            threadInfo = it))
                                 },
                                 onClickReply = {
-                                    navigator.navigate(
-                                        ThreadPageDestination(
-                                            threadId = it.id,
-                                            scrollToReply = true
-                                        )
-                                    )
+                                    RouteRuntime.navigateThread(ThreadRouteRequest(threadId = it.id,
+                                            scrollToReply = true))
                                 },
                                 onAgree = {
                                     viewModel.send(
@@ -322,8 +314,8 @@ fun HotPage(
                                         )
                                     )
                                 },
-                                onClickForum = { navigator.navigate(ForumPageDestination(it.name)) },
-                                onClickUser = { navigator.navigate(UserProfilePageDestination(it.id)) },
+                                onClickForum = { navigator.navigate(FeatureRoutes.forum(it.name).routeDirection()) },
+                                onClickUser = { RouteRuntime.navigateUserProfile(it.id) },
                             ) {
                                 Column(
                                     horizontalAlignment = Alignment.End,
@@ -345,7 +337,7 @@ fun HotPage(
                                     )
                                     Text(
                                         text = stringResource(
-                                            id = R.string.hot_num,
+                                            id = FeatureMainR.string.hot_num,
                                             item.get { hotNum }.getShortNumString()
                                         ),
                                         style = MaterialTheme.typography.caption,
@@ -409,7 +401,7 @@ private fun ThreadListItemPlaceholder() {
                         .placeholder(visible = true, color = MaterialTheme.colors.surface)
                 )
                 Text(
-                    text = stringResource(id = R.string.hot_num, "666"),
+                    text = stringResource(id = FeatureMainR.string.hot_num, "666"),
                     style = MaterialTheme.typography.caption,
                     color = ExtendedTheme.colors.textSecondary,
                     modifier = Modifier.placeholder(visible = true, color = MaterialTheme.colors.surface)

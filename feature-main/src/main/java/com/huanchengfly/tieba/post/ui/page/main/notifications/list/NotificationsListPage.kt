@@ -24,15 +24,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.main.R as FeatureMainR
+import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.ThreadRouteRequest
+import com.huanchengfly.tieba.post.ui.widgets.compose.SubPostsRouteRequest
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.pageViewModel
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
-import com.huanchengfly.tieba.post.ui.page.destinations.SubPostsPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.UserProfilePageDestination
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
 import com.huanchengfly.tieba.post.ui.widgets.compose.BlockTip
 import com.huanchengfly.tieba.post.ui.widgets.compose.BlockableContent
@@ -111,7 +111,7 @@ fun NotificationsListPage(
                             blockedTip = {
                                 BlockTip {
                                     Text(
-                                        text = stringResource(id = R.string.tip_blocked_message)
+                                        text = stringResource(id = FeatureMainR.string.tip_blocked_message)
                                     )
                                 }
                             },
@@ -122,23 +122,16 @@ fun NotificationsListPage(
                                 modifier = Modifier
                                     .debounceClickable(onClick =  {
                                         if (info.isFloor == "1") {
-                                            navigator.navigate(
-                                                SubPostsPageDestination(
-                                                    threadId = info.threadId!!.toLong(),
+                                            RouteRuntime.navigateSubPosts(SubPostsRouteRequest(threadId = info.threadId!!.toLong(),
                                                     //postId = info.quotePid?.toLong() ?: 0,
                                                     //quotePid引用不确定，可能为postId，也可能未subPostId,导致子楼加载失败或者子回复异常
                                                     //先传0，在子楼页面获取正确的postId
                                                     postId = 0,
                                                     subPostId = info.postId!!.toLong(),
-                                                    loadFromSubPost = true
-                                                )
-                                            )
+                                                    loadFromSubPost = true))
                                         } else {
-                                            navigator.navigate(
-                                                ThreadPageDestination(
-                                                    threadId = info.threadId!!.toLong(),
-                                                    postId = info.postId!!.toLong()
-                                                )
+                                            RouteRuntime.navigateThread(ThreadRouteRequest(threadId = info.threadId!!.toLong(),
+                                                    postId = info.postId!!.toLong())
                                             )
                                         }
                                     })
@@ -162,7 +155,7 @@ fun NotificationsListPage(
                                             )
                                         },
                                         onClick = {
-                                            navigator.navigate(UserProfilePageDestination(replyer.id!!.toLong()))
+                                            RouteRuntime.navigateUserProfile(replyer.id!!.toLong())
                                         },
                                         desc = {
                                             Text(
@@ -180,7 +173,7 @@ fun NotificationsListPage(
                                         info.quoteContent
                                     } else {
                                         stringResource(
-                                            id = R.string.text_message_list_item_reply_my_thread,
+                                            id = FeatureMainR.string.text_message_list_item_reply_my_thread,
                                             info.title ?: ""
                                         )
                                     }
@@ -195,20 +188,13 @@ fun NotificationsListPage(
                                             .clip(RoundedCornerShape(6.dp))
                                             .debounceClickable(onClick =  {
                                                 if (info.isFloor == "1") {
-                                                    navigator.navigate(
-                                                        SubPostsPageDestination(
-                                                            threadId = info.threadId!!.toLong(),
+                                                    RouteRuntime.navigateSubPosts(SubPostsRouteRequest(threadId = info.threadId!!.toLong(),
                                                             postId = info.quotePid?.toLong() ?: 0,
                                                             subPostId = info.postId!!.toLong(),
-                                                            loadFromSubPost = true
-                                                        )
-                                                    )
+                                                            loadFromSubPost = true))
                                                 } else {
-                                                    navigator.navigate(
-                                                        ThreadPageDestination(
-                                                            threadId = info.threadId!!.toLong(),
-                                                            postId = info.postId!!.toLong()
-                                                        )
+                                                    RouteRuntime.navigateThread(ThreadRouteRequest(threadId = info.threadId!!.toLong(),
+                                                            postId = info.postId!!.toLong())
                                                     )
                                                 }
                                             })

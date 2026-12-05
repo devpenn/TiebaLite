@@ -28,8 +28,8 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import com.huanchengfly.tieba.post.LocalDevicePosture
 import com.huanchengfly.tieba.post.LocalNotificationCountFlow
-import com.huanchengfly.tieba.post.R
-import com.huanchengfly.tieba.post.arch.BaseComposeActivity.Companion.LocalWindowSizeClass
+import com.huanchengfly.tieba.post.feature.main.R as FeatureMainR
+import com.huanchengfly.tieba.post.ui.common.windowsizeclass.LocalWindowSizeClass
 import com.huanchengfly.tieba.post.arch.GlobalEvent
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.emitGlobalEvent
@@ -100,7 +100,7 @@ private fun NavigationWrapper(
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationGraphicsApi::class)
 @RootNavGraph(start = true)
-@Destination
+@Destination(start = true)
 @Composable
 fun MainPage(
     navigator: DestinationsNavigator,
@@ -159,8 +159,8 @@ fun MainPage(
             listOfNotNull(
                 NavigationItem(
                     id = "home",
-                    icon = { AnimatedImageVector.animatedVectorResource(id = R.drawable.ic_animated_rounded_inventory_2) },
-                    title = { stringResource(id = R.string.title_main) },
+                    icon = { AnimatedImageVector.animatedVectorResource(id = FeatureMainR.drawable.ic_animated_rounded_inventory_2) },
+                    title = { stringResource(id = FeatureMainR.string.title_main) },
                     content = {
                         HomePage(
                             viewModel = homeViewModel,
@@ -176,9 +176,9 @@ fun MainPage(
                 else NavigationItem(
                     id = "explore",
                     icon = {
-                        AnimatedImageVector.animatedVectorResource(id = R.drawable.ic_animated_toy_fans)
+                        AnimatedImageVector.animatedVectorResource(id = FeatureMainR.drawable.ic_animated_toy_fans)
                     },
-                    title = { stringResource(id = R.string.title_explore) },
+                    title = { stringResource(id = FeatureMainR.string.title_explore) },
                     content = {
                         ExplorePage()
                     }
@@ -186,9 +186,9 @@ fun MainPage(
                 NavigationItem(
                     id = "notification",
                     icon = {
-                        AnimatedImageVector.animatedVectorResource(id = R.drawable.ic_animated_rounded_notifications)
+                        AnimatedImageVector.animatedVectorResource(id = FeatureMainR.drawable.ic_animated_rounded_notifications)
                     },
-                    title = { stringResource(id = R.string.title_notifications) },
+                    title = { stringResource(id = FeatureMainR.string.title_notifications) },
                     badge = messageCount > 0,
                     badgeText = "$messageCount",
                     onClick = {
@@ -201,9 +201,9 @@ fun MainPage(
                 NavigationItem(
                     id = "user",
                     icon = {
-                        AnimatedImageVector.animatedVectorResource(id = R.drawable.ic_animated_rounded_person)
+                        AnimatedImageVector.animatedVectorResource(id = FeatureMainR.drawable.ic_animated_rounded_person)
                     },
-                    title = { stringResource(id = R.string.title_user) },
+                    title = { stringResource(id = FeatureMainR.string.title_user) },
                     content = {
                         UserPage()
                     }

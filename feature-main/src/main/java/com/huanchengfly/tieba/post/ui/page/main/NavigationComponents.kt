@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEachIndexed
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.main.R as FeatureMainR
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedColors
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.White
@@ -177,12 +177,12 @@ fun NavigationDrawerContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Avatar(
-                            data = R.drawable.ic_launcher_new_round,
+                            data = FeatureMainR.drawable.ic_launcher_new_round,
                             size = Sizes.Small,
-                            contentDescription = stringResource(id = R.string.app_name)
+                            contentDescription = stringResource(id = FeatureMainR.string.app_name)
                         )
                         Text(
-                            text = stringResource(id = R.string.app_name).uppercase(),
+                            text = stringResource(id = FeatureMainR.string.app_name).uppercase(),
                             style = MaterialTheme.typography.h6,
                             color = ExtendedTheme.colors.primary
                         )

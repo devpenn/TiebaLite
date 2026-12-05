@@ -16,6 +16,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.huanchengfly.tieba.post.api.models.protos.hasAgree
+import com.huanchengfly.tieba.post.feature.main.navigation.routeDirection
+import com.huanchengfly.tieba.post.ui.widgets.compose.FeatureRoutes
+import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.ThreadRouteRequest
 import com.huanchengfly.tieba.post.arch.CommonUiEvent.ScrollToTop.bindScrollToTopEvent
 import com.huanchengfly.tieba.post.arch.GlobalEvent
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
@@ -25,9 +29,6 @@ import com.huanchengfly.tieba.post.arch.wrapImmutable
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
-import com.huanchengfly.tieba.post.ui.page.destinations.ForumPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.UserProfilePageDestination
 import com.huanchengfly.tieba.post.ui.widgets.compose.Container
 import com.huanchengfly.tieba.post.ui.widgets.compose.FeedCard
 import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
@@ -99,22 +100,14 @@ fun ConcernPage(
                                 FeedCard(
                                     item = wrapImmutable(item.threadList!!),
                                     onClick = {
-                                        navigator.navigate(
-                                            ThreadPageDestination(
-                                                it.threadId,
+                                        RouteRuntime.navigateThread(ThreadRouteRequest(it.threadId,
                                                 it.forumId,
-                                                threadInfo = it
-                                            )
-                                        )
+                                                threadInfo = it))
                                     },
                                     onClickReply = {
-                                        navigator.navigate(
-                                            ThreadPageDestination(
-                                                it.threadId,
+                                        RouteRuntime.navigateThread(ThreadRouteRequest(it.threadId,
                                                 it.forumId,
-                                                scrollToReply = true
-                                            )
-                                        )
+                                                scrollToReply = true))
                                     },
                                     onAgree = {
                                         viewModel.send(
@@ -125,8 +118,8 @@ fun ConcernPage(
                                             )
                                         )
                                     },
-                                    onClickForum = { navigator.navigate(ForumPageDestination(it.name)) },
-                                    onClickUser = { navigator.navigate(UserProfilePageDestination(it.id)) },
+                                    onClickForum = { navigator.navigate(FeatureRoutes.forum(it.name).routeDirection()) },
+                                    onClickUser = { RouteRuntime.navigateUserProfile(it.id) },
                                 )
                                 if (index < data.size - 1) {
                                     VerticalDivider(

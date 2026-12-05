@@ -44,22 +44,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eygraber.compose.placeholder.material.placeholder
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.main.R as FeatureMainR
 import com.huanchengfly.tieba.post.api.ClientVersion
+import com.huanchengfly.tieba.post.feature.main.navigation.routeDirection
+import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
+import com.huanchengfly.tieba.post.feature.main.navigation.FallbackRoutes
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.pageViewModel
 import com.huanchengfly.tieba.post.models.database.Account
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
-import com.huanchengfly.tieba.post.ui.page.settings.destinations.AboutPageDestination
-import com.huanchengfly.tieba.post.ui.page.settings.destinations.AppThemePageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.FollowListPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.HistoryPageDestination
-import com.huanchengfly.tieba.post.ui.page.settings.destinations.SettingsPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.ThreadStorePageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.UserProfilePageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.WebViewPageDestination
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
 import com.huanchengfly.tieba.post.ui.widgets.compose.ConfirmDialog
 import com.huanchengfly.tieba.post.ui.widgets.compose.HorizontalDivider
@@ -68,9 +63,9 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
 import com.huanchengfly.tieba.post.ui.widgets.compose.Switch
 import com.huanchengfly.tieba.post.ui.widgets.compose.VerticalDivider
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
-import com.huanchengfly.tieba.post.utils.CuidUtils
+import com.huanchengfly.tieba.post.feature.main.MainFeatureRuntime
 import com.huanchengfly.tieba.post.utils.StringUtil
-import com.huanchengfly.tieba.post.utils.ThemeUtil
+import com.huanchengfly.tieba.post.ui.common.theme.compose.ThemeRuntime
 import com.huanchengfly.tieba.post.utils.appPreferences
 
 @Composable
@@ -81,17 +76,17 @@ private fun StatCardPlaceholder(modifier: Modifier = Modifier) {
     ) {
         StatCardItem(
             statNum = 0,
-            statText = stringResource(id = R.string.text_stat_follow)
+            statText = stringResource(id = FeatureMainR.string.text_stat_follow)
         )
         HorizontalDivider(color = Color(if (ExtendedTheme.colors.isNightMode) 0xFF808080 else 0xFFDEDEDE))
         StatCardItem(
             statNum = 0,
-            statText = stringResource(id = R.string.text_stat_fans)
+            statText = stringResource(id = FeatureMainR.string.text_stat_fans)
         )
         HorizontalDivider(color = Color(if (ExtendedTheme.colors.isNightMode) 0xFF808080 else 0xFFDEDEDE))
         StatCardItem(
             statNum = 0,
-            statText = stringResource(id = R.string.title_stat_posts_num)
+            statText = stringResource(id = FeatureMainR.string.title_stat_posts_num)
         )
     }
 }
@@ -111,7 +106,7 @@ private fun StatCard(
     ) {
         StatCardItem(
             statNum = concernNum,
-            statText = stringResource(id = R.string.text_stat_follow),
+            statText = stringResource(id = FeatureMainR.string.text_stat_follow),
             modifier = if (onFollowClick != null) {
                 Modifier.clickable(onClick = onFollowClick)
             } else {
@@ -121,12 +116,12 @@ private fun StatCard(
         HorizontalDivider(color = Color(if (ExtendedTheme.colors.isNightMode) 0xFF808080 else 0xFFDEDEDE))
         StatCardItem(
             statNum = fansNum,
-            statText = stringResource(id = R.string.text_stat_fans)
+            statText = stringResource(id = FeatureMainR.string.text_stat_fans)
         )
         HorizontalDivider(color = Color(if (ExtendedTheme.colors.isNightMode) 0xFF808080 else 0xFFDEDEDE))
         StatCardItem(
             statNum = postNum,
-            statText = stringResource(id = R.string.title_stat_posts_num)
+            statText = stringResource(id = FeatureMainR.string.title_stat_posts_num)
         )
     }
 }
@@ -171,7 +166,7 @@ private fun InfoCard(
             Avatar(
                 data = avatar,
                 size = Sizes.Large,
-                contentDescription = stringResource(id = R.string.desc_user_avatar),
+                contentDescription = stringResource(id = FeatureMainR.string.desc_user_avatar),
                 modifier = Modifier
                     .align(Alignment.Bottom)
                     .placeholder(visible = isPlaceholder, color = ExtendedTheme.colors.chip),
@@ -215,7 +210,7 @@ private fun LoginTipCard(modifier: Modifier = Modifier) {
                 .align(Alignment.Bottom)
         ) {
             Text(
-                text = stringResource(id = R.string.tip_login),
+                text = stringResource(id = FeatureMainR.string.tip_login),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = ExtendedTheme.colors.text,
@@ -263,12 +258,12 @@ fun UserPage(
         onConfirm = {},
         onCancel = {
             context.appPreferences.followSystemNight = false
-            ThemeUtil.switchNightMode()
+            MainFeatureRuntime.switchNightMode()
         },
-        confirmText = stringResource(id = R.string.btn_keep_following),
-        cancelText = stringResource(id = R.string.btn_close_following)
+        confirmText = stringResource(id = FeatureMainR.string.btn_keep_following),
+        cancelText = stringResource(id = FeatureMainR.string.btn_close_following)
     ) {
-        Text(text = stringResource(id = R.string.message_dialog_follow_system_night))
+        Text(text = stringResource(id = FeatureMainR.string.message_dialog_follow_system_night))
     }
 
     Scaffold(
@@ -296,11 +291,11 @@ fun UserPage(
                         modifier = Modifier
                             .padding(top = 8.dp)
                             .clickable {
-                                navigator.navigate(UserProfilePageDestination(account!!.uid.toLong()))
+                                RouteRuntime.navigateUserProfile(account!!.uid.toLong())
                             }
                             .padding(horizontal = 16.dp, vertical = 16.dp),
                         userName = account!!.nameShow ?: account!!.name,
-                        userIntro = account!!.intro ?: stringResource(id = R.string.tip_no_intro),
+                        userIntro = account!!.intro ?: stringResource(id = FeatureMainR.string.tip_no_intro),
                         avatar = StringUtil.getAvatarUrl(account!!.portrait),
                     )
                     StatCard(
@@ -311,7 +306,7 @@ fun UserPage(
                             .background(color = ExtendedTheme.colors.chip)
                             .padding(vertical = 18.dp),
                         onFollowClick = {
-                            navigator.navigate(FollowListPageDestination())
+                            navigator.navigate(FallbackRoutes.FOLLOW_LIST.routeDirection())
                         }
                     )
                 } else if (isLoading) {
@@ -337,54 +332,50 @@ fun UserPage(
                 }
                 if (account != null) {
                     ListMenuItem(
-                        icon = ImageVector.vectorResource(id = R.drawable.ic_favorite),
-                        text = stringResource(id = R.string.title_my_collect),
+                        icon = ImageVector.vectorResource(id = FeatureMainR.drawable.ic_favorite),
+                        text = stringResource(id = FeatureMainR.string.title_my_collect),
                         onClick = {
-                            navigator.navigate(ThreadStorePageDestination)
+                            navigator.navigate(FallbackRoutes.ThreadStorePageDestination)
                         }
                     )
                 }
                 ListMenuItem(
-                    icon = ImageVector.vectorResource(id = R.drawable.ic_outline_watch_later_24),
-                    text = stringResource(id = R.string.title_history),
+                    icon = ImageVector.vectorResource(id = FeatureMainR.drawable.ic_outline_watch_later_24),
+                    text = stringResource(id = FeatureMainR.string.title_history),
                     onClick = {
-                        navigator.navigate(HistoryPageDestination)
+                        navigator.navigate(FallbackRoutes.HistoryPageDestination)
                     }
                 )
                 ListMenuItem(
-                    icon = ImageVector.vectorResource(id = R.drawable.ic_brush_24),
-                    text = stringResource(id = R.string.title_theme),
+                    icon = ImageVector.vectorResource(id = FeatureMainR.drawable.ic_brush_24),
+                    text = stringResource(id = FeatureMainR.string.title_theme),
                     onClick = {
-                        navigator.navigate(AppThemePageDestination)
+                        navigator.navigate(FallbackRoutes.AppThemePageDestination)
                     }
                 ) {
                     Text(
-                        text = stringResource(id = R.string.my_info_night),
+                        text = stringResource(id = FeatureMainR.string.my_info_night),
                         color = ExtendedTheme.colors.textSecondary,
                         fontSize = 12.sp,
                     )
                     Spacer(modifier = Modifier.width(16.dp))
                     Switch(
-                        checked = ThemeUtil.isNightMode(ThemeUtil.themeState.value),
+                        checked = MainFeatureRuntime.isNightMode(),
                         onCheckedChange = {
                             if (context.appPreferences.followSystemNight) {
                                 switchToNightDialogState.show()
                             } else {
-                                ThemeUtil.switchNightMode()
+                                MainFeatureRuntime.switchNightMode()
                             }
                         }
                     )
                 }
                 if (account != null) {
                     ListMenuItem(
-                        icon = ImageVector.vectorResource(id = R.drawable.ic_help_outline_black_24),
-                        text = stringResource(id = R.string.my_info_service_center),
+                        icon = ImageVector.vectorResource(id = FeatureMainR.drawable.ic_help_outline_black_24),
+                        text = stringResource(id = FeatureMainR.string.my_info_service_center),
                         onClick = {
-                            navigator.navigate(
-                                WebViewPageDestination(
-                                    initialUrl = "https://tieba.baidu.com/mo/q/hybrid-main-service/uegServiceCenter?cuid=${CuidUtils.getNewCuid()}&cuid_galaxy2=${CuidUtils.getNewCuid()}&cuid_gid=&timestamp=${System.currentTimeMillis()}&_client_version=${ClientVersion.TIEBA_V12.version}&nohead=1"
-                                )
-                            )
+                            RouteRuntime.navigateWeb("https://tieba.baidu.com/mo/q/hybrid-main-service/uegServiceCenter?cuid=${MainFeatureRuntime.newCuid()}&cuid_galaxy2=${MainFeatureRuntime.newCuid()}&cuid_gid=&timestamp=${System.currentTimeMillis()}&_client_version=${ClientVersion.TIEBA_V12.version}&nohead=1")
                         },
                     )
                 }
@@ -392,14 +383,14 @@ fun UserPage(
                     modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp)
                 )
                 ListMenuItem(
-                    icon = ImageVector.vectorResource(id = R.drawable.ic_settings_24),
-                    text = stringResource(id = R.string.my_info_settings),
-                    onClick = { navigator.navigate(SettingsPageDestination) },
+                    icon = ImageVector.vectorResource(id = FeatureMainR.drawable.ic_settings_24),
+                    text = stringResource(id = FeatureMainR.string.my_info_settings),
+                    onClick = { navigator.navigate(FallbackRoutes.SettingsPageDestination) },
                 )
                 ListMenuItem(
-                    icon = ImageVector.vectorResource(id = R.drawable.ic_info_black_24),
-                    text = stringResource(id = R.string.my_info_about),
-                    onClick = { navigator.navigate(AboutPageDestination) },
+                    icon = ImageVector.vectorResource(id = FeatureMainR.drawable.ic_info_black_24),
+                    text = stringResource(id = FeatureMainR.string.my_info_about),
+                    onClick = { navigator.navigate(FallbackRoutes.AboutPageDestination) },
                 )
             }
 

@@ -14,11 +14,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.main.R as FeatureMainR
+import com.huanchengfly.tieba.post.feature.main.navigation.routeDirection
+import com.huanchengfly.tieba.post.ui.widgets.compose.FeatureRoutes
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.ProvideNavigator
-import com.huanchengfly.tieba.post.ui.page.destinations.SearchPageDestination
 import com.huanchengfly.tieba.post.ui.page.main.notifications.list.NotificationsListPage
 import com.huanchengfly.tieba.post.ui.page.main.notifications.list.NotificationsType
 import com.huanchengfly.tieba.post.ui.widgets.compose.ActionItem
@@ -47,10 +48,10 @@ fun NotificationsPage(
     initialTab: Int = 0,
 ) {
     val pages = listOf<Pair<String, (@Composable () -> Unit)>>(
-        stringResource(id = R.string.title_reply_me) to @Composable {
+        stringResource(id = FeatureMainR.string.title_reply_me) to @Composable {
             NotificationsListPage(type = NotificationsType.ReplyMe)
         },
-        stringResource(id = R.string.title_at_me) to @Composable {
+        stringResource(id = FeatureMainR.string.title_at_me) to @Composable {
             NotificationsListPage(type = NotificationsType.AtMe)
         }
     )
@@ -63,7 +64,7 @@ fun NotificationsPage(
             backgroundColor = Color.Transparent,
             topBar = {
                 TitleCentredToolbar(
-                    title = { Text(text = stringResource(id = R.string.title_notifications)) },
+                    title = { Text(text = stringResource(id = FeatureMainR.string.title_notifications)) },
                     navigationIcon = {
                         BackNavigationIcon {
                             navigator.navigateUp()
@@ -119,10 +120,10 @@ fun NotificationsPage(
 ) {
     val navigator = LocalNavigator.current
     val pages = listOf<Pair<String, (@Composable () -> Unit)>>(
-        stringResource(id = R.string.title_reply_me) to @Composable {
+        stringResource(id = FeatureMainR.string.title_reply_me) to @Composable {
             NotificationsListPage(type = NotificationsType.ReplyMe)
         },
-        stringResource(id = R.string.title_at_me) to @Composable {
+        stringResource(id = FeatureMainR.string.title_at_me) to @Composable {
             NotificationsListPage(type = NotificationsType.AtMe)
         }
     )
@@ -134,14 +135,14 @@ fun NotificationsPage(
         backgroundColor = Color.Transparent,
         topBar = {
             Toolbar(
-                title = stringResource(id = R.string.title_notifications),
+                title = stringResource(id = FeatureMainR.string.title_notifications),
                 navigationIcon = accountNavIconIfCompact(),
                 actions = {
                     ActionItem(
                         icon = Icons.Rounded.Search,
-                        contentDescription = stringResource(id = R.string.title_search)
+                        contentDescription = stringResource(id = FeatureMainR.string.title_search)
                     ) {
-                        navigator.navigate(SearchPageDestination)
+                        navigator.navigate(FeatureRoutes.SEARCH.routeDirection())
                     }
                 },
             ) {

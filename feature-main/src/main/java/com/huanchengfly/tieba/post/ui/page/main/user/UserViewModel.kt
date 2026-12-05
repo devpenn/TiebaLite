@@ -1,7 +1,7 @@
 package com.huanchengfly.tieba.post.ui.page.main.user
 
 import androidx.compose.runtime.Stable
-import com.huanchengfly.tieba.post.App
+import com.huanchengfly.tieba.post.HostDisplayRuntime
 import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.utils.DatabaseUtil
 import com.huanchengfly.tieba.post.api.models.protos.profile.ProfileResponse

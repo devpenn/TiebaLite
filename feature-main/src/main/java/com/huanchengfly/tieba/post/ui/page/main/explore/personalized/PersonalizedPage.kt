@@ -45,10 +45,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.main.R as FeatureMainR
 import com.huanchengfly.tieba.post.api.models.protos.ThreadInfo
 import com.huanchengfly.tieba.post.api.models.protos.User
 import com.huanchengfly.tieba.post.api.models.protos.personalized.DislikeReason
+import com.huanchengfly.tieba.post.feature.main.navigation.routeDirection
+import com.huanchengfly.tieba.post.ui.widgets.compose.FeatureRoutes
+import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
+import com.huanchengfly.tieba.post.ui.widgets.compose.ThreadRouteRequest
 import com.huanchengfly.tieba.post.arch.CommonUiEvent.ScrollToTop.bindScrollToTopEvent
 import com.huanchengfly.tieba.post.arch.GlobalEvent
 import com.huanchengfly.tieba.post.arch.ImmutableHolder
@@ -58,11 +62,8 @@ import com.huanchengfly.tieba.post.arch.onGlobalEvent
 import com.huanchengfly.tieba.post.arch.pageViewModel
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
-import com.huanchengfly.tieba.post.ui.models.ThreadItemData
+import com.huanchengfly.tieba.post.feature.main.model.ThreadItemData
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
-import com.huanchengfly.tieba.post.ui.page.destinations.ForumPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.UserProfilePageDestination
 import com.huanchengfly.tieba.post.ui.widgets.compose.BlockTip
 import com.huanchengfly.tieba.post.ui.widgets.compose.BlockableContent
 import com.huanchengfly.tieba.post.ui.widgets.compose.Container
@@ -195,22 +196,14 @@ fun PersonalizedPage(
                     refreshPositionProvider = { refreshPosition },
                     hiddenThreadIdsProvider = { hiddenThreadIds },
                     onItemClick = {
-                        navigator.navigate(
-                            ThreadPageDestination(
-                                it.id,
+                        RouteRuntime.navigateThread(ThreadRouteRequest(it.id,
                                 it.forumId,
-                                threadInfo = it
-                            )
-                        )
+                                threadInfo = it))
                     },
                     onItemReplyClick = {
-                        navigator.navigate(
-                            ThreadPageDestination(
-                                it.id,
+                        RouteRuntime.navigateThread(ThreadRouteRequest(it.id,
                                 it.forumId,
-                                scrollToReply = true
-                            )
-                        )
+                                scrollToReply = true))
                     },
                     onAgree = {
                         viewModel.send(
@@ -232,8 +225,8 @@ fun PersonalizedPage(
                         )
                     },
                     onRefresh = { viewModel.send(PersonalizedUiIntent.Refresh) },
-                    onOpenForum = { navigator.navigate(ForumPageDestination(it)) },
-                    onClickUser = { navigator.navigate(UserProfilePageDestination(it.id)) }
+                    onOpenForum = { navigator.navigate(FeatureRoutes.forum(it).routeDirection()) },
+                    onClickUser = { RouteRuntime.navigateUserProfile(it.id) }
                 )
             }
 
@@ -271,7 +264,7 @@ private fun BoxScope.RefreshTip(refreshCount: Int) {
             .align(Alignment.TopCenter)
     ) {
         Text(
-            text = stringResource(id = R.string.toast_feed_refresh, refreshCount),
+            text = stringResource(id = FeatureMainR.string.toast_feed_refresh, refreshCount),
             color = ExtendedTheme.colors.onAccent
         )
     }
@@ -335,7 +328,7 @@ private fun FeedList(
                     Column {
                         BlockableContent(
                             blocked = blocked,
-                            blockedTip = { BlockTip(text = { Text(text = stringResource(id = R.string.tip_blocked_thread)) }) },
+                            blockedTip = { BlockTip(text = { Text(text = stringResource(id = FeatureMainR.string.tip_blocked_thread)) }) },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 8.dp, horizontal = 16.dp)
@@ -398,7 +391,7 @@ private fun RefreshTip(
         )
         Spacer(modifier = Modifier.width(16.dp))
         Text(
-            text = stringResource(id = R.string.tip_refresh),
+            text = stringResource(id = FeatureMainR.string.tip_refresh),
             style = MaterialTheme.typography.subtitle1
         )
     }

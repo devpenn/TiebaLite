@@ -1,7 +1,7 @@
 package com.huanchengfly.tieba.post.ui.page.main.explore.personalized
 
 import androidx.compose.runtime.Stable
-import com.huanchengfly.tieba.post.App
+import com.huanchengfly.tieba.post.HostDisplayRuntime
 import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.api.models.AgreeBean
 import com.huanchengfly.tieba.post.api.models.CommonResponse
@@ -20,8 +20,8 @@ import com.huanchengfly.tieba.post.arch.UiState
 import com.huanchengfly.tieba.post.arch.wrapImmutable
 import com.huanchengfly.tieba.post.models.DislikeBean
 import com.huanchengfly.tieba.post.repository.PersonalizedRepository
-import com.huanchengfly.tieba.post.ui.models.ThreadItemData
-import com.huanchengfly.tieba.post.ui.models.distinctById
+import com.huanchengfly.tieba.post.feature.main.model.ThreadItemData
+import com.huanchengfly.tieba.post.feature.main.model.distinctById
 import com.huanchengfly.tieba.post.utils.appPreferences
 import com.huanchengfly.tieba.post.utils.FollowedForumsCache
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -74,12 +74,12 @@ class PersonalizedViewModel @Inject constructor() :
                 .map<PersonalizedResponse, PersonalizedPartialChange.Refresh> { response ->
                     val data = response.toData()
                         .filter {
-                            !App.INSTANCE.appPreferences.blockVideo || it.get { videoInfo } == null
+                            !HostDisplayRuntime.context().appPreferences.blockVideo || it.get { videoInfo } == null
                         }
                         .filter { it.get { ala_info } == null }
                         // 过滤未关注的吧
                         .filter {
-                            val showFollowedOnly = App.INSTANCE.appPreferences.showFollowedOnly
+                            val showFollowedOnly = HostDisplayRuntime.context().appPreferences.showFollowedOnly
                             !showFollowedOnly || FollowedForumsCache.isFollowed(it.get { forumId })
                         }
                     val threadPersonalizedData = response.data_?.thread_personalized ?: emptyList()
@@ -101,12 +101,12 @@ class PersonalizedViewModel @Inject constructor() :
                 .map<PersonalizedResponse, PersonalizedPartialChange.LoadMore> { response ->
                     val data = response.toData()
                         .filter {
-                            !App.INSTANCE.appPreferences.blockVideo || it.get { videoInfo } == null
+                            !HostDisplayRuntime.context().appPreferences.blockVideo || it.get { videoInfo } == null
                         }
                         .filter { it.get { ala_info } == null }
                         // 过滤未关注的吧
                         .filter {
-                            val showFollowedOnly = App.INSTANCE.appPreferences.showFollowedOnly
+                            val showFollowedOnly = HostDisplayRuntime.context().appPreferences.showFollowedOnly
                             !showFollowedOnly || FollowedForumsCache.isFollowed(it.get { forumId })
                         }
                     val threadPersonalizedData = response.data_?.thread_personalized ?: emptyList()

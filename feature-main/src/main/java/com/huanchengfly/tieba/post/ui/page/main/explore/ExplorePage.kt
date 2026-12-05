@@ -25,13 +25,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEachIndexed
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.main.R as FeatureMainR
+import com.huanchengfly.tieba.post.feature.main.navigation.routeDirection
+import com.huanchengfly.tieba.post.ui.widgets.compose.FeatureRoutes
 import com.huanchengfly.tieba.post.arch.GlobalEvent
 import com.huanchengfly.tieba.post.arch.emitGlobalEvent
 import com.huanchengfly.tieba.post.arch.onGlobalEvent
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
-import com.huanchengfly.tieba.post.ui.page.destinations.SearchPageDestination
 import com.huanchengfly.tieba.post.ui.page.main.explore.concern.ConcernPage
 import com.huanchengfly.tieba.post.ui.page.main.explore.hot.HotPage
 import com.huanchengfly.tieba.post.ui.page.main.explore.personalized.PersonalizedPage
@@ -120,17 +121,17 @@ fun ExplorePage() {
         listOfNotNull(
             if (loggedIn) ExplorePageItem(
                 "concern",
-                { TabText(text = stringResource(id = R.string.title_concern), selected = it) },
+                { TabText(text = stringResource(id = FeatureMainR.string.title_concern), selected = it) },
                 { ConcernPage() }
             ) else null,
             ExplorePageItem(
                 "personalized",
-                { TabText(text = stringResource(id = R.string.title_personalized), selected = it) },
+                { TabText(text = stringResource(id = FeatureMainR.string.title_personalized), selected = it) },
                 { PersonalizedPage() }
             ),
             ExplorePageItem(
                 "hot",
-                { TabText(text = stringResource(id = R.string.title_hot), selected = it) },
+                { TabText(text = stringResource(id = FeatureMainR.string.title_hot), selected = it) },
                 { HotPage() }
             ),
         ).toImmutableList()
@@ -148,14 +149,14 @@ fun ExplorePage() {
         backgroundColor = Color.Transparent,
         topBar = {
             Toolbar(
-                title = stringResource(id = R.string.title_explore),
+                title = stringResource(id = FeatureMainR.string.title_explore),
                 navigationIcon = accountNavIconIfCompact(),
                 actions = {
                     ActionItem(
                         icon = Icons.Rounded.Search,
-                        contentDescription = stringResource(id = R.string.title_search)
+                        contentDescription = stringResource(id = FeatureMainR.string.title_search)
                     ) {
-                        navigator.navigate(SearchPageDestination)
+                        navigator.navigate(FeatureRoutes.SEARCH.routeDirection())
                     }
                 },
             ) {

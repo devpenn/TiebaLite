@@ -74,7 +74,10 @@ import com.airbnb.lottie.compose.LottieConstants
 import com.airbnb.lottie.compose.rememberLottieComposition
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import com.eygraber.compose.placeholder.material.placeholder
-import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.feature.main.R as FeatureMainR
+import com.huanchengfly.tieba.post.feature.main.navigation.routeDirection
+import com.huanchengfly.tieba.post.ui.widgets.compose.FeatureRoutes
+import com.huanchengfly.tieba.post.ui.widgets.compose.RouteRuntime
 import com.huanchengfly.tieba.post.arch.GlobalEvent
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.onGlobalEvent
@@ -82,9 +85,6 @@ import com.huanchengfly.tieba.post.arch.pageViewModel
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
-import com.huanchengfly.tieba.post.ui.page.destinations.ForumPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.LoginPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.SearchPageDestination
 import com.huanchengfly.tieba.post.ui.widgets.compose.ActionItem
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
 import com.huanchengfly.tieba.post.ui.widgets.compose.Button
@@ -104,9 +104,9 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberMenuState
 import com.huanchengfly.tieba.post.ui.widgets.compose.states.StateScreen
 import com.huanchengfly.tieba.post.utils.AccountUtil.LocalAccount
-import com.huanchengfly.tieba.post.utils.ImageUtil
+import com.huanchengfly.tieba.post.utils.CoreImagePlaceholder
 import com.huanchengfly.tieba.post.utils.StringUtil.getShortNumString
-import com.huanchengfly.tieba.post.utils.TiebaUtil
+import com.huanchengfly.tieba.post.ui.widgets.compose.HostActionRuntime
 import com.huanchengfly.tieba.post.utils.appPreferences
 import kotlinx.collections.immutable.persistentListOf
 
@@ -165,7 +165,7 @@ fun SearchBox(
                 )
                 Spacer(modifier = Modifier.width(16.dp))
                 Text(
-                    text = stringResource(id = R.string.hint_search),
+                    text = stringResource(id = FeatureMainR.string.hint_search),
                     modifier = Modifier.align(CenterVertically),
                     fontSize = 14.sp
                 )
@@ -201,7 +201,7 @@ private fun ForumItemPlaceholder(
         if (showAvatar) {
             Image(
                 painter = rememberDrawablePainter(
-                    drawable = ImageUtil.getPlaceHolder(
+                    drawable = CoreImagePlaceholder.get(
                         LocalContext.current,
                         0
                     )
@@ -269,9 +269,9 @@ private fun ForumItemMenuContent(
         }
     ) {
         if (isTopForum) {
-            Text(text = stringResource(id = R.string.menu_top_del))
+            Text(text = stringResource(id = FeatureMainR.string.menu_top_del))
         } else {
-            Text(text = stringResource(id = R.string.menu_top))
+            Text(text = stringResource(id = FeatureMainR.string.menu_top))
         }
     }
     DropdownMenuItem(
@@ -280,7 +280,7 @@ private fun ForumItemMenuContent(
             menuState.expanded = false
         }
     ) {
-        Text(text = stringResource(id = R.string.title_copy_forum_name))
+        Text(text = stringResource(id = FeatureMainR.string.title_copy_forum_name))
     }
     DropdownMenuItem(
         onClick = {
@@ -288,7 +288,7 @@ private fun ForumItemMenuContent(
             menuState.expanded = false
         }
     ) {
-        Text(text = stringResource(id = R.string.button_unfollow))
+        Text(text = stringResource(id = FeatureMainR.string.button_unfollow))
     }
 }
 
@@ -309,7 +309,7 @@ private fun ForumItemContent(
                 Avatar(
                     data = item.avatar,
                     size = 40.dp,
-                    contentDescription = stringResource(R.string.forum_portrait)
+                    contentDescription = stringResource(FeatureMainR.string.forum_portrait)
                 )
                 Spacer(modifier = Modifier.width(14.dp))
             }
@@ -336,7 +336,7 @@ private fun ForumItemContent(
                 // 热度值显示
                 Text(
                     text = stringResource(
-                        R.string.hot_num,
+                        FeatureMainR.string.hot_num,
                         item.hotNum.getShortNumString()
                     ),
                     color = ExtendedTheme.colors.onChip,
@@ -376,7 +376,7 @@ private fun ForumItemContent(
                         Spacer(modifier = Modifier.width(4.dp))
                         Icon(
                             imageVector = Icons.Rounded.Check,
-                            contentDescription = stringResource(id = R.string.tip_signed),
+                            contentDescription = stringResource(id = FeatureMainR.string.tip_signed),
                             modifier = Modifier
                                 .size(12.dp)
                                 .align(CenterVertically),
@@ -409,7 +409,7 @@ private fun ForumItem(
                 onDeleteTopForum = { onDeleteTopForum(item) },
                 onAddTopForum = { onAddTopForum(item) },
                 onCopyName = {
-                    TiebaUtil.copyText(context, item.forumName)
+                    HostActionRuntime.copy(context, item.forumName)
                 },
                 onUnfollow = { onUnfollow(item) }
             )
@@ -490,7 +490,7 @@ fun HomePage(
     ) {
         Text(
             text = stringResource(
-                id = R.string.title_dialog_unfollow_forum,
+                id = FeatureMainR.string.title_dialog_unfollow_forum,
                 unfollowForum?.forumName.orEmpty()
             )
         )
@@ -507,18 +507,18 @@ fun HomePage(
         backgroundColor = Color.Transparent,
         topBar = {
             Toolbar(
-                title = stringResource(id = R.string.title_main),
+                title = stringResource(id = FeatureMainR.string.title_main),
                 navigationIcon = accountNavIconIfCompact(),
                 actions = {
                     ActionItem(
-                        icon = ImageVector.vectorResource(id = R.drawable.ic_oksign),
-                        contentDescription = stringResource(id = R.string.title_oksign)
+                        icon = ImageVector.vectorResource(id = FeatureMainR.drawable.ic_oksign),
+                        contentDescription = stringResource(id = FeatureMainR.string.title_oksign)
                     ) {
-                        TiebaUtil.startSign(context)
+                        HostActionRuntime.sign(context)
                     }
                     ActionItem(
                         icon = Icons.Outlined.ViewAgenda,
-                        contentDescription = stringResource(id = R.string.title_switch_list_single)
+                        contentDescription = stringResource(id = FeatureMainR.string.title_switch_list_single)
                     ) {
                         context.appPreferences.listSingle = !listSingle
                         listSingle = !listSingle
@@ -539,7 +539,7 @@ fun HomePage(
         ) {
             Column {
                 SearchBox(modifier = Modifier.padding(bottom = 4.dp)) {
-                    navigator.navigate(SearchPageDestination)
+                    navigator.navigate(FeatureRoutes.SEARCH.routeDirection())
                 }
                 StateScreen(
                     isEmpty = showEmptyState,
@@ -594,7 +594,7 @@ fun HomePage(
                                             .padding(end = 16.dp)
                                     ) {
                                         Header(
-                                            text = stringResource(id = R.string.title_history_forum),
+                                            text = stringResource(id = FeatureMainR.string.title_history_forum),
                                             invert = false
                                         )
 
@@ -602,7 +602,7 @@ fun HomePage(
 
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                            contentDescription = stringResource(id = R.string.desc_show),
+                                            contentDescription = stringResource(id = FeatureMainR.string.desc_show),
                                             modifier = Modifier
                                                 .size(24.dp)
                                                 .rotate(rotate)
@@ -626,11 +626,7 @@ fun HomePage(
                                                         .clip(RoundedCornerShape(100))
                                                         .background(color = ExtendedTheme.colors.chip)
                                                         .debounceClickable(onClick = {
-                                                            navigator.navigate(
-                                                                ForumPageDestination(
-                                                                    it.data
-                                                                )
-                                                            )
+                                                            navigator.navigate(FeatureRoutes.forum(it.data).routeDirection())
                                                         })
                                                         .padding(4.dp),
                                                     verticalAlignment = CenterVertically,
@@ -664,7 +660,7 @@ fun HomePage(
                                     modifier = Modifier.padding(vertical = 8.dp)
                                 ) {
                                     Header(
-                                        text = stringResource(id = R.string.title_top_forum),
+                                        text = stringResource(id = FeatureMainR.string.title_top_forum),
                                         invert = true
                                     )
                                 }
@@ -677,7 +673,7 @@ fun HomePage(
                                     item,
                                     listSingle,
                                     onClick = {
-                                        navigator.navigate(ForumPageDestination(it.forumName))
+                                        navigator.navigate(FeatureRoutes.forum(it.forumName).routeDirection())
                                     },
                                     onUnfollow = {
                                         unfollowForum = it
@@ -698,7 +694,7 @@ fun HomePage(
                                 Column(
                                     modifier = Modifier.padding(vertical = 8.dp)
                                 ) {
-                                    Header(text = stringResource(id = R.string.forum_list_title))
+                                    Header(text = stringResource(id = FeatureMainR.string.forum_list_title))
                                 }
                             }
                         }
@@ -710,7 +706,7 @@ fun HomePage(
                                 item,
                                 listSingle,
                                 onClick = {
-                                    navigator.navigate(ForumPageDestination(it.forumName))
+                                    navigator.navigate(FeatureRoutes.forum(it.forumName).routeDirection())
                                 },
                                 onUnfollow = {
                                     unfollowForum = it
@@ -755,7 +751,7 @@ private fun HomePageSkeletonScreen(
                 modifier = Modifier.padding(vertical = 8.dp)
             ) {
                 Header(
-                    text = stringResource(id = R.string.title_top_forum),
+                    text = stringResource(id = FeatureMainR.string.title_top_forum),
                     modifier = Modifier.placeholder(
                         visible = true,
                         color = ExtendedTheme.colors.chip
@@ -779,7 +775,7 @@ private fun HomePageSkeletonScreen(
         item(key = "ForumHeaderPlaceholder", span = { GridItemSpan(maxLineSpan) }) {
             Column {
                 Header(
-                    text = stringResource(id = R.string.forum_list_title),
+                    text = stringResource(id = FeatureMainR.string.forum_list_title),
                     modifier = Modifier.placeholder(
                         visible = true,
                         color = ExtendedTheme.colors.chip
@@ -805,13 +801,13 @@ fun EmptyScreen(
     TipScreen(
         title = {
             if (!loggedIn) {
-                Text(text = stringResource(id = R.string.title_empty_login))
+                Text(text = stringResource(id = FeatureMainR.string.title_empty_login))
             } else {
                 Text(text = stringResource(id = CoreUiR.string.title_empty))
             }
         },
         image = {
-            val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.lottie_astronaut))
+            val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(FeatureMainR.raw.lottie_astronaut))
             LottieAnimation(
                 composition = composition,
                 iterations = LottieConstants.IterateForever,
@@ -823,7 +819,7 @@ fun EmptyScreen(
         message = {
             if (!loggedIn) {
                 Text(
-                    text = stringResource(id = R.string.home_empty_login),
+                    text = stringResource(id = FeatureMainR.string.home_empty_login),
                     style = MaterialTheme.typography.body1,
                     color = ExtendedTheme.colors.textSecondary,
                     textAlign = TextAlign.Center
@@ -834,12 +830,12 @@ fun EmptyScreen(
             if (!loggedIn) {
                 Button(
                     onClick = {
-                        navigator.navigate(LoginPageDestination)
+                        RouteRuntime.onNavigateLogin()
                     },
                     modifier = Modifier
                         .fillMaxWidth()
                 ) {
-                    Text(text = stringResource(id = R.string.button_login))
+                    Text(text = stringResource(id = FeatureMainR.string.button_login))
                 }
             }
             if (canOpenExplore) {
@@ -848,7 +844,7 @@ fun EmptyScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                 ) {
-                    Text(text = stringResource(id = R.string.button_go_to_explore))
+                    Text(text = stringResource(id = FeatureMainR.string.button_go_to_explore))
                 }
             }
         },
