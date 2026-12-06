@@ -819,7 +819,7 @@ private fun SubPostItem(
                     Modifier
                 }
             )
-            .padding(vertical = 14.dp),
+            .padding(vertical = 18.dp),
     ) {
             LongClickMenu(
             menuState = menuState,
