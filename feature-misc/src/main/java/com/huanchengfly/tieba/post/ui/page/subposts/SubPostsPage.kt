@@ -818,7 +818,7 @@ private fun SubPostItem(
                 Modifier
             }
         )
-        .padding(vertical = 22.dp)
+        .padding(vertical = 18.dp)
     BlockableContent(
         blocked = blocked,
         blockedTip = { BlockTip(text = { Text(text = stringResource(id = FeatureMiscR.string.tip_blocked_sub_post)) }) },
