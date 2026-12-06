@@ -806,21 +806,25 @@ private fun SubPostItem(
         subPost.get { agree?.diffAgreeNum ?: 0L }
     }
     val menuState = rememberMenuState()
+    // BlockableContent 非屏蔽分支不消费 modifier（仅屏蔽提示用），
+    // 条目间距与「楼层消息」通栏高亮需自行包在内容外层才能真正生效。
+    val itemModifier = Modifier
+        .fillMaxWidth()
+        .then(
+            // 官方“楼层消息”定位效果：被点进的楼中楼回复带浅色通栏高亮。
+            if (highlight) {
+                Modifier.background(ExtendedTheme.colors.primary.copy(alpha = 0.12f))
+            } else {
+                Modifier
+            }
+        )
+        .padding(vertical = 22.dp)
     BlockableContent(
         blocked = blocked,
         blockedTip = { BlockTip(text = { Text(text = stringResource(id = FeatureMiscR.string.tip_blocked_sub_post)) }) },
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(
-                // 官方“楼层消息”定位效果：被点进的楼中楼回复带浅色通栏高亮。
-                if (highlight) {
-                    Modifier.background(ExtendedTheme.colors.primary.copy(alpha = 0.12f))
-                } else {
-                    Modifier
-                }
-            )
-            .padding(vertical = 18.dp),
+        modifier = itemModifier,
     ) {
+        Box(modifier = itemModifier) {
             LongClickMenu(
             menuState = menuState,
             indication = null,
@@ -884,6 +888,7 @@ private fun SubPostItem(
                 onAgree = { onAgree(subPost.get()) },
                 onUserClick = onUserClick,
             )
+        }
         }
     }
 }
