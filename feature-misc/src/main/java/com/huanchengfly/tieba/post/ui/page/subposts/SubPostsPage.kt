@@ -981,7 +981,7 @@ private fun SubPostsMessageRow(
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
-                    .padding(top = 8.dp)
+                    .padding(top = 5.dp)
                     .fillMaxWidth(),
             ) {
                 styledContentRenders.fastForEach { it.Render(SubPostContentFontSize) }
@@ -990,7 +990,7 @@ private fun SubPostsMessageRow(
                 text = getDescText(time, ipAddress),
                 style = MaterialTheme.typography.caption,
                 color = ExtendedTheme.colors.textSecondary,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 5.dp),
             )
         }
     }

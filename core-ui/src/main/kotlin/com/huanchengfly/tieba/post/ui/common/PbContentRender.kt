@@ -250,7 +250,7 @@ data class VideoContentRender(
 }
 
 /** 楼中楼列表/弹层统一使用预览态字号，避免展开后视觉跳档。 */
-val SubPostContentFontSize = 15.sp
+val SubPostContentFontSize = 13.sp
 
 @Composable
 fun PbContentText(
