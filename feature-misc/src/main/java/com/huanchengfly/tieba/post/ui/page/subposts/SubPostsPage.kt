@@ -818,7 +818,7 @@ private fun SubPostItem(
                 Modifier
             }
         )
-        .padding(vertical = 15.dp)
+        .padding(vertical = 10.dp)
     BlockableContent(
         blocked = blocked,
         blockedTip = { BlockTip(text = { Text(text = stringResource(id = FeatureMiscR.string.tip_blocked_sub_post)) }) },
@@ -981,7 +981,7 @@ private fun SubPostsMessageRow(
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
-                    .padding(top = 5.dp)
+                    .padding(top = 8.dp)
                     .fillMaxWidth(),
             ) {
                 styledContentRenders.fastForEach { it.Render(SubPostContentFontSize) }
@@ -990,7 +990,7 @@ private fun SubPostsMessageRow(
                 text = getDescText(time, ipAddress),
                 style = MaterialTheme.typography.caption,
                 color = ExtendedTheme.colors.textSecondary,
-                modifier = Modifier.padding(top = 5.dp),
+                modifier = Modifier.padding(top = 8.dp),
             )
         }
     }
