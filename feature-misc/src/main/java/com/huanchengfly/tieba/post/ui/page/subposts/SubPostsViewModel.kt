@@ -114,7 +114,8 @@ class SubPostsViewModel @Inject constructor() :
                         page.total_page,
                         page.total_count,
                         sortType = if (sortRejected) FloorSortType.SORT_TYPE_ASC else targetSortType,
-                        sortRejected = sortRejected
+                        sortRejected = sortRejected,
+                        locateSubPostId = subPostId
                     )
                 }
                 .onStart { emit(SubPostsPartialChange.Load.Start) }
@@ -266,6 +267,7 @@ sealed interface SubPostsPartialChange : PartialChange<SubPostsUiState> {
                     postContentRenders = postContentRenders,
                     sortType = sortType,
                     subPosts = subPosts,
+                    locateSubPostId = locateSubPostId,
                 )
 
                 is Failure -> oldState.copy(
@@ -289,6 +291,8 @@ sealed interface SubPostsPartialChange : PartialChange<SubPostsUiState> {
             val sortType: Int = FloorSortType.SORT_TYPE_ASC,
             /** 请求了倒序但服务端仍按正序返回 */
             val sortRejected: Boolean = false,
+            /** 本次请求携带的定位目标（外部点进来的那条回复），0 表示不定位 */
+            val locateSubPostId: Long = 0L,
         ) : Load()
 
         data class Failure(val throwable: Throwable) : Load()
@@ -431,6 +435,8 @@ data class SubPostsUiState(
     val subPosts: ImmutableList<SubPostItemData> = persistentListOf(),
     /** 当前服务端排序（FloorSortType） */
     val sortType: Int = FloorSortType.SORT_TYPE_ASC,
+    /** 当前列表要定位并高亮的回复（仅外部点进来那次加载携带），0 表示无 */
+    val locateSubPostId: Long = 0L,
 ) : UiState
 
 sealed interface SubPostsUiEvent : UiEvent {

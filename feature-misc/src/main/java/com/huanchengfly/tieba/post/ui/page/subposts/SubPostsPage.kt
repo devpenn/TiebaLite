@@ -240,6 +240,10 @@ internal fun SubPostsContent(
         prop1 = SubPostsUiState::sortType,
         initial = FloorSortType.SORT_TYPE_ASC
     )
+    val locateSubPostId by viewModel.uiState.collectPartialAsState(
+        prop1 = SubPostsUiState::locateSubPostId,
+        initial = 0L
+    )
     val hasMore by viewModel.uiState.collectPartialAsState(
         prop1 = SubPostsUiState::hasMore,
         initial = true
@@ -251,15 +255,15 @@ internal fun SubPostsContent(
         delay(50)
         // 官方滚动结构：[0]楼层主体 [1]统计头 [2..]回复。
         // 「查看全部」停在统计头（楼层主体藏于上方，上翻露出；下翻统计头自然滚走）；
-        // 「点单条」定位到目标回复视口中部，上方露出上一条内容。
-        val displaySubPosts = viewModel.uiState.value.subPosts
-        if (loadFromSubPost && subPostId != 0L) {
-            val index = displaySubPosts.indexOfFirst { it.id == subPostId }
-            if (index >= 0) {
-                lazyListState.scrollToItem(index = 2 + index, scrollOffset = -400)
-            }
-        } else {
-            lazyListState.scrollToItem(index = 1)
+        // 「点单条」只在点进来那次加载定位到目标回复视口中部（上方露出上一条内容），
+        // 之后切换排序等重新加载一律回到统计头，不再跳回之前定位的回复。
+        val state = viewModel.uiState.value
+        val target = scrollTargetIndex(state.subPosts, state.locateSubPostId)
+        if (target >= 0) {
+            lazyListState.scrollToItem(
+                index = target,
+                scrollOffset = if (target > SUB_POSTS_HEADER_INDEX) -400 else 0
+            )
         }
     }
 
@@ -565,8 +569,8 @@ internal fun SubPostsContent(
                             }
                         }
                     }
-                    // 官方统计头：非 sticky，下翻随列表滚走；右侧排序切换（服务端 pb/floor 无排序参数，
-                    // 仅单页数据完整时提供客户端排序）。底部 hairline 与列表区隔。
+                    // 官方统计头：非 sticky，下翻随列表滚走；右侧排序切换走服务端排序。
+                    // 底部 hairline 与列表区隔。
                     item(key = "SubPostsHeader") {
                         Column(
                             modifier = Modifier
@@ -625,7 +629,7 @@ internal fun SubPostsContent(
                         SubPostItem(
                             item = item,
                             floorLabel = floorLabel,
-                            highlight = loadFromSubPost && subPostId != 0L && item.id == subPostId,
+                            highlight = locateSubPostId != 0L && item.id == locateSubPostId,
                             postAuthorId = postAuthorId,
                             canDelete = { it.author_id == account?.uid?.toLongOrNull() || it.author?.id == account?.uid?.toLongOrNull() || thread?.get { author?.id } ==  account?.uid?.toLongOrNull() },
                             threadAuthorId = thread?.get { author?.id },
@@ -1042,4 +1046,22 @@ private fun floorSortTypeName(sortType: Int): Int = when (sortType) {
     FloorSortType.SORT_TYPE_HOT -> FeatureMiscR.string.title_sort_hot
     FloorSortType.SORT_TYPE_DESC -> FeatureMiscR.string.title_sort_desc
     else -> FeatureMiscR.string.title_sort_asc
+}
+
+// 楼中楼列表结构：[0] 楼层主体 [1] 统计头 [2..] 回复
+private const val SUB_POSTS_HEADER_INDEX = 1
+private const val SUB_POSTS_START_INDEX = 2
+private const val SUB_POSTS_NO_SCROLL = -1
+
+/**
+ * 加载成功后的滚动目标：只有本次请求携带定位目标（外部点进来的那条回复）才定位到它，
+ * 切换排序等重新加载回到统计头；定位目标不在返回列表里时不滚动。
+ */
+internal fun scrollTargetIndex(
+    subPosts: List<SubPostItemData>,
+    locateSubPostId: Long,
+): Int {
+    if (locateSubPostId == 0L) return SUB_POSTS_HEADER_INDEX
+    val index = subPosts.indexOfFirst { it.id == locateSubPostId }
+    return if (index >= 0) SUB_POSTS_START_INDEX + index else SUB_POSTS_NO_SCROLL
 }
