@@ -155,7 +155,10 @@ internal fun ThreadDeleteDialog(
             text = stringResource(
                 id = FeatureThreadR.string.message_confirm_delete,
                 if (deletePost == null) stringResource(id = FeatureThreadR.string.this_thread)
-                else stringResource(id = FeatureThreadR.string.tip_post_floor, deletePost.get { floor })
+                // 热门排序下的回复没有楼层号（floor=0），按"回复"口径提示
+                else deletePost.get { floor }.takeIf { it > 0 }
+                    ?.let { stringResource(id = FeatureThreadR.string.tip_post_floor, it) }
+                    ?: stringResource(id = FeatureThreadR.string.title_reply)
             )
         )
     }
@@ -261,7 +264,8 @@ internal fun ThreadHistoryEffect(
                                 isSeeLz = isSeeLz,
                                 pid = lastVisibilityPostId.toString(),
                                 forumName = forum?.get { name },
-                                floor = lastVisibilityPost?.get { floor }?.toString()
+                                // 热门排序下楼层号为 0，不作为阅读位置记录
+                                floor = lastVisibilityPost?.get { floor }?.takeIf { it > 0 }?.toString()
                             ).toJson(),
                             avatar = StringUtil.getAvatarUrl(author?.get { portrait }),
                             username = author?.get { nameShow }

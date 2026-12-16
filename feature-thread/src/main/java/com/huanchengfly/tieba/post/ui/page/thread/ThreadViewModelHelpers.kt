@@ -4,6 +4,7 @@ import com.huanchengfly.tieba.post.api.models.protos.Post
 import com.huanchengfly.tieba.post.api.models.protos.ThreadInfo
 import com.huanchengfly.tieba.post.api.models.protos.getContentOnlyText
 import com.huanchengfly.tieba.post.api.models.protos.getContentText
+import com.huanchengfly.tieba.post.api.models.protos.pbPage.PbPageResponseData
 import com.huanchengfly.tieba.post.ui.models.SubPostItemData
 import com.huanchengfly.tieba.post.arch.wrapImmutable
 import kotlinx.collections.immutable.ImmutableList
@@ -42,3 +43,27 @@ if (sortType == ThreadSortType.SORT_TYPE_DESC) {
 val nextPostIds = fetchedPostIds.filterNot { pid -> postIds.contains(pid) }
 return if (nextPostIds.isNotEmpty()) nextPostIds.last() else 0
 }
+
+/**
+ * 热门排序的首页必须按 pn=1 请求：pn=0 时服务端会忽略热门并回落正序。
+ */
+internal fun firstPageForSort(sortType: Int, page: Int): Int =
+    if (page == 0 && sortType == ThreadSortType.SORT_TYPE_HOT) 1 else page
+
+/**
+ * 热门排序下带 pid 请求，服务端会按 pid 定位而不是按页码返回；且热门响应里的 pids
+ * 仍是正序首页的楼层，无法用作翻页游标，因此热门翻页不传 pid。
+ */
+internal fun postIdForSort(sortType: Int, postId: Long): Long =
+    if (sortType == ThreadSortType.SORT_TYPE_HOT) 0 else postId
+
+/** 服务端实际生效的排序（sort_type），未回或未知时按请求值处理。 */
+internal fun PbPageResponseData.appliedSortType(requested: Int): Int =
+    sort_type.takeIf { it in ThreadSortType.ALL_SORT_TYPES } ?: requested
+
+/** 服务端下发的可选排序（pb_sort_info），为空时返回 null 表示沿用旧值。 */
+internal fun PbPageResponseData.sortOptionsOrNull(): ImmutableList<Int>? =
+    pb_sort_info.map { it.sort_type }
+        .filter { it in ThreadSortType.ALL_SORT_TYPES }
+        .takeIf { it.isNotEmpty() }
+        ?.toImmutableList()

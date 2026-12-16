@@ -7,6 +7,7 @@ import com.huanchengfly.tieba.post.api.models.protos.SimpleForum
 import com.huanchengfly.tieba.post.api.models.protos.ThreadInfo
 import com.huanchengfly.tieba.post.api.models.protos.updateAgreeStatus
 import com.huanchengfly.tieba.post.arch.wrapImmutable
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -157,5 +158,90 @@ class ThreadViewModelReducerTest {
         val state = DeleteThread.Failure(errorCode = 7, errorMessage = "blocked").reduce(old)
 
         assertEquals(old, state)
+    }
+
+    private fun firstPageSuccess(sortType: Int, appliedSortType: Int, sortOptions: ImmutableList<Int>?) =
+        LoadFirstPage.Success(
+            title = "t",
+            author = com.huanchengfly.tieba.post.api.models.protos.User(),
+            data = emptyList(),
+            threadInfo = ThreadInfo(),
+            currentPage = 1,
+            totalPage = 1,
+            hasMore = false,
+            nextPagePostId = 0L,
+            hasPrevious = false,
+            firstPostContentRenders = emptyList(),
+            postId = 0L,
+            seeLz = false,
+            sortType = sortType,
+            appliedSortType = appliedSortType,
+            sortOptions = sortOptions,
+        )
+
+    @Test
+    fun `hot sort first page is requested from page 1`() {
+        assertEquals(1, firstPageForSort(ThreadSortType.SORT_TYPE_HOT, 0))
+        assertEquals(3, firstPageForSort(ThreadSortType.SORT_TYPE_HOT, 3))
+    }
+
+    @Test
+    fun `asc and desc keep page 0 as first page`() {
+        assertEquals(0, firstPageForSort(ThreadSortType.SORT_TYPE_ASC, 0))
+        assertEquals(0, firstPageForSort(ThreadSortType.SORT_TYPE_DESC, 0))
+        assertEquals(2, firstPageForSort(ThreadSortType.SORT_TYPE_DESC, 2))
+    }
+
+    @Test
+    fun `hot sort paging drops pid locator`() {
+        assertEquals(0L, postIdForSort(ThreadSortType.SORT_TYPE_HOT, 123L))
+        assertEquals(123L, postIdForSort(ThreadSortType.SORT_TYPE_ASC, 123L))
+        assertEquals(123L, postIdForSort(ThreadSortType.SORT_TYPE_DESC, 123L))
+    }
+
+    @Test
+    fun `server falling back from hot is reflected in state`() {
+        val state = firstPageSuccess(
+            sortType = ThreadSortType.SORT_TYPE_HOT,
+            appliedSortType = ThreadSortType.SORT_TYPE_ASC,
+            sortOptions = persistentListOf(
+                ThreadSortType.SORT_TYPE_ASC, ThreadSortType.SORT_TYPE_DESC
+            ),
+        ).reduce(ThreadUiState(sortType = ThreadSortType.SORT_TYPE_HOT))
+
+        assertEquals(ThreadSortType.SORT_TYPE_ASC, state.sortType)
+        assertEquals(
+            listOf(ThreadSortType.SORT_TYPE_ASC, ThreadSortType.SORT_TYPE_DESC),
+            state.sortOptions
+        )
+    }
+
+    @Test
+    fun `applied hot sort keeps hot and server options`() {
+        val options = persistentListOf(
+            ThreadSortType.SORT_TYPE_HOT, ThreadSortType.SORT_TYPE_ASC, ThreadSortType.SORT_TYPE_DESC
+        )
+        val state = firstPageSuccess(
+            sortType = ThreadSortType.SORT_TYPE_HOT,
+            appliedSortType = ThreadSortType.SORT_TYPE_HOT,
+            sortOptions = options,
+        ).reduce(ThreadUiState())
+
+        assertEquals(ThreadSortType.SORT_TYPE_HOT, state.sortType)
+        assertEquals(options, state.sortOptions)
+    }
+
+    @Test
+    fun `sort options keep previous value when server sends none`() {
+        val options = persistentListOf(
+            ThreadSortType.SORT_TYPE_HOT, ThreadSortType.SORT_TYPE_ASC, ThreadSortType.SORT_TYPE_DESC
+        )
+        val state = firstPageSuccess(
+            sortType = ThreadSortType.SORT_TYPE_ASC,
+            appliedSortType = ThreadSortType.SORT_TYPE_ASC,
+            sortOptions = null,
+        ).reduce(ThreadUiState(sortOptions = options))
+
+        assertEquals(options, state.sortOptions)
     }
 }

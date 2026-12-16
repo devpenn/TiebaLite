@@ -236,13 +236,9 @@ internal fun SubPostsContent(
         prop1 = SubPostsUiState::totalCount,
         initial = 0
     )
-    val totalPage by viewModel.uiState.collectPartialAsState(
-        prop1 = SubPostsUiState::totalPage,
-        initial = 1
-    )
-    val sortHot by viewModel.uiState.collectPartialAsState(
-        prop1 = SubPostsUiState::sortHot,
-        initial = false
+    val sortType by viewModel.uiState.collectPartialAsState(
+        prop1 = SubPostsUiState::sortType,
+        initial = FloorSortType.SORT_TYPE_ASC
     )
     val hasMore by viewModel.uiState.collectPartialAsState(
         prop1 = SubPostsUiState::hasMore,
@@ -476,6 +472,7 @@ internal fun SubPostsContent(
                             postId,
 //                            subPostId,
                             page = currentPage + 1,
+                            sortType = sortType,
                         )
                     )
                 },
@@ -591,12 +588,20 @@ internal fun SubPostsContent(
                                     fontWeight = FontWeight.SemiBold,
                                 )
                                 Spacer(modifier = Modifier.weight(1f))
-                                if (totalPage <= 1) {
-                                    SubPostSortToggle(
-                                        hot = sortHot,
-                                        onSwitch = { viewModel.send(SubPostsUiIntent.SwitchSort(it)) }
-                                    )
-                                }
+                                // 排序由服务端完成，切换后按新排序从第一页重新请求；倒序仅登录后提供
+                                SubPostSortToggle(
+                                    sortType = sortType,
+                                    sortOptions = floorSortOptions(account != null),
+                                    onSwitch = {
+                                        viewModel.send(
+                                            SubPostsUiIntent.Load(
+                                                forumId, threadId, postId,
+                                                page = 1,
+                                                sortType = it
+                                            )
+                                        )
+                                    },
+                                )
                             }
                             VerticalDivider(
                                 modifier = Modifier.fillMaxWidth(),
@@ -998,45 +1003,43 @@ private fun SubPostsMessageRow(
 }
 
 /**
- * 热门｜最早排序切换，复用帖子页「正序｜倒序」文本式风格（选中加粗高亮，中间细分隔线）。
+ * 楼中楼排序切换（服务端排序），复用帖子页排序文本式风格（选中加粗高亮，中间细分隔线）。
  */
 @Composable
 private fun SubPostSortToggle(
-    hot: Boolean,
-    onSwitch: (Boolean) -> Unit,
+    sortType: Int,
+    sortOptions: List<Int>,
+    onSwitch: (Int) -> Unit,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.height(IntrinsicSize.Min),
     ) {
-        Text(
-            text = stringResource(id = FeatureMiscR.string.title_sort_hot),
-            modifier = Modifier
-                .padding(horizontal = 8.dp)
-                .debounceClickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    enabled = !hot,
-                    indication = null,
-                    onClick = { if (!hot) onSwitch(true) },
-                ),
-            fontSize = 13.sp,
-            fontWeight = if (hot) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (hot) ExtendedTheme.colors.text else ExtendedTheme.colors.textSecondary,
-        )
-        HorizontalDivider()
-        Text(
-            text = stringResource(id = FeatureMiscR.string.title_sort_earliest),
-            modifier = Modifier
-                .padding(horizontal = 8.dp)
-                .debounceClickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    enabled = hot,
-                    indication = null,
-                    onClick = { if (hot) onSwitch(false) },
-                ),
-            fontSize = 13.sp,
-            fontWeight = if (!hot) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (!hot) ExtendedTheme.colors.text else ExtendedTheme.colors.textSecondary,
-        )
+        sortOptions.forEachIndexed { index, option ->
+            if (index > 0) {
+                HorizontalDivider()
+            }
+            val selected = option == sortType
+            Text(
+                text = stringResource(id = floorSortTypeName(option)),
+                modifier = Modifier
+                    .padding(horizontal = 8.dp)
+                    .debounceClickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        enabled = !selected,
+                        indication = null,
+                        onClick = { if (!selected) onSwitch(option) },
+                    ),
+                fontSize = 13.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (selected) ExtendedTheme.colors.text else ExtendedTheme.colors.textSecondary,
+            )
+        }
     }
+}
+
+private fun floorSortTypeName(sortType: Int): Int = when (sortType) {
+    FloorSortType.SORT_TYPE_HOT -> FeatureMiscR.string.title_sort_hot
+    FloorSortType.SORT_TYPE_DESC -> FeatureMiscR.string.title_sort_desc
+    else -> FeatureMiscR.string.title_sort_asc
 }

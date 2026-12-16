@@ -190,6 +190,10 @@ fun ThreadPage(
         prop1 = ThreadUiState::sortType,
         initial = sortType
     )
+    val sortOptions by viewModel.uiState.collectPartialAsState(
+        prop1 = ThreadUiState::sortOptions,
+        initial = ThreadSortType.DEFAULT_SORT_OPTIONS
+    )
     val isImmersiveMode by viewModel.uiState.collectPartialAsState(
         prop1 = ThreadUiState::isImmersiveMode,
         initial = false
@@ -209,7 +213,8 @@ fun ThreadPage(
     }
     val loadMoreEnd by remember {
         derivedStateOf {
-            !hasMore && curSortType == ThreadSortType.SORT_TYPE_DESC
+            // 正序到底后还能加载最新回复，不算到底；倒序、热门到底即到底
+            !hasMore && curSortType != ThreadSortType.SORT_TYPE_ASC
         }
     }
     val loadMorePreloadCount by remember {
@@ -295,8 +300,13 @@ fun ThreadPage(
         }
     }
     viewModel.onEvent<ThreadUiEvent.AddFavoriteSuccess> {
+        // 热门排序下楼层号为 0，没有"第 N 楼"可展示
         scaffoldState.snackbarHostState.showSnackbar(
-            context.getString(FeatureThreadR.string.message_add_favorite_success, it.floor)
+            if (it.floor > 0) {
+                context.getString(FeatureThreadR.string.message_add_favorite_success, it.floor)
+            } else {
+                context.getString(FeatureThreadR.string.title_collected)
+            }
         )
     }
     viewModel.onEvent<ThreadUiEvent.RemoveFavoriteSuccess> {
@@ -308,6 +318,13 @@ fun ThreadPage(
     onGlobalEvent<GlobalEvent.ReplySuccess>(
         filter = { it.threadId == threadId }
     ) { event ->
+        if (curSortType == ThreadSortType.SORT_TYPE_HOT) {
+            // 热门排序下新回复没有固定位置，回复成功后重新拉取热门首页
+            viewModel.send(
+                ThreadUiIntent.LoadFirstPage(threadId, forumId, isSeeLz, ThreadSortType.SORT_TYPE_HOT)
+            )
+            return@onGlobalEvent
+        }
         viewModel.send(
             ThreadUiIntent.LoadMyLatestReply(
                 threadId = threadId,
@@ -482,6 +499,7 @@ fun ThreadPage(
                             isCollected = isCollected,
                             isImmersiveMode = isImmersiveMode,
                             curSortType = curSortType,
+                            sortOptions = sortOptions,
                             author = author,
                             user = user,
                             bottomSheetState = bottomSheetState,
@@ -527,7 +545,7 @@ fun ThreadPage(
                                             postIds = data.map { it.post.get { id } }
                                         )
                                     )
-                                } else if (data.isNotEmpty() && curSortType != ThreadSortType.SORT_TYPE_DESC) {
+                                } else if (data.isNotEmpty() && curSortType == ThreadSortType.SORT_TYPE_ASC) {
                                     viewModel.send(
                                         ThreadUiIntent.LoadLatestPosts(
                                             threadId = threadId,
@@ -575,6 +593,7 @@ threadLazyListItems(
                                 isRefreshing = isRefreshing,
                                 isSeeLz = isSeeLz,
                                 curSortType = curSortType,
+                                sortOptions = sortOptions,
                                 canReload = canReload,
                                 onReload = { reload() },
                                 forumId = forumId,

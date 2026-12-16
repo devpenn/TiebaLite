@@ -3,6 +3,7 @@ package com.huanchengfly.tieba.post.ui.page.thread
 import com.huanchengfly.tieba.post.core.ui.R as CoreUiR
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
@@ -12,10 +13,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
+import androidx.compose.material.Surface
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ChromeReaderMode
 import androidx.compose.material.icons.automirrored.rounded.ChromeReaderMode
-import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Face6
@@ -44,12 +45,13 @@ internal fun ThreadMenu(
     isSeeLz: Boolean,
     isCollected: Boolean,
     isImmersiveMode: Boolean,
-    isDesc: Boolean,
+    sortType: Int,
+    sortOptions: List<Int>,
     canDelete: () -> Boolean,
     onSeeLzClick: () -> Unit,
     onCollectClick: () -> Unit,
     onImmersiveModeClick: () -> Unit,
-    onDescClick: () -> Unit,
+    onSortSelect: (Int) -> Unit,
     onJumpPageClick: () -> Unit,
     onShareClick: () -> Unit,
     onCopyLinkClick: () -> Unit,
@@ -142,25 +144,21 @@ internal fun ThreadMenu(
                 )
             }
             item {
-                ToggleButton(
-                    text = {
-                        TextWithMinWidth(
-                            text = stringResource(
-                                id = FeatureThreadR.string.title_sort
-                            ),
-                            minLength = 4
+                // 排序档位由服务端下发，选中后整页按新排序重新请求
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = ExtendedTheme.colors.chip,
+                    contentColor = ExtendedTheme.colors.text,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        ThreadSortToggle(
+                            sortType = sortType,
+                            sortOptions = sortOptions,
+                            onSelect = onSortSelect,
                         )
-                    },
-                    checked = isDesc,
-                    onClick = onDescClick,
-                    icon = {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.Sort,
-                            contentDescription = null
-                        )
-                    },
-                    modifier = Modifier.fillMaxSize()
-                )
+                    }
+                }
             }
         }
         Column {

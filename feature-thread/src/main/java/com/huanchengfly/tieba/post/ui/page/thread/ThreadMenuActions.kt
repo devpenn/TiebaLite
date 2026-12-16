@@ -82,6 +82,7 @@ internal fun ThreadMenuActions(
     isCollected: Boolean,
     isImmersiveMode: Boolean,
     curSortType: Int,
+    sortOptions: List<Int>,
     author: ImmutableHolder<User>?,
     user: ImmutableHolder<User>,
     bottomSheetState: ModalBottomSheetState,
@@ -105,7 +106,8 @@ ThreadMenu(
     isSeeLz = isSeeLz,
     isCollected = isCollected,
     isImmersiveMode = isImmersiveMode,
-    isDesc = curSortType == ThreadSortType.SORT_TYPE_DESC,
+    sortType = curSortType,
+    sortOptions = sortOptions,
     canDelete = { author?.get { id } == user.get { id } },
     onSeeLzClick = {
         if (!bottomSheetState.isVisible) return@ThreadMenu
@@ -162,14 +164,14 @@ ThreadMenu(
         viewModel.send(ThreadUiIntent.ToggleImmersiveMode(!isImmersiveMode))
         closeBottomSheet()
     },
-    onDescClick = {
+    onSortSelect = {
         if (!bottomSheetState.isVisible) return@ThreadMenu
         viewModel.send(
             ThreadUiIntent.LoadFirstPage(
                 threadId,
                 forumId,
                 isSeeLz,
-                if (curSortType != ThreadSortType.SORT_TYPE_DESC) ThreadSortType.SORT_TYPE_DESC else ThreadSortType.SORT_TYPE_DEFAULT
+                it
             )
         )
         closeBottomSheet()

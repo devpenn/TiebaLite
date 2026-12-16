@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +31,7 @@ internal fun LazyListScope.threadHeaderItem(
     thread: ImmutableHolder<ThreadInfo>?,
     isSeeLz: Boolean,
     curSortType: Int,
+    sortOptions: List<Int>,
     forumId: Long?,
     threadId: Long,
     viewModel: ThreadViewModel,
@@ -109,63 +111,66 @@ internal fun LazyListScope.threadHeaderItem(
                     )
                 }
                 Spacer(modifier = Modifier.weight(1f))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.height(IntrinsicSize.Min)
-                ) {
-                    Text(
-                        text = stringResource(FeatureThreadR.string.title_asc),
-                        modifier = Modifier
-                            .padding(horizontal = 8.dp)
-                            .debounceClickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                enabled = (curSortType == 1),
-                                indication = null,
-                                onClick =
-                                    {
-                                        if (curSortType == 1) {
-                                            viewModel.send(
-                                                ThreadUiIntent.LoadFirstPage(
-                                                    threadId = threadId,
-                                                    forumId = forumId,
-                                                    seeLz = isSeeLz,
-                                                    sortType = 0
-                                                )
-                                            )
-                                        }
-                                    }),
-                        fontSize = 13.sp,
-                        fontWeight = if (curSortType == 0) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (curSortType == 0) ExtendedTheme.colors.text else ExtendedTheme.colors.textSecondary,
-                    )
-                    HorizontalDivider()
-                    Text(
-                        text = stringResource(FeatureThreadR.string.title_desc),
-                        modifier = Modifier
-                            .padding(horizontal = 8.dp)
-                            .debounceClickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                enabled = (curSortType == 0),
-                                indication = null,
-                                onClick =
-                                    {
-                                        if (curSortType == 0) {
-                                            viewModel.send(
-                                                ThreadUiIntent.LoadFirstPage(
-                                                    threadId = threadId,
-                                                    forumId = forumId,
-                                                    seeLz = isSeeLz,
-                                                    sortType = 1
-                                                )
-                                            )
-                                        }
-                                    }),
-                        fontSize = 13.sp,
-                        fontWeight = if (curSortType == 1) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (curSortType == 1) ExtendedTheme.colors.text else ExtendedTheme.colors.textSecondary,
-                    )
-                }
+                ThreadSortToggle(
+                    sortType = curSortType,
+                    sortOptions = sortOptions,
+                    onSelect = {
+                        viewModel.send(
+                            ThreadUiIntent.LoadFirstPage(
+                                threadId = threadId,
+                                forumId = forumId,
+                                seeLz = isSeeLz,
+                                sortType = it
+                            )
+                        )
+                    },
+                )
             }
         }
     }
 }
+
+/**
+ * 回复排序切换，档位来自服务端（pb_sort_info）：选中项加粗高亮，中间细分隔线。
+ */
+@Composable
+internal fun ThreadSortToggle(
+    sortType: Int,
+    sortOptions: List<Int>,
+    onSelect: (Int) -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.height(IntrinsicSize.Min)
+    ) {
+        sortOptions.forEachIndexed { index, option ->
+            if (index > 0) {
+                HorizontalDivider()
+            }
+            val selected = option == sortType
+            Text(
+                text = threadSortTypeName(option),
+                modifier = Modifier
+                    .padding(horizontal = 8.dp)
+                    .debounceClickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        enabled = !selected,
+                        indication = null,
+                        onClick = { if (!selected) onSelect(option) },
+                    ),
+                fontSize = 13.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (selected) ExtendedTheme.colors.text else ExtendedTheme.colors.textSecondary,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun threadSortTypeName(sortType: Int): String = stringResource(
+    when (sortType) {
+        ThreadSortType.SORT_TYPE_HOT -> FeatureThreadR.string.title_sort_hot
+        ThreadSortType.SORT_TYPE_DESC -> FeatureThreadR.string.title_desc
+        else -> FeatureThreadR.string.title_asc
+    }
+)

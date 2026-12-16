@@ -49,7 +49,7 @@ interface PbPageApi {
      * @param postId 回复 ID
      * @param seeLz 是否只看楼主
      * @param back 是否向前翻页
-     * @param sortType 排序类型
+     * @param sortType 服务端排序方式：0 正序、1 倒序、2 热门（热门须服务端在 pb_sort_info 中下发才可用）
      * @param forumId 吧 ID
      * @param stType 来源类型（？）
      * @param mark 是否收藏
@@ -77,6 +77,7 @@ interface PbPageApi {
      * @param page 分页页码
      * @param postId 回复 ID
      * @param subPostId 楼中楼回复 ID
+     * @param sortType 服务端排序方式：0 正序（默认）、1 倒序、2 热门
      */
     fun pbFloorFlow(
         threadId: Long,
@@ -84,5 +85,6 @@ interface PbPageApi {
         forumId: Long = 0L,
         page: Int = 1,
         subPostId: Long = 0L,
+        sortType: Int = 0,
     ): Flow<PbFloorResponse>
 }

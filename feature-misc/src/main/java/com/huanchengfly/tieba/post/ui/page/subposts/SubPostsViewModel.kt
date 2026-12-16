@@ -2,6 +2,7 @@ package com.huanchengfly.tieba.post.ui.page.subposts
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import com.huanchengfly.tieba.post.HostDisplayRuntime
 import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.api.models.AgreeBean
 import com.huanchengfly.tieba.post.api.models.CommonResponse
@@ -19,6 +20,7 @@ import com.huanchengfly.tieba.post.api.models.protos.updateAgreeStatus
 import com.huanchengfly.tieba.post.api.retrofit.exception.getErrorCode
 import com.huanchengfly.tieba.post.api.retrofit.exception.getErrorMessage
 import com.huanchengfly.tieba.post.arch.BaseViewModel
+import com.huanchengfly.tieba.post.arch.CommonUiEvent
 import com.huanchengfly.tieba.post.ui.models.SubPostItemData
 import com.huanchengfly.tieba.post.arch.ImmutableHolder
 import com.huanchengfly.tieba.post.arch.PartialChange
@@ -29,6 +31,7 @@ import com.huanchengfly.tieba.post.arch.UiState
 import com.huanchengfly.tieba.post.arch.wrapImmutable
 import com.huanchengfly.tieba.post.ui.common.PbContentRender
 import com.huanchengfly.tieba.post.utils.BlockManager.shouldBlock
+import com.huanchengfly.tieba.post.feature.misc.R as FeatureMiscR
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -38,7 +41,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flatMapConcat
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
@@ -54,7 +56,12 @@ class SubPostsViewModel @Inject constructor() :
 
     override fun dispatchEvent(partialChange: SubPostsPartialChange): UiEvent? =
         when (partialChange) {
-            is SubPostsPartialChange.Load.Success -> SubPostsUiEvent.ScrollToSubPosts
+            // 服务端未按倒序返回时按实际顺序展示，并提示用户
+            is SubPostsPartialChange.Load.Success -> if (partialChange.sortRejected) {
+                CommonUiEvent.Toast(
+                    HostDisplayRuntime.context().getString(FeatureMiscR.string.tip_sort_desc_unavailable)
+                )
+            } else SubPostsUiEvent.ScrollToSubPosts
             else -> null
         }
 
@@ -71,13 +78,14 @@ class SubPostsViewModel @Inject constructor() :
                     .flatMapConcat { it.producePartialChange() },
                 intentFlow.filterIsInstance<SubPostsUiIntent.DeletePost>()
                     .flatMapConcat { it.producePartialChange() },
-                intentFlow.filterIsInstance<SubPostsUiIntent.SwitchSort>()
-                    .map { SubPostsPartialChange.SwitchSort(it.hot) },
             )
 
-        private fun SubPostsUiIntent.Load.producePartialChange(): Flow<SubPostsPartialChange.Load> =
-            TiebaApi.getInstance()
-                .pbFloorFlow(threadId, postId, forumId, page, subPostId)
+        private fun SubPostsUiIntent.Load.producePartialChange(): Flow<SubPostsPartialChange.Load> {
+            // 「查看全部」入口默认热门（官方默认排序），点单条定位入口保持正序便于定位
+            val targetSortType = sortType
+                ?: if (subPostId == 0L) FloorSortType.SORT_TYPE_HOT else FloorSortType.SORT_TYPE_ASC
+            return TiebaApi.getInstance()
+                .pbFloorFlow(threadId, postId, forumId, page, subPostId, targetSortType)
                 .map<PbFloorResponse, SubPostsPartialChange.Load> { response ->
                     val post = checkNotNull(response.data_?.post)
                     val page = checkNotNull(response.data_?.page)
@@ -91,6 +99,9 @@ class SubPostsViewModel @Inject constructor() :
                             it.getContentText(threadAuthorId),
                         )
                     }.toImmutableList()
+                    // pb/floor 响应不带排序字段，倒序是否生效只能从返回顺序判断
+                    val sortRejected = targetSortType == FloorSortType.SORT_TYPE_DESC &&
+                            !isDescendingByTime(subPosts.map { it.subPost.get { time } })
                     SubPostsPartialChange.Load.Success(
                         anti.wrapImmutable(),
                         forum.wrapImmutable(),
@@ -102,17 +113,17 @@ class SubPostsViewModel @Inject constructor() :
                         page.current_page,
                         page.total_page,
                         page.total_count,
-                        // 官方默认「热门」排序：仅单页数据完整时可用（pb/floor 无服务端排序参数），
-                        // 且「查看全部」入口才默认热门，点单条定位入口保持原序便于定位。
-                        initialHotSort = subPostId == 0L && page.total_page <= 1
+                        sortType = if (sortRejected) FloorSortType.SORT_TYPE_ASC else targetSortType,
+                        sortRejected = sortRejected
                     )
                 }
                 .onStart { emit(SubPostsPartialChange.Load.Start) }
                 .catch { emit(SubPostsPartialChange.Load.Failure(it)) }
+        }
 
         private fun SubPostsUiIntent.LoadMore.producePartialChange(): Flow<SubPostsPartialChange.LoadMore> =
             TiebaApi.getInstance()
-                .pbFloorFlow(threadId, postId, forumId, page, subPostId)
+                .pbFloorFlow(threadId, postId, forumId, page, subPostId, sortType)
                 .map<PbFloorResponse, SubPostsPartialChange.LoadMore> { response ->
                     val page = checkNotNull(response.data_?.page)
                     val thread = checkNotNull(response.data_?.thread)
@@ -133,9 +144,6 @@ class SubPostsViewModel @Inject constructor() :
                 }
                 .onStart { emit(SubPostsPartialChange.LoadMore.Start) }
                 .catch { emit(SubPostsPartialChange.LoadMore.Failure(it)) }
-
-        private fun SubPostsUiIntent.SwitchSort.producePartialChange(): Flow<SubPostsPartialChange.SwitchSort> =
-            flowOf(SubPostsPartialChange.SwitchSort(hot))
 
         private fun SubPostsUiIntent.Agree.producePartialChange(): Flow<SubPostsPartialChange.Agree> =
             TiebaApi.getInstance()
@@ -184,6 +192,8 @@ sealed interface SubPostsUiIntent : UiIntent {
         val postId: Long,
         val subPostId: Long = 0L,
         val page: Int = 1,
+        /** 服务端排序（FloorSortType），不传时按入口推导默认值 */
+        val sortType: Int? = null,
     ) : SubPostsUiIntent
 
     data class LoadMore(
@@ -192,6 +202,7 @@ sealed interface SubPostsUiIntent : UiIntent {
         val postId: Long,
         val subPostId: Long = 0L,
         val page: Int = 1,
+        val sortType: Int = FloorSortType.SORT_TYPE_ASC,
     ) : SubPostsUiIntent
 
     data class Agree(
@@ -211,9 +222,29 @@ sealed interface SubPostsUiIntent : UiIntent {
         val deleteMyPost: Boolean,
         val tbs: String? = null
     ) : SubPostsUiIntent
-
-    data class SwitchSort(val hot: Boolean) : SubPostsUiIntent
 }
+
+/**
+ * 楼中楼服务端排序（pb/floor 的 sort 字段）。
+ * 倒序入口仅登录后展示：游客态请求倒序时服务端实测仍返回正序。
+ */
+object FloorSortType {
+    const val SORT_TYPE_ASC = 0
+    const val SORT_TYPE_DESC = 1
+    const val SORT_TYPE_HOT = 2
+}
+
+/** 楼中楼页展示的排序档位：倒序仅登录后提供。 */
+internal fun floorSortOptions(loggedIn: Boolean): List<Int> =
+    if (loggedIn) {
+        listOf(FloorSortType.SORT_TYPE_HOT, FloorSortType.SORT_TYPE_ASC, FloorSortType.SORT_TYPE_DESC)
+    } else {
+        listOf(FloorSortType.SORT_TYPE_HOT, FloorSortType.SORT_TYPE_ASC)
+    }
+
+/** 时间是否非递增（服务端倒序返回的判据）；不足两条时视为成立。 */
+internal fun isDescendingByTime(times: List<Int>): Boolean =
+    times.zipWithNext { a, b -> a >= b }.all { it }
 
 sealed interface SubPostsPartialChange : PartialChange<SubPostsUiState> {
     sealed class Load : SubPostsPartialChange {
@@ -223,23 +254,19 @@ sealed interface SubPostsPartialChange : PartialChange<SubPostsUiState> {
                     isRefreshing = true
                 )
 
-                is Success -> {
-                    val serverOrder = subPosts
-                    oldState.copy(
-                        isRefreshing = false,
-                        hasMore = hasMore,
-                        currentPage = currentPage,
-                        totalPage = totalPage,
-                        totalCount = totalCount,
-                        forum = forum,
-                        thread = thread,
-                        post = post,
-                        postContentRenders = postContentRenders,
-                        subPostsServerOrder = serverOrder,
-                        sortHot = initialHotSort,
-                        subPosts = if (initialHotSort) serverOrder.sortedByAgreeDesc() else serverOrder,
-                    )
-                }
+                is Success -> oldState.copy(
+                    isRefreshing = false,
+                    hasMore = hasMore,
+                    currentPage = currentPage,
+                    totalPage = totalPage,
+                    totalCount = totalCount,
+                    forum = forum,
+                    thread = thread,
+                    post = post,
+                    postContentRenders = postContentRenders,
+                    sortType = sortType,
+                    subPosts = subPosts,
+                )
 
                 is Failure -> oldState.copy(
                     isRefreshing = false,
@@ -259,7 +286,9 @@ sealed interface SubPostsPartialChange : PartialChange<SubPostsUiState> {
             val currentPage: Int,
             val totalPage: Int,
             val totalCount: Int,
-            val initialHotSort: Boolean = false,
+            val sortType: Int = FloorSortType.SORT_TYPE_ASC,
+            /** 请求了倒序但服务端仍按正序返回 */
+            val sortRejected: Boolean = false,
         ) : Load()
 
         data class Failure(val throwable: Throwable) : Load()
@@ -273,15 +302,14 @@ sealed interface SubPostsPartialChange : PartialChange<SubPostsUiState> {
                 )
 
                 is Success -> {
-                    val merged = (oldState.subPostsServerOrder + subPosts).toImmutableList()
+                    val merged = (oldState.subPosts + subPosts).toImmutableList()
                     oldState.copy(
                         isLoading = false,
                         hasMore = hasMore,
                         currentPage = currentPage,
                         totalPage = totalPage,
                         totalCount = totalCount,
-                        subPostsServerOrder = merged,
-                        subPosts = if (oldState.sortHot) merged.sortedByAgreeDesc() else merged,
+                        subPosts = merged,
                     )
                 }
 
@@ -332,11 +360,9 @@ sealed interface SubPostsPartialChange : PartialChange<SubPostsUiState> {
             else
                 oldState.post
             if (subPostId == null) return oldState.copy(post = newPost)
-            // 点赞数变化需同步热排序与原序两份列表，避免切换排序后展示旧数值。
             return oldState.copy(
                 post = newPost,
                 subPosts = oldState.subPosts.updateAgreeStatus(subPostId, hasAgreed),
-                subPostsServerOrder = oldState.subPostsServerOrder.updateAgreeStatus(subPostId, hasAgreed),
             )
         }
 
@@ -366,8 +392,6 @@ sealed interface SubPostsPartialChange : PartialChange<SubPostsUiState> {
                     oldState.copy(
                         subPosts = oldState.subPosts.filter { it.id != subPostId }
                             .toImmutableList(),
-                        subPostsServerOrder = oldState.subPostsServerOrder.filter { it.id != subPostId }
-                            .toImmutableList(),
                     )
                 }
             }
@@ -384,19 +408,6 @@ sealed interface SubPostsPartialChange : PartialChange<SubPostsUiState> {
             val errorCode: Int,
             val errorMessage: String,
         ) : DeletePost()
-    }
-
-    /** 客户端排序（服务端 pb/floor 无排序参数；仅单页数据完整时可用）。 */
-    data class SwitchSort(val hot: Boolean) : SubPostsPartialChange {
-        override fun reduce(oldState: SubPostsUiState): SubPostsUiState {
-            // 多页数据下客户端排序结果不完整，拒绝切热门。
-            val enable = hot && oldState.totalPage <= 1
-            return oldState.copy(
-                sortHot = enable,
-                subPosts = if (enable) oldState.subPostsServerOrder.sortedByAgreeDesc()
-                else oldState.subPostsServerOrder,
-            )
-        }
     }
 }
 
@@ -417,17 +428,10 @@ data class SubPostsUiState(
     val thread: ImmutableHolder<ThreadInfo>? = null,
     val post: ImmutableHolder<Post>? = null,
     val postContentRenders: ImmutableList<PbContentRender> = persistentListOf(),
-    /** 展示用列表（可能按热度重排）。 */
     val subPosts: ImmutableList<SubPostItemData> = persistentListOf(),
-    /** 服务端原始顺序列表，切换「最早」时还原。 */
-    val subPostsServerOrder: ImmutableList<SubPostItemData> = persistentListOf(),
-    /** 当前是否按热度排序（客户端排序，仅单页数据时启用）。 */
-    val sortHot: Boolean = false,
+    /** 当前服务端排序（FloorSortType） */
+    val sortType: Int = FloorSortType.SORT_TYPE_ASC,
 ) : UiState
-
-/** 按点赞数降序（稳定排序，同数保持服务端顺序）。 */
-private fun ImmutableList<SubPostItemData>.sortedByAgreeDesc(): ImmutableList<SubPostItemData> =
-    sortedByDescending { it.subPost.get { agree?.diffAgreeNum ?: 0L } }.toImmutableList()
 
 sealed interface SubPostsUiEvent : UiEvent {
     data object ScrollToSubPosts : SubPostsUiEvent

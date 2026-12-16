@@ -252,7 +252,8 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
         postId: Long,
         forumId: Long,
         page: Int,
-        subPostId: Long
+        subPostId: Long,
+        sortType: Int,
     ): Flow<PbFloorResponse> {
         return RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V22_API.pbFloorFlow(
             buildProtobufRequestBody(
@@ -268,7 +269,8 @@ object MixedTiebaApiImpl : ITiebaApi, ThreadStoreApi by MixedThreadStoreApiImpl,
                         scr_h = getScreenHeight(),
                         scr_w = getScreenWidth(),
                         is_comm_reverse = 0,
-                        ori_ugc_type = 0
+                        ori_ugc_type = 0,
+                        sort = sortType
                     )
                 ),
                 clientVersion = ClientVersion.TIEBA_V22,

@@ -57,6 +57,13 @@ class ThreadViewModel @Inject constructor() :
                 partialChange.hasNewPost
             }
 
+            // 服务端未按请求的排序返回（如帖子没有热门数据时回落正序），提示用户
+            is LoadFirstPage.Success -> if (partialChange.sortType != partialChange.appliedSortType) {
+                CommonUiEvent.Toast(
+                    HostDisplayRuntime.context().getString(FeatureThreadR.string.tip_sort_not_applied)
+                )
+            } else null
+
             is DeletePost.Success -> CommonUiEvent.Toast(
                 HostDisplayRuntime.context().getString(CoreUiR.string.toast_delete_success)
             )
@@ -127,7 +134,7 @@ class ThreadViewModel @Inject constructor() :
         fun ThreadUiIntent.Load.producePartialChange(): Flow<Load> =
             PbPageRepository
                 .pbPage(
-                    threadId, page, postId, forumId, seeLz, sortType,
+                    threadId, firstPageForSort(sortType, page), postId, forumId, seeLz, sortType,
                     from = from.takeIf { it == ThreadPageFrom.FROM_STORE }.orEmpty()
                 )
                 .map<PbPageResponse, Load> { response ->
@@ -168,6 +175,8 @@ class ThreadViewModel @Inject constructor() :
                         postId,
                         seeLz,
                         sortType,
+                        appliedSortType = data.appliedSortType(sortType),
+                        sortOptions = data.sortOptionsOrNull(),
                     )
                 }
                 .onStart { emit(Load.Start) }
@@ -178,7 +187,7 @@ class ThreadViewModel @Inject constructor() :
 
         fun ThreadUiIntent.LoadFirstPage.producePartialChange(): Flow<LoadFirstPage> =
             PbPageRepository
-                .pbPage(threadId, 0, 0, forumId, seeLz, sortType)
+                .pbPage(threadId, firstPageForSort(sortType, 0), 0, forumId, seeLz, sortType)
                 .map<PbPageResponse, LoadFirstPage> { response ->
                     val data = response.data_
                     val thread = data?.thread
@@ -209,6 +218,8 @@ class ThreadViewModel @Inject constructor() :
                         postId = 0,
                         seeLz,
                         sortType,
+                        appliedSortType = data.appliedSortType(sortType),
+                        sortOptions = data.sortOptionsOrNull(),
                     )
                 }
                 .onStart { emit(LoadFirstPage.Start) }
@@ -216,7 +227,7 @@ class ThreadViewModel @Inject constructor() :
 
         fun ThreadUiIntent.LoadMore.producePartialChange(): Flow<LoadMore> =
             PbPageRepository
-                .pbPage(threadId, page, postId, forumId, seeLz, sortType)
+                .pbPage(threadId, page, postIdForSort(sortType, postId), forumId, seeLz, sortType)
                 .map<PbPageResponse, LoadMore> { response ->
                     val data = response.data_
                     val thread = data?.thread
@@ -254,7 +265,7 @@ class ThreadViewModel @Inject constructor() :
 
         fun ThreadUiIntent.LoadPrevious.producePartialChange(): Flow<LoadPrevious> =
             PbPageRepository
-                .pbPage(threadId, page, postId, forumId, seeLz, sortType, back = true)
+                .pbPage(threadId, page, postIdForSort(sortType, postId), forumId, seeLz, sortType, back = true)
                 .map<PbPageResponse, LoadPrevious> { response ->
                     val data = response.data_
                     val thread = data?.thread

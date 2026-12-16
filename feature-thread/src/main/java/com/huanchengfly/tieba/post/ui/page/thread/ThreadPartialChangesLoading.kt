@@ -7,6 +7,7 @@ import com.huanchengfly.tieba.post.api.models.protos.ThreadInfo
 import com.huanchengfly.tieba.post.api.models.protos.User
 import com.huanchengfly.tieba.post.arch.wrapImmutable
 import com.huanchengfly.tieba.post.ui.common.PbContentRender
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
@@ -82,7 +83,8 @@ internal sealed class Load : ThreadPartialChange {
             latestPosts = persistentListOf(),
             postId = postId,
             seeLz = seeLz,
-            sortType = sortType,
+            sortType = appliedSortType,
+            sortOptions = sortOptions ?: oldState.sortOptions,
         )
 
         is Failure -> oldState.copy(
@@ -112,6 +114,8 @@ internal sealed class Load : ThreadPartialChange {
         val postId: Long = 0,
         val seeLz: Boolean = false,
         val sortType: Int = 0,
+        val appliedSortType: Int = sortType,
+        val sortOptions: ImmutableList<Int>? = null,
     ) : Load()
 
     data class Failure(
@@ -140,7 +144,8 @@ internal sealed class LoadFirstPage : ThreadPartialChange {
             latestPosts = persistentListOf(),
             postId = postId,
             seeLz = seeLz,
-            sortType = sortType,
+            sortType = appliedSortType,
+            sortOptions = sortOptions ?: oldState.sortOptions,
         )
 
         is Failure -> oldState.copy(
@@ -166,6 +171,8 @@ internal sealed class LoadFirstPage : ThreadPartialChange {
         val postId: Long,
         val seeLz: Boolean,
         val sortType: Int,
+        val appliedSortType: Int = sortType,
+        val sortOptions: ImmutableList<Int>? = null,
     ) : LoadFirstPage()
 
     data class Failure(

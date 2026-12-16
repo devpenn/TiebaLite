@@ -341,7 +341,11 @@ fun PostCard(
         blockedTip = {
             BlockTip {
                 Text(
-                    text = stringResource(id = CoreUiR.string.tip_blocked_post, postHolder.get { floor }),
+                    // 热门排序下的回复没有楼层号（floor=0），按"该回复"口径提示
+                    text = stringResource(
+                        id = if (postHolder.get { floor > 0 }) CoreUiR.string.tip_blocked_post else CoreUiR.string.tip_blocked_sub_post,
+                        postHolder.get { floor },
+                    ),
                 )
             }
         },

@@ -33,6 +33,8 @@ data class ThreadUiState(
 
     val seeLz: Boolean = false,
     val sortType: Int = ThreadSortType.SORT_TYPE_DEFAULT,
+    // 服务端下发的可选排序（pb_sort_info）：帖子有热门数据时才包含热门
+    val sortOptions: ImmutableList<Int> = ThreadSortType.DEFAULT_SORT_OPTIONS,
     val postId: Long = 0,
 
     val title: String = "",
@@ -69,6 +71,9 @@ object ThreadSortType {
     const val SORT_TYPE_DESC = 1
     const val SORT_TYPE_HOT = 2
     const val SORT_TYPE_DEFAULT = SORT_TYPE_ASC
+
+    val ALL_SORT_TYPES = listOf(SORT_TYPE_ASC, SORT_TYPE_DESC, SORT_TYPE_HOT)
+    val DEFAULT_SORT_OPTIONS: ImmutableList<Int> = persistentListOf(SORT_TYPE_ASC, SORT_TYPE_DESC)
 }
 
 @Immutable

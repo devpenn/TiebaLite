@@ -30,6 +30,7 @@
     <string name="tip_lz">楼主</string>
     <string name="tip_post_floor">第 %d 楼</string>
     <string name="tip_reply_thread">评论一番</string>
+    <string name="tip_sort_not_applied">该帖暂不支持此排序</string>
     <string name="title_agree">点赞</string>
     <string name="title_asc">正序</string>
     <string name="title_collect_floor">收藏到此楼</string>
@@ -45,7 +46,7 @@
     <string name="title_report">举报</string>
     <string name="title_see_lz">只看楼主</string>
     <string name="title_share">分享</string>
-    <string name="title_sort">倒序浏览</string>
+    <string name="title_sort_hot">热门</string>
     <string name="title_thread_header">回复 %1$s</string>
     <string name="title_translate_result">翻译结果</string>
     <string name="title_uncollected">未收藏</string>
