@@ -663,14 +663,14 @@ private fun SubPostItem(
             PbContentText(
                 text = subPostContent,
                 modifier = modifier,
-                fontSize = 13.sp,
-                // 预览态文字保持紧凑 13sp，但样式基准与楼层正文同源（body1，无固定 lineHeight），
-                // 避免继承 body2 的 20sp 行高导致表情尺寸与文字脱节（表情过大/过小）。
+                // 与楼层正文完全同源：同字号（15sp）、同样式基准（body1，无固定行高）、同表情倍率，
+                // 保证楼中楼预览的表情/文字尺寸与楼层一致，不再随继承样式漂移。
+                fontSize = 15.sp,
                 style = MaterialTheme.typography.body1,
                 emoticonSize = 0.9f,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 4,
-                lineSpacing = 0.4.sp,
+                lineSpacing = 0.8.sp,
                 // 标签顺序与 UserNameText 一致：[楼主|层主] [吧务] [n楼]；配色同官方风
                 inlineContent = buildMap {
                     if (isLz) {
