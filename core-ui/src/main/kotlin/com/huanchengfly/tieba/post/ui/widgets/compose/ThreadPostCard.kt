@@ -664,6 +664,9 @@ private fun SubPostItem(
                 text = subPostContent,
                 modifier = modifier,
                 fontSize = 13.sp,
+                // 预览态文字保持紧凑 13sp，但样式基准与楼层正文同源（body1，无固定 lineHeight），
+                // 避免继承 body2 的 20sp 行高导致表情尺寸与文字脱节（表情过大/过小）。
+                style = MaterialTheme.typography.body1,
                 emoticonSize = 0.9f,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 4,

@@ -66,7 +66,6 @@ import com.huanchengfly.tieba.post.api.models.protos.plainText
 import com.huanchengfly.tieba.post.api.models.protos.renders
 import com.huanchengfly.tieba.post.ui.common.PbContentRender
 import com.huanchengfly.tieba.post.ui.common.TextContentRender
-import com.huanchengfly.tieba.post.ui.common.SubPostContentFontSize
 import com.huanchengfly.tieba.post.ui.models.SubPostItemData
 import com.huanchengfly.tieba.post.arch.ImmutableHolder
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
@@ -984,7 +983,9 @@ private fun SubPostsMessageRow(
                     .padding(top = 5.dp)
                     .fillMaxWidth(),
             ) {
-                styledContentRenders.fastForEach { it.Render(SubPostContentFontSize) }
+                // 与楼层正文共用同一条渲染路径/字号（PbContentRender.Render 默认 15sp），
+                // 正文与表情尺寸和楼层完全一致，不再出现楼中楼表情偏小的问题。
+                styledContentRenders.fastForEach { it.Render() }
             }
             Text(
                 text = getDescText(time, ipAddress),

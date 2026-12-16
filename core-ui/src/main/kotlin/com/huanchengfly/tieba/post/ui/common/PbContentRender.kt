@@ -57,6 +57,10 @@ import com.huanchengfly.tieba.post.utils.appPreferences
 
 @Stable
 interface PbContentRender {
+    /**
+     * 楼层正文与楼中楼回复统一走该默认字号（含表情尺寸），
+     * 不再为楼中楼单设小字号，保证表情/正文视觉完全一致。
+     */
     @Composable
     fun Render(fontSize: TextUnit = 15.sp)
 
@@ -248,9 +252,6 @@ data class VideoContentRender(
         return "[视频]"
     }
 }
-
-/** 楼中楼列表/弹层统一使用预览态字号，避免展开后视觉跳档。 */
-val SubPostContentFontSize = 13.sp
 
 @Composable
 fun PbContentText(
