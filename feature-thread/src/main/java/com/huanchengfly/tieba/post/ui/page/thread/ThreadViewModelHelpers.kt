@@ -57,6 +57,13 @@ internal fun firstPageForSort(sortType: Int, page: Int): Int =
 internal fun postIdForSort(sortType: Int, postId: Long): Long =
     if (sortType == ThreadSortType.SORT_TYPE_HOT) 0 else postId
 
+/**
+ * 热门排序下不展示楼层下方的楼中楼预览：热门楼层几乎都带大量楼中楼，
+ * 预览会把热评列表刷满。
+ */
+internal fun showSubPostPreview(sortType: Int): Boolean =
+    sortType != ThreadSortType.SORT_TYPE_HOT
+
 /** 服务端实际生效的排序（sort_type），未回或未知时按请求值处理。 */
 internal fun PbPageResponseData.appliedSortType(requested: Int): Int =
     sort_type.takeIf { it in ThreadSortType.ALL_SORT_TYPES } ?: requested

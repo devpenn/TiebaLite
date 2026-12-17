@@ -41,6 +41,13 @@ class ThreadSortOptionsTest {
     }
 
     @Test
+    fun `sub post preview is hidden only in hot sort`() {
+        assertFalse(showSubPostPreview(ThreadSortType.SORT_TYPE_HOT))
+        assertTrue(showSubPostPreview(ThreadSortType.SORT_TYPE_ASC))
+        assertTrue(showSubPostPreview(ThreadSortType.SORT_TYPE_DESC))
+    }
+
+    @Test
     fun `sort options follow server order and drop unknown values`() {
         assertEquals(
             listOf(

@@ -366,6 +366,7 @@ fun ThreadPage(
                 forum = forum,
                 anti = anti,
                 isImmersiveMode = isImmersiveMode,
+                showSubPosts = showSubPostPreview(curSortType),
                 viewModel = viewModel,
                 context = context,
                 onDeletePost = {
